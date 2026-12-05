@@ -9084,10 +9084,10 @@ def delete_menu_item(tenant_id, item_name):
 
         # delete image if exists
         if item.get("image"):
-        stored_path = str(item["image"]).replace("\\", "/")
-        prefix = f"tenants/{tenant_id}/"
-        if stored_path.startswith(prefix):
-            delete_asset(tenant_id, stored_path[len(prefix):])
+            stored_path = str(item["image"]).replace("\\", "/")
+            prefix = f"tenants/{tenant_id}/"
+            if stored_path.startswith(prefix):
+                delete_asset(tenant_id, stored_path[len(prefix):])
 
         del menu[item_name]
         save_menu_items(tenant_id, menu)
