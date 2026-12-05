@@ -1,0 +1,5294 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Menu</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+
+            --primary:
+                {{ tenant_primary_color | default('#4CAF50') }};
+
+            --primary-hover:
+                {{ tenant_primary_hover | default('#45a049') }};
+
+        }
+
+        body {
+
+            font-family:
+                Arial,
+                sans-serif;
+
+            margin: 0;
+
+            padding: 20px;
+
+            background:
+                {{ tenant_bg_color | default('#f8e9d8') }};
+
+            color: #222;
+
+        }
+
+        .container {
+            width: 100%;
+
+            max-width: none;
+
+            margin: 0;
+
+            background:
+                rgba(255, 255, 255, 0.95);
+
+            padding: 20px;
+
+            border-radius: 14px;
+
+            box-shadow:
+                0 4px 18px
+                rgba(0, 0, 0, 0.08);
+
+        }
+
+        /* =====================================================
+           PAGE HEADER
+        ====================================================== */
+
+        .shopping-header {
+
+            text-align: center;
+
+            margin-bottom: 20px;
+
+        }
+
+        .shopping-header h1 {
+
+            margin:
+                10px 0 6px;
+
+            color:
+                var(--primary);
+
+        }
+
+        .shopping-header p {
+
+            margin: 0;
+
+            color: #666;
+
+        }
+
+        .logout-link {
+
+            display: inline-block;
+
+            margin-top: 10px;
+
+            color: #c62828;
+
+            text-decoration: none;
+
+            font-weight: bold;
+
+        }
+
+        /* =====================================================
+           STEP INDICATOR
+        ====================================================== */
+
+        .steps {
+
+            display: flex;
+
+            justify-content: center;
+
+            gap: 8px;
+
+            margin:
+                10px 0 25px;
+
+        }
+
+        .step {
+
+            padding:
+                7px 12px;
+
+            border-radius:
+                20px;
+
+            background:
+                #e0e0e0;
+
+            color:
+                #666;
+
+            font-size:
+                13px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .step.active {
+
+            background:
+                var(--primary);
+
+            color:
+                white;
+
+        }
+
+        /* =====================================================
+           FORM ELEMENTS
+        ====================================================== */
+
+        select,
+        input,
+        button {
+
+            font-family:
+                inherit;
+
+        }
+
+        select,
+        input[type="text"],
+        input[type="tel"] {
+
+            width: 100%;
+
+            padding:
+                12px;
+
+            margin:
+                7px 0;
+
+            border:
+                1px solid #ccc;
+
+            border-radius:
+                7px;
+
+            font-size:
+                15px;
+
+            background:
+                white;
+
+        }
+
+        select:focus,
+        input:focus {
+
+            outline:
+                none;
+
+            border-color:
+                var(--primary);
+
+            box-shadow:
+                0 0 0 2px
+                rgba(76, 175, 80, 0.12);
+
+        }
+
+        label {
+
+            font-weight:
+                bold;
+
+            display:
+                block;
+
+            margin-top:
+                8px;
+
+        }
+
+        /* =====================================================
+           SHOPPING AREA
+        ====================================================== */
+
+        #shoppingSection {
+
+            display:
+                block;
+
+        }
+
+        .department-section {
+
+            padding:
+                15px;
+
+            background:
+                #f7f7f7;
+
+            border:
+                1px solid #ddd;
+
+            border-radius:
+                10px;
+
+        }
+
+        .department-section label {
+
+            margin-top:
+                0;
+
+        }
+
+        /* =====================================================
+           SEARCH
+        ====================================================== */
+
+        .search-wrapper {
+
+            position:
+                relative;
+
+            margin-top:
+                12px;
+
+        }
+
+        .search-wrapper input {
+
+            padding-left:
+                42px;
+
+            margin:
+                0;
+
+        }
+
+        .search-icon {
+
+            position:
+                absolute;
+
+            left:
+                14px;
+
+            top:
+                50%;
+
+            transform:
+                translateY(-50%);
+
+            color:
+                #777;
+
+            pointer-events:
+                none;
+
+            font-size:
+                17px;
+
+        }
+
+        .search-info {
+
+            font-size:
+                12px;
+
+            color:
+                #777;
+
+            margin-top:
+                6px;
+
+        }
+
+        .search-results-label {
+
+            display:
+                none;
+
+            margin:
+                18px 0 8px;
+
+            color:
+                var(--primary);
+
+            font-weight:
+                bold;
+
+        }
+
+        .search-results-label.show {
+
+            display:
+                block;
+
+        }
+
+        .all-products-label {
+
+            display:
+                none;
+
+            margin:
+                18px 0 8px;
+
+            color:
+                #555;
+
+            font-weight:
+                bold;
+
+        }
+
+        .all-products-label.show {
+
+            display:
+                block;
+
+        }
+
+        .no-products {
+
+            display:
+                none;
+
+            padding:
+                25px;
+
+            text-align:
+                center;
+
+            color:
+                #777;
+
+            background:
+                white;
+
+            border:
+                1px dashed #ccc;
+
+            border-radius:
+                8px;
+
+            margin-top:
+                15px;
+
+        }
+
+        .no-products.show {
+
+            display:
+                block;
+
+        }
+
+        /* =====================================================
+           MENU GRID
+        ====================================================== */
+
+        .menu-grid {
+
+            display:
+                grid;
+
+            grid-template-columns:
+                repeat(
+                    auto-fill,
+                    minmax(220px, 1fr)
+                );
+
+            gap:
+                15px;
+
+            margin-top:
+                15px;
+
+        }
+
+        .menu-item {
+
+            position:
+                relative;
+
+            background:
+                white;
+
+            padding:
+                15px;
+
+            border:
+                1px solid #ddd;
+
+            border-radius:
+                10px;
+
+            transition:
+                transform 0.18s ease,
+                box-shadow 0.18s ease,
+                border-color 0.18s ease;
+
+        }
+
+        .menu-item:hover {
+
+            transform:
+                translateY(-2px);
+
+            box-shadow:
+                0 5px 15px
+                rgba(0, 0, 0, 0.08);
+
+        }
+
+        /* =====================================================
+           SEARCH MATCH
+        ====================================================== */
+
+        .menu-item.search-match {
+
+            border:
+                2px solid
+                var(--primary);
+
+            box-shadow:
+                0 4px 14px
+                rgba(76, 175, 80, 0.14);
+
+        }
+
+        /* =====================================================
+           MENU IMAGE
+        ====================================================== */
+
+        .menu-item img {
+
+            width:
+                100%;
+
+            height:
+                180px;
+
+            object-fit:
+                cover;
+
+            border-radius:
+                7px;
+
+            display:
+                block;
+
+            margin-bottom:
+                10px;
+
+        }
+
+        .menu-item h3 {
+
+            margin:
+                7px 0;
+
+        }
+
+        .price {
+
+            font-size:
+                18px;
+
+            font-weight:
+                bold;
+
+            margin:
+                7px 0;
+
+        }
+
+        .department-label {
+
+            font-size:
+                12px;
+
+            color:
+                #777;
+
+        }
+
+        .valuation {
+
+            font-size:
+                12px;
+
+            color:
+                #666;
+
+            margin:
+                7px 0;
+
+        }
+
+        /* =====================================================
+           STOCK
+        ====================================================== */
+
+        .menu-item.out-of-stock {
+
+            border:
+                2px solid #e53935;
+
+            box-shadow:
+                0 0 0 2px
+                rgba(229, 57, 53, 0.07);
+
+        }
+
+        .menu-item.low-stock {
+
+            border:
+                2px solid #f57c00;
+
+        }
+
+        .out-of-stock-overlay,
+        .low-stock-overlay {
+
+            position:
+                absolute;
+
+            top:
+                10px;
+
+            right:
+                10px;
+
+            z-index:
+                5;
+
+            color:
+                white;
+
+            padding:
+                6px 9px;
+
+            border-radius:
+                6px;
+
+            font-size:
+                11px;
+
+            font-weight:
+                bold;
+
+            box-shadow:
+                0 2px 5px
+                rgba(0, 0, 0, 0.2);
+
+        }
+
+        .out-of-stock-overlay {
+
+            background:
+                #e53935;
+
+        }
+
+        .low-stock-overlay {
+
+            background:
+                #f57c00;
+
+        }
+
+        .stock-unavailable-text {
+
+            color:
+                #c62828;
+
+            font-size:
+                13px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .low-stock-text {
+
+            color:
+                #e65100;
+
+            font-size:
+                13px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .stock-warning {
+
+            display:
+                none;
+
+            margin-top:
+                8px;
+
+            padding:
+                9px;
+
+            background:
+                #ffebee;
+
+            color:
+                #c62828;
+
+            border:
+                1px solid #ef9a9a;
+
+            border-radius:
+                6px;
+
+            font-size:
+                12px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .stock-warning.show {
+
+            display:
+                block;
+
+        }
+
+        /* =====================================================
+           QUANTITY
+        ====================================================== */
+
+        .item-quantity {
+
+            width:
+                100%;
+
+            padding:
+                9px;
+
+            border:
+                1px solid #ccc;
+
+            border-radius:
+                6px;
+
+            margin:
+                5px 0;
+
+        }
+
+        /* =====================================================
+           BUTTONS
+        ====================================================== */
+
+        button {
+
+            cursor:
+                pointer;
+
+        }
+
+        .add-cart-btn {
+
+            width:
+                100%;
+
+            padding:
+                11px;
+
+            margin-top:
+                7px;
+
+            background:
+                var(--primary);
+
+            color:
+                white;
+
+            border:
+                none;
+
+            border-radius:
+                7px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .add-cart-btn:hover {
+
+            background:
+                var(--primary-hover);
+
+        }
+
+        .out-of-stock-btn {
+
+            background:
+                #999 !important;
+
+            cursor:
+                not-allowed !important;
+
+        }
+
+        /* =====================================================
+           CART
+        ====================================================== */
+
+        .cart-section {
+
+            margin-top:
+                25px;
+
+            padding:
+                18px;
+
+            background:
+                #f5f5f5;
+
+            border:
+                1px solid #ddd;
+
+            border-radius:
+                10px;
+
+        }
+
+        .cart-header {
+
+            display:
+                flex;
+
+            justify-content:
+                space-between;
+
+            align-items:
+                center;
+
+            gap:
+                10px;
+
+        }
+
+        .cart-header h2 {
+
+            margin:
+                0;
+
+        }
+
+        .cart-count {
+
+            display:
+                inline-flex;
+
+            align-items:
+                center;
+
+            justify-content:
+                center;
+
+            min-width:
+                25px;
+
+            height:
+                25px;
+
+            padding:
+                0 7px;
+
+            border-radius:
+                20px;
+
+            background:
+                #e53935;
+
+            color:
+                white;
+
+            font-size:
+                12px;
+
+        }
+
+        .cart-item {
+
+            background:
+                white;
+
+            padding:
+                12px;
+
+            margin-bottom:
+                8px;
+
+            border-radius:
+                7px;
+
+            border-left:
+                4px solid
+                var(--primary);
+
+        }
+
+        .cart-item-header {
+
+            display:
+                flex;
+
+            justify-content:
+                space-between;
+
+            gap:
+                10px;
+
+        }
+
+        .cart-item-name {
+
+            font-weight:
+                bold;
+
+        }
+
+        .cart-item-department {
+
+            color:
+                #777;
+
+            font-size:
+                12px;
+
+            margin-top:
+                3px;
+
+        }
+
+        .cart-item-total {
+
+            font-weight:
+                bold;
+
+        }
+
+        .cart-controls {
+
+            display:
+                flex;
+
+            align-items:
+                center;
+
+            gap:
+                7px;
+
+            margin-top:
+                10px;
+
+        }
+
+        .cart-controls button {
+
+            width:
+                auto;
+
+            margin:
+                0;
+
+            padding:
+                6px 10px;
+
+            border:
+                none;
+
+            border-radius:
+                5px;
+
+        }
+
+        .quantity-btn {
+
+            background:
+                #ddd;
+
+        }
+
+        .remove-btn {
+
+            background:
+                #e53935;
+
+            color:
+                white;
+
+        }
+
+        .cart-total {
+
+            text-align:
+                right;
+
+            font-size:
+                20px;
+
+            font-weight:
+                bold;
+
+            padding-top:
+                15px;
+
+            margin-top:
+                10px;
+
+            border-top:
+                2px solid #ddd;
+
+        }
+
+        .empty-cart {
+
+            text-align:
+                center;
+
+            color:
+                #777;
+
+            padding:
+                20px;
+
+        }
+
+        /* =====================================================
+           FINISH SHOPPING
+        ====================================================== */
+
+        .finish-shopping-btn {
+
+            width:
+                100%;
+
+            margin-top:
+                15px;
+
+            padding:
+                14px;
+
+            background:
+                var(--primary);
+
+            color:
+                white;
+
+            border:
+                none;
+
+            border-radius:
+                8px;
+
+            font-size:
+                17px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .finish-shopping-btn:disabled {
+
+            background:
+                #aaa;
+
+            cursor:
+                not-allowed;
+
+        }
+
+        /* =====================================================
+           DETAILS SECTION
+        ====================================================== */
+
+        #detailsSection {
+
+            display:
+                none;
+
+        }
+
+        .details-card {
+
+            padding:
+                18px;
+
+            background:
+                #f7f7f7;
+
+            border:
+                1px solid #ddd;
+
+            border-radius:
+                10px;
+
+        }
+
+        .details-card h2 {
+
+            margin-top:
+                0;
+
+            color:
+                var(--primary);
+
+        }
+
+        .required-mark {
+
+            color:
+                #e53935;
+
+            font-weight:
+                bold;
+
+        }
+
+        /* =====================================================
+           ORDER TYPE
+        ====================================================== */
+
+        .order-type-options {
+
+            display:
+                grid;
+
+            grid-template-columns:
+                repeat(2, 1fr);
+
+            gap:
+                10px;
+
+            margin:
+                10px 0 15px;
+
+        }
+
+        .order-type-option {
+
+            display:
+                flex;
+
+            align-items:
+                center;
+
+            gap:
+                8px;
+
+            padding:
+                13px;
+
+            background:
+                white;
+
+            border:
+                1px solid #ccc;
+
+            border-radius:
+                8px;
+
+            cursor:
+                pointer;
+
+            font-weight:
+                bold;
+
+        }
+
+        .order-type-option:hover {
+
+            border-color:
+                var(--primary);
+
+        }
+
+        .order-type-option input {
+
+            width:
+                auto;
+
+            margin:
+                0;
+
+        }
+
+        .location-box.hidden {
+
+            display:
+                none;
+
+        }
+
+        .location-help {
+
+            font-size:
+                12px;
+
+            color:
+                #777;
+
+            margin-bottom:
+                10px;
+
+        }
+
+        /* =====================================================
+           DETAILS SUMMARY
+        ====================================================== */
+
+        .order-summary {
+
+            margin-top:
+                20px;
+
+            padding:
+                15px;
+
+            background:
+                white;
+
+            border:
+                1px solid #ddd;
+
+            border-radius:
+                8px;
+
+        }
+
+        .order-summary h3 {
+
+            margin-top:
+                0;
+
+        }
+
+        .summary-row {
+
+            display:
+                flex;
+
+            justify-content:
+                space-between;
+
+            gap:
+                10px;
+
+            padding:
+                6px 0;
+
+            border-bottom:
+                1px solid #eee;
+
+        }
+
+        .summary-row:last-child {
+
+            border-bottom:
+                none;
+
+        }
+
+        .summary-total {
+
+            font-size:
+                18px;
+
+            font-weight:
+                bold;
+
+        }
+
+        /* =====================================================
+           DETAILS BUTTONS
+        ====================================================== */
+
+        .details-buttons {
+
+            display:
+                grid;
+
+            grid-template-columns:
+                1fr 1fr;
+
+            gap:
+                10px;
+
+            margin-top:
+                20px;
+
+        }
+
+        .back-shopping-btn {
+
+            padding:
+                13px;
+
+            background:
+                #757575;
+
+            color:
+                white;
+
+            border:
+                none;
+
+            border-radius:
+                7px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .submit-btn {
+
+            padding:
+                13px;
+
+            background:
+                var(--primary);
+
+            color:
+                white;
+
+            border:
+                none;
+
+            border-radius:
+                7px;
+
+            font-size:
+                16px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .submit-btn:disabled {
+
+            opacity:
+                0.6;
+
+            cursor:
+                wait;
+
+        }
+
+        /* =====================================================
+           MESSAGES
+        ====================================================== */
+
+        .page-message {
+
+            display:
+                none;
+
+            margin-top:
+                15px;
+
+            padding:
+                12px;
+
+            border-radius:
+                7px;
+
+            font-weight:
+                bold;
+
+        }
+
+        .page-message.show {
+
+            display:
+                block;
+
+        }
+
+        .page-error {
+
+            background:
+                #ffebee;
+
+            color:
+                #c62828;
+
+            border:
+                1px solid #ef9a9a;
+
+        }
+
+        .page-success {
+
+            background:
+                #e8f5e9;
+
+            color:
+                #2e7d32;
+
+            border:
+                1px solid #a5d6a7;
+
+        }
+
+        /* =====================================================
+           FLASH
+        ====================================================== */
+
+        .flash-message {
+
+            background:
+                #ffebee;
+
+            color:
+                #c62828;
+
+            padding:
+                10px;
+
+            margin-bottom:
+                6px;
+
+            border-radius:
+                6px;
+
+        }
+
+        /* =====================================================
+           MOBILE
+        ====================================================== */
+
+        @media (max-width: 650px) {
+
+            body {
+
+                padding:
+                    8px;
+
+            }
+
+            .container {
+
+                padding:
+                    12px;
+
+            }
+
+            .menu-grid {
+
+                grid-template-columns:
+                    repeat(
+                        2,
+                        minmax(0, 1fr)
+                    );
+
+                gap:
+                    9px;
+
+            }
+
+            .menu-item {
+
+                padding:
+                    9px;
+
+            }
+
+            .menu-item img {
+
+                height:
+                    125px;
+
+            }
+
+            .menu-item h3 {
+
+                font-size:
+                    14px;
+
+            }
+
+            .price {
+
+                font-size:
+                    15px;
+
+            }
+
+            .order-type-options {
+
+                grid-template-columns:
+                    1fr;
+
+            }
+
+            .details-buttons {
+
+                grid-template-columns:
+                    1fr;
+
+            }
+
+        }
+
+        @media (max-width: 380px) {
+
+            .menu-grid {
+
+                grid-template-columns:
+                    1fr;
+
+            }
+
+        }
+
+    
+/* Drag-and-drop column headings for every table on this page. */
+table.ws-column-drag-enabled thead th.ws-draggable-column-heading { cursor: grab !important; user-select: none; }
+table.ws-column-drag-enabled thead th.ws-draggable-column-heading:active { cursor: grabbing !important; }
+table.ws-column-drag-enabled thead th.ws-column-dragging { opacity: .45; }
+table.ws-column-drag-enabled thead th.ws-column-drop-target { outline: 3px solid #1681d9; outline-offset: -3px; }
+
+</style>
+
+
+<style id="table-fit-and-ai-colours">
+/* Keep page layout intact while allowing wide tables to scroll inside their own panels. */
+html, body { max-width:100%; }
+.table-wrapper, .table-responsive, .table-wrap, .table-container, .ai-report-content {
+  width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;
+}
+table { border-collapse:collapse; }
+.table-wrapper table, .table-responsive table, .table-wrap table, .table-container table {
+  width:100%; max-width:100%; table-layout:auto;
+}
+th, td {
+  box-sizing:border-box; vertical-align:top; line-height:1.4;
+  padding:9px 10px; white-space:normal; overflow-wrap:break-word;
+  word-break:normal; hyphens:none;
+}
+/* AI report tables: retain the blue header and shaded alternating rows. */
+#ai_output table, .ai-report-content table, table.ai-table, .ai-table {
+  width:100% !important; min-width:680px; max-width:none !important;
+  table-layout:auto !important; border-collapse:collapse !important;
+  background:#fff !important; color:#243247 !important; margin:8px 0 14px;
+}
+#ai_output table th, #ai_output table thead th,
+.ai-report-content table th, table.ai-table th, .ai-table th {
+  background:#1681d9 !important; color:#fff !important;
+  border:1px solid #a9c9e8 !important; font-weight:700;
+  white-space:normal; overflow-wrap:break-word; min-width:90px;
+}
+#ai_output table td, .ai-report-content table td, table.ai-table td, .ai-table td {
+  background:#fff !important; color:#243247 !important;
+  border:1px solid #d5dfeb !important; min-width:80px;
+}
+#ai_output table tbody tr:nth-child(even) td,
+.ai-report-content table tbody tr:nth-child(even) td,
+table.ai-table tbody tr:nth-child(even) td,
+.ai-table tbody tr:nth-child(even) td { background:#eef5ff !important; }
+/* Stock overview deliberately stays wide enough for legible headings.
+   Its Action column is the final column in the HTML and remains the final column. */
+#stock-overview .table-wrapper { overflow-x:auto; width:100%; }
+#stock-overview table { width:100%; min-width:1220px; table-layout:auto; }
+#stock-overview th, #stock-overview td { padding:9px 10px; min-width:105px; }
+#stock-overview th:first-child, #stock-overview td:first-child { min-width:145px; }
+#stock-overview th:nth-child(2), #stock-overview td:nth-child(2) { min-width:130px; }
+#stock-overview th:nth-child(3), #stock-overview td:nth-child(3),
+#stock-overview th:nth-child(4), #stock-overview td:nth-child(4) { min-width:125px; }
+#stock-overview th:nth-child(6), #stock-overview td:nth-child(6),
+#stock-overview th:nth-child(7), #stock-overview td:nth-child(7),
+#stock-overview th:nth-child(8), #stock-overview td:nth-child(8),
+#stock-overview th:nth-child(9), #stock-overview td:nth-child(9) { min-width:135px; }
+#stock-overview th:last-child, #stock-overview td:last-child {
+  min-width:100px; width:100px; text-align:center; white-space:nowrap;
+}
+#stock-overview td:last-child button { white-space:normal; overflow-wrap:normal; word-break:normal; }
+.app-cancel-order { border:0; border-radius:6px; padding:8px 12px; background:#b42318; color:white; font-weight:600; cursor:pointer; }
+@media (max-width:900px) {
+  th, td { padding:7px; font-size:13px; }
+  #ai_output table, .ai-report-content table, .ai-table { min-width:640px; }
+}
+</style>
+
+<style>
+
+/* Grab-and-drag horizontal table navigation: drag the table itself left/right. */
+.table-drag-viewport {
+    min-width: 0;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    cursor: grab;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    touch-action: pan-y;
+    overscroll-behavior-x: contain;
+}
+.table-drag-viewport::-webkit-scrollbar { display: none; }
+.table-drag-viewport.is-dragging { cursor: grabbing; user-select: none; }
+.table-drag-viewport > table { margin-left: 0; }
+.table-drag-viewport.is-dragging table { pointer-events: none; }
+
+</style>
+
+<style id="warm-information-cards">
+/* Warm color belongs to information cards, not the page background. */
+html, body {
+  background-color: #f8e9d8 !important;
+  background-image: none !important;
+}
+body { background: #f8e9d8 !important; min-height: 100vh; }
+/* Common dashboard/menu information panels and summary cards */
+.info-card, .information-card, .summary-card, .stat-card, .stats-card,
+.metric-card, .dashboard-card, .order-card, .menu-card, .product-card,
+.card, .panel, .info-panel, .summary, .stat,
+[class*="info-card"], [class*="summary-card"], [class*="stat-card"],
+[class*="metric-card"], [class*="dashboard-card"] {
+  background-color: #f3d2ad;
+  border-color: #e4b887;
+}
+</style>
+
+
+<style id="force-warm-menu-cards">
+/* Ensure customer menu product/item cards use the warm card color,
+   including nested card wrappers that previously remained white. */
+.menu-grid > *, .menu-items > *, .products-grid > *, .items-grid > *,
+.menu-item, .menu-product, .product-card, .menu-card, .item-card,
+.food-card, .product, .menu-item-card, .card,
+[class*="menu-item"], [class*="product-card"], [class*="item-card"] {
+  background-color: #f3d2ad !important;
+  background-image: none !important;
+  border-color: #e4b887 !important;
+}
+</style>
+
+<style id="marketplace-menu-refresh">
+/* A consistent warm marketplace surface with high-contrast shopping cards. */
+:root { --market-accent: #f68b1e; --market-accent-dark: #d96f00; --market-surface: #fff; --market-border: #e7d5c2; --market-text: #2b2b2b; }
+html, body { background: #f8e9d8 !important; }
+body { padding: 0; color: var(--market-text); }
+.container { width: min(1280px, 100%); margin: 0 auto; padding: 22px; background: transparent !important; box-shadow: none !important; border-radius: 0; }
+.shopping-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 20px 24px; margin: 0 0 18px; text-align: left; background: var(--market-surface); border-radius: 10px; box-shadow: 0 2px 8px rgba(92,53,21,.10); }
+.shopping-header h1 { width: 100%; margin: 0; color: var(--market-text); font-size: clamp(22px, 3vw, 32px); }
+.shopping-header p { flex: 1; margin: 0; color: #6f6258; }
+.logout-link { margin: 0; color: #6f6258; font-size: 13px; }.logout-link:hover { color: var(--market-accent-dark); }
+.steps { justify-content: flex-start; gap: 9px; margin: 0 0 18px; overflow-x: auto; padding: 2px 0; }.step { background: #f4dfca; color: #725a43; white-space: nowrap; }.step.active { background: var(--market-accent); }
+.department-section, .details-card, .cart-section, .card { background: var(--market-surface) !important; border-color: var(--market-border) !important; box-shadow: 0 2px 8px rgba(92,53,21,.08); }.department-section { padding: 20px; }
+select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:focus, input:focus { border-color: var(--market-accent); box-shadow: 0 0 0 3px rgba(246,139,30,.17); }.search-wrapper input { border-radius: 22px; }
+.menu-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.menu-item, .menu-grid > *, .menu-items > *, .products-grid > *, .items-grid > * { padding: 0 !important; overflow: hidden; background: var(--market-surface) !important; border-color: #eadfd4 !important; border-radius: 10px !important; box-shadow: 0 2px 8px rgba(92,53,21,.09); }
+.menu-item:hover { transform: translateY(-4px); border-color: #f5c38e !important; box-shadow: 0 8px 18px rgba(92,53,21,.16); }.menu-item img { height: 190px; margin: 0; border-radius: 0; background: #fff7ef; }
+.menu-item h3, .menu-item .price, .menu-item .department-label, .menu-item .valuation, .menu-item .item-quantity, .menu-item .add-cart-btn, .menu-item .stock-warning, .menu-item .stock-unavailable-text, .menu-item .low-stock-text { margin-left: 14px; margin-right: 14px; }.menu-item h3 { margin-top: 14px; font-size: 15px; }.price { color: #1f1f1f; font-size: 18px; }.department-label { color: #8c7259; }
+.add-cart-btn, .finish-shopping-btn { background: var(--market-accent) !important; border-radius: 5px; }.add-cart-btn:hover, .finish-shopping-btn:hover { background: var(--market-accent-dark) !important; }.cart-count { background: var(--market-accent); }.cart-item { background: #fffaf5; border-left-color: var(--market-accent); }.details-card h2, .search-results-label { color: var(--market-accent-dark); }
+@media (max-width: 650px) { .container { padding: 12px; }.shopping-header { padding: 17px; }.menu-item img { height: 145px; }.menu-grid { gap: 10px; } }
+</style>
+<style id="central-cart-and-checkout">
+#shoppingSection { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,310px) minmax(0,1fr); gap:16px; align-items:start; }
+#shoppingSection .department-section { grid-column:1 / -1; }
+#shoppingSection .search-results-label { grid-column:1; }
+#shoppingSection .all-products-label { grid-column:3; }
+#shoppingSection .no-products { grid-column:1 / -1; }
+#shoppingSection .menu-grid { grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:12px; margin:0; }
+#menuGrid { grid-column:1; } #menuGridRight { grid-column:3; }
+#shoppingSection .cart-section { grid-column:2; grid-row:2 / span 3; position:sticky; top:16px; margin:0; padding:16px; border:2px solid #f3c38c !important; }
+#shoppingSection .menu-item img { height:120px; }
+#shoppingSection .menu-item h3 { margin-top:10px; font-size:14px; }
+#shoppingSection .menu-item .price { font-size:16px; }
+#shoppingSection .menu-item h3, #shoppingSection .menu-item .price, #shoppingSection .menu-item .department-label, #shoppingSection .menu-item .valuation, #shoppingSection .menu-item .item-quantity, #shoppingSection .menu-item .add-cart-btn { margin-left:10px; margin-right:10px; }
+.checkout-drawer { display:block !important; position:fixed; z-index:2000; inset:0 0 0 auto; width:min(460px,100vw); padding:18px; overflow-y:auto; background:rgba(43,43,43,.24); transform:translateX(100%); opacity:0; visibility:hidden; transition:transform .28s ease,opacity .28s ease,visibility .28s; }
+.checkout-drawer.open { transform:translateX(0); opacity:1; visibility:visible; }.checkout-drawer .details-card { min-height:100%; }
+@media(max-width:850px){ #shoppingSection{grid-template-columns:minmax(0,1fr) minmax(220px,270px)} #shoppingSection .cart-section{grid-column:2} #shoppingSection .all-products-label,#menuGridRight{grid-column:1} }
+@media(max-width:650px){ #shoppingSection{display:block} #shoppingSection .cart-section{position:static;margin:16px 0} #shoppingSection .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px} }
+</style>
+
+<style id="menu-spacing-and-department-fix">
+#shoppingSection{
+ display:grid !important;
+ grid-template-columns:minmax(230px,1fr) minmax(285px,320px) minmax(230px,1fr) !important;
+ column-gap:clamp(32px,5vw,76px) !important; row-gap:24px !important;
+ align-items:start !important; max-width:1500px; margin:0 auto;
+}
+#shoppingSection .department-section{
+ grid-column:1/-1 !important; background:transparent !important; border:0 !important;
+ box-shadow:none !important; padding:0 0 10px !important; margin:0 !important;
+}
+#shoppingSection .department-section label{display:block;margin:0 0 9px;font-weight:700}
+#shoppingSection .department-section select{display:block;max-width:420px;width:100%}
+#shoppingSection .search-results-label{grid-column:1 !important}
+#shoppingSection .all-products-label{grid-column:3 !important}
+#shoppingSection #menuGrid{grid-column:1 !important}
+#shoppingSection #menuGridRight{grid-column:3 !important}
+#shoppingSection .cart-section{
+ grid-column:2 !important; grid-row:2 / span 4 !important; position:sticky;top:18px;
+ margin:0 !important; min-width:0; transform:translateY(10px);
+}
+#shoppingSection .menu-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) !important;gap:18px !important}
+#shoppingSection .menu-item{max-width:230px;width:100%;justify-self:center}
+.checkout-drawer{
+ display:block !important; position:fixed !important; z-index:3000 !important;
+ inset:0 !important; width:100% !important; max-width:none !important;
+ padding:clamp(12px,3vw,30px) !important; overflow:auto !important;
+ background:rgba(25,20,15,.48) !important; transform:translateX(100%);
+ opacity:0;visibility:hidden;transition:transform .35s ease,opacity .35s ease,visibility .35s;
+}
+.checkout-drawer.open{transform:translateX(0);opacity:1;visibility:visible}
+.checkout-drawer .details-card{width:min(620px,100%);min-height:0;margin:4vh auto;background:#fffaf5;padding:24px;border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.24)}
+.checkout-wizard{display:block;margin:20px 0}
+.checkout-track{position:relative;overflow:hidden;min-height:190px}
+.checkout-question{display:none;opacity:0;transform:translateX(36px)}
+.checkout-question.active{display:block;animation:checkoutSlideIn .32s ease forwards}
+.checkout-question.from-left.active{animation:checkoutSlideBack .32s ease forwards}
+@keyframes checkoutSlideIn{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:translateX(0)}}
+@keyframes checkoutSlideBack{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:translateX(0)}}
+.checkout-question{padding:22px;background:#fff;border:1px solid #ead9c6;border-radius:12px}
+.checkout-wizard-controls{display:flex;justify-content:space-between;gap:12px;margin-top:16px}
+.checkout-wizard-controls button{padding:12px 20px;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+.checkout-wizard-back{background:#eee2d6;color:#594532}
+.checkout-wizard-next{background:var(--market-accent,#e58a28);color:white}
+@media(max-width:950px){
+ #shoppingSection{grid-template-columns:minmax(0,1fr) minmax(260px,320px) !important;column-gap:24px !important}
+ #shoppingSection .search-results-label,#shoppingSection #menuGrid{grid-column:1 !important}
+ #shoppingSection .all-products-label,#shoppingSection #menuGridRight{grid-column:1 !important}
+ #shoppingSection .cart-section{grid-column:2 !important;grid-row:2 / span 5 !important}
+}
+@media(max-width:650px){
+ #shoppingSection{display:flex !important;flex-direction:column !important;gap:18px !important}
+ #shoppingSection .department-section,#shoppingSection .search-results-label,#shoppingSection .all-products-label,
+ #shoppingSection #menuGrid,#shoppingSection #menuGridRight,#shoppingSection .cart-section{width:100%;grid-column:auto !important;grid-row:auto !important}
+ #shoppingSection .cart-section{position:static;order:5;transform:none}
+ #shoppingSection .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+ .checkout-drawer .details-card{margin:0 auto;padding:16px}
+}
+</style>
+
+</head>
+
+<body>
+
+    {% include 'header.html' %}
+
+    <div class="container">
+
+        <!-- =====================================================
+             HEADER
+        ====================================================== -->
+
+        <div class="shopping-header">
+
+            <h1>
+                YOU MAY START SHOPPING!
+            </h1>
+
+            <p>
+                Select a department and choose your products.
+            </p>
+
+            {% if can_switch_workspace %}
+            <a
+                href="{{ url_for('workspace', tenant_id=tenant_id) }}"
+                class="logout-link"
+            >
+                Switch Workspace
+            </a>
+            {% endif %}
+
+            <a
+                href="{{ url_for('logout') }}"
+                class="logout-link"
+            >
+                Logout
+            </a>
+
+        </div>
+
+        <!-- =====================================================
+             STEPS
+        ====================================================== -->
+
+        <div class="steps">
+
+            <div
+                id="stepShopping"
+                class="step active"
+            >
+                1. Shopping
+            </div>
+
+            <div
+                id="stepDetails"
+                class="step"
+            >
+                2. Finish Order
+            </div>
+
+            <button type="button" id="stepCancelOrder" class="step" aria-controls="customerCancelPanel" aria-selected="false">
+                Cancel Order
+            </button>
+
+        </div>
+
+        <section id="customerCancelPanel" class="card" hidden style="display:none;margin:20px auto;padding:20px;max-width:900px;text-align:left">
+            <h2>Cancel an Order</h2>
+            <p>Enter the order ID for an order placed by your account. Cancellation permanently deletes the order and restores stock where possible.</p>
+            <form method="POST" action="{{ url_for('cancel_order', tenant_id=tenant_id) }}" onsubmit="return confirm('Cancel and permanently delete this order?')">
+                <label for="customerCancelOrderId">Order ID</label>
+                <input id="customerCancelOrderId" name="order_id" type="text" required autocomplete="off" placeholder="Enter your order ID" style="width:100%;max-width:480px;padding:10px;margin:8px 0 14px">
+                <button type="submit" class="app-cancel-order">Cancel Order</button>
+            </form>
+        </section>
+
+        <!-- =====================================================
+             ORDER FORM
+        ====================================================== -->
+
+        <form
+            method="POST"
+            action="{{ url_for('place_order') }}"
+            id="orderForm"
+        >
+
+            <!-- =================================================
+                 FLASH MESSAGES
+            ================================================== -->
+
+            {% with messages = get_flashed_messages() %}
+
+                {% if messages %}
+
+                    {% for message in messages %}
+
+                        <div class="flash-message">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                {% endif %}
+
+            {% endwith %}
+
+            <!-- =================================================
+                 SHOPPING SECTION
+            ================================================== -->
+
+            <div id="shoppingSection">
+
+                <div class="department-section">
+
+                    <label for="departmentSelect">
+
+                        Select Department:
+
+                    </label>
+
+                    <select
+                        id="departmentSelect"
+                    >
+
+                        <option value="">
+                            Select a department to view products
+                        </option>
+
+                        {% for dept in department_list %}
+
+                            <option value="{{ dept }}">
+                                {{ dept }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <!-- =========================================
+                         PRODUCT SEARCH
+                    ========================================== -->
+
+                    <div
+                        id="searchArea"
+                        style="display:none;"
+                    >
+
+                        <div class="search-wrapper">
+
+                            <span class="search-icon">
+                                🔍
+                            </span>
+
+                            <input
+                                type="text"
+                                id="productSearch"
+                                placeholder="Search products..."
+                                autocomplete="off"
+                            >
+
+                        </div>
+
+                        <div class="search-info">
+
+                            Search displays only products matching your query.
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- =================================================
+                     SEARCH MATCH LABEL
+                ================================================== -->
+
+                <div
+                    id="searchResultsLabel"
+                    class="search-results-label"
+                >
+                    Matching products
+                </div>
+
+                <!-- =================================================
+                     MENU
+                ================================================== -->
+
+                <div
+                    id="menuGrid"
+                    class="menu-grid"
+                    style="display:none;"
+                ></div>
+
+                <div
+                    id="menuGridRight"
+                    class="menu-grid"
+                    style="display:none;"
+                ></div>
+
+                <!-- =================================================
+                     ALL PRODUCTS LABEL
+                ================================================== -->
+
+                <div
+                    id="allProductsLabel"
+                    class="all-products-label"
+                >
+                    Other products
+                </div>
+
+                <!-- =================================================
+                     NO PRODUCTS
+                ================================================== -->
+
+                <div
+                    id="noProducts"
+                    class="no-products"
+                >
+                    No products found in this department.
+                </div>
+
+                <!-- =================================================
+                     CART
+                ================================================== -->
+
+                <div class="cart-section">
+
+                    <div class="cart-header">
+
+                        <h2>
+                            Your Cart
+
+                            <span
+                                id="cartCount"
+                                class="cart-count"
+                            >
+                                0
+                            </span>
+
+                        </h2>
+
+                    </div>
+
+                    <div id="cartItems">
+
+                        <div class="empty-cart">
+                            Your cart is empty.
+                        </div>
+
+                    </div>
+
+                    <div
+                        id="cartTotal"
+                        class="cart-total"
+                    >
+                        Total: 0.00
+                    </div>
+
+                    <!-- =========================================
+                         FINISH SHOPPING
+                    ========================================== -->
+
+                    <button
+                        type="button"
+                        id="finishShoppingBtn"
+                        class="finish-shopping-btn"
+                        disabled
+                    >
+                        Finish Shopping →
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- =================================================
+                 DETAILS SECTION
+            ================================================== -->
+
+            <div id="detailsSection" class="checkout-drawer" aria-label="Checkout details">
+
+                <div class="details-card">
+
+                    <h2>
+                        Complete Your Order
+                    </h2>
+
+                    <p>
+                        Please provide your details before submitting.
+                    </p>
+
+                    <!-- =========================================
+                         CUSTOMER NAME
+                    ========================================== -->
+
+                    <label for="customerName">
+
+                        Customer Name:
+
+                        <span class="required-mark">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        type="text"
+                        id="customerName"
+                        name="customer_name"
+                        placeholder="Enter customer name"
+                        autocomplete="name"
+                        required
+                    >
+
+                    <!-- =========================================
+                         CONTACTS
+                    ========================================== -->
+
+                    <label for="contacts">
+
+                        Contacts:
+
+                        <span class="required-mark">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        type="tel"
+                        id="contacts"
+                        name="contacts"
+                        placeholder="Enter phone number or contact"
+                        autocomplete="tel"
+                        required
+                    >
+
+                    <div class="location-help">
+                        Enter a phone number or other contact through which you can be reached.
+                    </div>
+
+                    <!-- =========================================
+                         ORDER TYPE
+                    ========================================== -->
+
+                    <label>
+
+                        Where should we serve you?
+
+                        <span class="required-mark">
+                            *
+                        </span>
+
+                    </label>
+
+                    <div class="order-type-options">
+
+                        <label
+                            class="order-type-option"
+                            for="onPremises"
+                        >
+
+                            <input
+                                type="radio"
+                                id="onPremises"
+                                name="order_type"
+                                value="on_premises"
+                                checked
+                            >
+
+                            <span>
+                                On Premises
+                            </span>
+
+                        </label>
+
+                        <label
+                            class="order-type-option"
+                            for="delivery"
+                        >
+
+                            <input
+                                type="radio"
+                                id="delivery"
+                                name="order_type"
+                                value="delivery"
+                            >
+
+                            <span>
+                                Delivery
+                            </span>
+
+                        </label>
+
+                    </div>
+
+                    <!-- =========================================
+                         ON PREMISES ZONE
+                    ========================================== -->
+
+                    <div
+                        id="zoneBox"
+                        class="location-box"
+                    >
+
+                        <label for="zoneSelect">
+
+                            Select Zone:
+
+                            <span class="required-mark">
+                                *
+                            </span>
+
+                        </label>
+
+                        <select
+                            name="zone"
+                            id="zoneSelect"
+                        >
+
+                            <option value="">
+                                Select your zone
+                            </option>
+
+                            {% for z in zones %}
+
+                                <option value="{{ z }}">
+                                    {{ z }}
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                        <div class="location-help">
+
+                            Select where you are currently located.
+
+                        </div>
+
+                    </div>
+
+                    <!-- =========================================
+                         DELIVERY POINT
+                    ========================================== -->
+
+                    <div
+                        id="deliveryBox"
+                        class="location-box hidden"
+                    >
+
+                        <label for="deliveryPoint">
+
+                            Delivery Point:
+
+                            <span class="required-mark">
+                                *
+                            </span>
+
+                        </label>
+
+                        <input
+                            type="text"
+                            name="delivery_point"
+                            id="deliveryPoint"
+                            placeholder="Enter delivery location"
+                        >
+
+                        <div class="location-help">
+
+                            Enter the location where the order should be delivered.
+
+                        </div>
+
+                    </div>
+
+                    <!-- =========================================
+                         ORDER SUMMARY
+                    ========================================== -->
+
+                    <div class="order-summary">
+
+                        <h3>
+                            Order Summary
+                        </h3>
+
+                        <div
+                            id="summaryItems"
+                        ></div>
+
+                        <div class="summary-row">
+
+                            <span>
+                                Items
+                            </span>
+
+                            <strong id="summaryCount">
+                                0
+                            </strong>
+
+                        </div>
+
+                        <div class="summary-row">
+
+                            <span>
+                                Total
+                            </span>
+
+                            <strong
+                                id="summaryTotal"
+                                class="summary-total"
+                            >
+                                0.00
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    <!-- =========================================
+                         DETAILS ERROR
+                    ========================================== -->
+
+                    <div
+                        id="pageError"
+                        class="page-message page-error"
+                    ></div>
+
+                    <!-- =========================================
+                         DETAILS BUTTONS
+                    ========================================== -->
+
+                    <div class="details-buttons">
+
+                        <button
+                            type="button"
+                            id="backShoppingBtn"
+                            class="back-shopping-btn"
+                        >
+                            ← Continue Shopping
+                        </button>
+
+                        <button
+                            type="submit"
+                            id="submitOrderBtn"
+                            class="submit-btn"
+                        >
+                            Submit Order
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- =================================================
+                 HIDDEN CART DATA
+            ================================================== -->
+
+            <input
+                type="hidden"
+                name="cart_data"
+                id="cartData"
+            >
+
+        </form>
+
+        <!-- =====================================================
+             SUCCESS MESSAGE
+        ====================================================== -->
+
+        <div
+            id="successMessage"
+            class="page-message page-success"
+        ></div>
+
+    </div>
+
+    <script>
+
+        /*
+        ============================================================
+        DEPARTMENT MENU DATA
+        ============================================================
+        */
+
+        const deptData =
+            {{ dept_menu_map | tojson | safe }};
+
+        /*
+        ============================================================
+        CART
+        ============================================================
+        */
+
+        let cart = [];
+
+        /*
+        ============================================================
+        CURRENT DEPARTMENT
+        ============================================================
+        */
+
+        let currentDepartment = "";
+
+        /*
+        ============================================================
+        SEARCH TEXT
+        ============================================================
+        */
+
+        let currentSearch = "";
+
+        /*
+        ============================================================
+        ELEMENTS
+        ============================================================
+        */
+
+        const departmentSelect =
+            document.getElementById(
+                "departmentSelect"
+            );
+
+        const productSearch =
+            document.getElementById(
+                "productSearch"
+            );
+
+        const searchArea =
+            document.getElementById(
+                "searchArea"
+            );
+
+        const menuGrid =
+            document.getElementById(
+                "menuGrid"
+            );
+
+        const menuGridRight =
+            document.getElementById(
+                "menuGridRight"
+            );
+
+        let productCardIndex = 0;
+
+        const noProducts =
+            document.getElementById(
+                "noProducts"
+            );
+
+        const searchResultsLabel =
+            document.getElementById(
+                "searchResultsLabel"
+            );
+
+        const allProductsLabel =
+            document.getElementById(
+                "allProductsLabel"
+            );
+
+        /*
+        ============================================================
+        ESCAPE HTML
+        ============================================================
+        */
+
+        function escapeHTML(value) {
+
+            return String(value)
+
+                .replace(
+                    /&/g,
+                    "&amp;"
+                )
+
+                .replace(
+                    /</g,
+                    "&lt;"
+                )
+
+                .replace(
+                    />/g,
+                    "&gt;"
+                )
+
+                .replace(
+                    /"/g,
+                    "&quot;"
+                )
+
+                .replace(
+                    /'/g,
+                    "&#039;"
+                );
+
+        }
+
+        /*
+        ============================================================
+        ESCAPE JAVASCRIPT
+        ============================================================
+        */
+
+        function escapeJS(value) {
+
+            return String(value)
+
+                .replace(
+                    /\\/g,
+                    "\\\\"
+                )
+
+                .replace(
+                    /'/g,
+                    "\\'"
+                )
+
+                .replace(
+                    /\n/g,
+                    "\\n"
+                )
+
+                .replace(
+                    /\r/g,
+                    "\\r"
+                );
+
+        }
+
+        /*
+        ============================================================
+        STOCK STATUS
+        ============================================================
+        */
+
+        function getStockStatus(item) {
+
+            return (
+                item.stock_status
+                ||
+                "IN STOCK"
+            );
+
+        }
+
+        /*
+        ============================================================
+        REMAINING STOCK
+        ============================================================
+        */
+
+        function getRemainingStock(item) {
+
+            const value =
+                Number(
+                    item.remaining_qty || 0
+                );
+
+            if (
+                Number.isNaN(value)
+            ) {
+
+                return 0;
+
+            }
+
+            return value;
+
+        }
+
+        /*
+        ============================================================
+        SEARCH MATCH
+        ============================================================
+        */
+
+        function itemMatchesSearch(
+            name,
+            item,
+            search
+        ) {
+
+            if (!search) {
+
+                return false;
+
+            }
+
+            const searchText =
+                search.toLowerCase();
+
+            const itemName =
+                String(
+                    name
+                ).toLowerCase();
+
+            const valuation =
+                String(
+                    item.valuation_method
+                    ||
+                    ""
+                ).toLowerCase();
+
+            /*
+            Search product name and
+            valuation method.
+            */
+
+            return (
+                itemName.includes(
+                    searchText
+                )
+                ||
+                valuation.includes(
+                    searchText
+                )
+            );
+
+        }
+
+        /*
+        ============================================================
+        LOAD DEPARTMENT
+        ============================================================
+        */
+
+        function loadDepartment() {
+
+            currentDepartment =
+                departmentSelect.value;
+
+            currentSearch = "";
+
+            productSearch.value = "";
+
+            if (
+                !currentDepartment
+                ||
+                !deptData[currentDepartment]
+            ) {
+
+                searchArea.style.display =
+                    "none";
+
+                menuGrid.style.display =
+                    "none";
+
+                menuGridRight.style.display =
+                    "none";
+
+                menuGrid.innerHTML =
+                    "";
+
+                menuGridRight.innerHTML =
+                    "";
+
+                noProducts.classList.remove(
+                    "show"
+                );
+
+                searchResultsLabel.classList.remove(
+                    "show"
+                );
+
+                allProductsLabel.classList.remove(
+                    "show"
+                );
+
+                return;
+
+            }
+
+            /*
+            Show search.
+            */
+
+            searchArea.style.display =
+                "block";
+
+            /*
+            ALL PRODUCTS ARE RENDERED.
+            */
+
+            renderDepartmentProducts();
+
+        }
+
+        /*
+        ============================================================
+        RENDER DEPARTMENT PRODUCTS
+        ============================================================
+        */
+
+        function renderDepartmentProducts() {
+
+            const items =
+                deptData[
+                    currentDepartment
+                ];
+
+            if (!items) {
+
+                menuGrid.innerHTML =
+                    "";
+
+                menuGridRight.innerHTML =
+                    "";
+
+                menuGrid.style.display =
+                    "none";
+
+                menuGridRight.style.display =
+                    "none";
+
+                return;
+
+            }
+
+            const entries =
+                Object.entries(
+                    items
+                );
+
+            /*
+            ========================================================
+            SEARCH BEHAVIOR
+            ========================================================
+
+            Matching products move
+            to the front.
+
+            Non-matching products
+            remain visible.
+            ========================================================
+            */
+
+            const search =
+                currentSearch
+                    .trim()
+                    .toLowerCase();
+
+            let matching = [];
+
+            let others = [];
+
+            entries.forEach(
+                ([name, item]) => {
+
+                    if (
+                        itemMatchesSearch(
+                            name,
+                            item,
+                            search
+                        )
+                    ) {
+
+                        matching.push(
+                            [name, item]
+                        );
+
+                    }
+
+                    else {
+
+                        others.push(
+                            [name, item]
+                        );
+
+                    }
+
+                }
+            );
+
+            // When searching, show only matching products; otherwise show all.
+            const orderedItems = search ? matching : entries;
+
+            /*
+            ========================================================
+            LABELS
+            ========================================================
+            */
+
+            if (search) {
+
+                if (
+                    matching.length > 0
+                ) {
+
+                    searchResultsLabel.textContent =
+                        "Matching products (" +
+                        matching.length +
+                        ")";
+
+                    searchResultsLabel.classList.add(
+                        "show"
+                    );
+
+                }
+
+                else {
+
+                    searchResultsLabel.classList.remove(
+                        "show"
+                    );
+
+                }
+
+                if (
+                    others.length > 0
+                ) {
+
+                    allProductsLabel.textContent =
+                        "Other products";
+
+                    allProductsLabel.classList.add(
+                        "show"
+                    );
+
+                }
+
+                else {
+
+                    allProductsLabel.classList.remove(
+                        "show"
+                    );
+
+                }
+
+            }
+
+            else {
+
+                searchResultsLabel.classList.remove(
+                    "show"
+                );
+
+                allProductsLabel.classList.remove(
+                    "show"
+                );
+
+            }
+
+            /*
+            ========================================================
+            NO PRODUCTS
+            ========================================================
+            */
+
+            if (
+                orderedItems.length === 0
+            ) {
+
+                menuGrid.innerHTML =
+                    "";
+
+                menuGridRight.innerHTML =
+                    "";
+
+                menuGrid.style.display =
+                    "none";
+
+                noProducts.classList.add(
+                    "show"
+                );
+
+                return;
+
+            }
+
+            noProducts.classList.remove(
+                "show"
+            );
+
+            menuGrid.innerHTML =
+                "";
+
+            menuGridRight.innerHTML =
+                "";
+
+            productCardIndex = 0;
+
+            /*
+            ========================================================
+            CREATE CARDS
+            ========================================================
+            */
+
+            orderedItems.forEach(
+                ([name, item]) => {
+
+                    createProductCard(
+                        name,
+                        item,
+                        currentDepartment,
+                        search
+                    );
+
+                }
+            );
+
+            menuGrid.style.display =
+                "grid";
+
+            menuGridRight.style.display =
+                "grid";
+
+            applyStoredWarnings();
+
+        }
+
+        /*
+        ============================================================
+        CREATE PRODUCT CARD
+        ============================================================
+        */
+
+        function createProductCard(
+            name,
+            item,
+            department,
+            search
+        ) {
+
+            const div =
+                document.createElement(
+                    "div"
+                );
+
+            div.className =
+                "menu-item";
+
+            const isMatch =
+                itemMatchesSearch(
+                    name,
+                    item,
+                    search
+                );
+
+            if (isMatch) {
+
+                div.classList.add(
+                    "search-match"
+                );
+
+            }
+
+            /*
+            ========================================================
+            STOCK
+            ========================================================
+            */
+
+            const stockStatus =
+                getStockStatus(
+                    item
+                );
+
+            const remainingStock =
+                getRemainingStock(
+                    item
+                );
+
+            const outOfStock =
+                stockStatus ===
+                    "OUT OF STOCK"
+                ||
+                remainingStock <= 0;
+
+            const lowStock =
+                stockStatus ===
+                    "LOW STOCK"
+                &&
+                !outOfStock;
+
+            if (outOfStock) {
+
+                div.classList.add(
+                    "out-of-stock"
+                );
+
+            }
+
+            else if (lowStock) {
+
+                div.classList.add(
+                    "low-stock"
+                );
+
+            }
+
+            /*
+            ========================================================
+            EXISTING CART QUANTITY
+            ========================================================
+            */
+
+            const existing =
+                cart.find(
+                    cartItem =>
+
+                        cartItem.name ===
+                            name
+
+                        &&
+
+                        cartItem.department ===
+                            department
+                );
+
+            const currentQty =
+                existing
+                    ? existing.qty
+                    : 1;
+
+            /*
+            ========================================================
+            IMAGE
+            ========================================================
+            */
+
+            const imageHTML =
+                item.image
+
+                    ? `
+                        <img
+                            src="/static/${escapeHTML(item.image)}"
+                            alt="${escapeHTML(name)}"
+                            loading="lazy"
+                        >
+                      `
+
+                    : "";
+
+            /*
+            ========================================================
+            STOCK BADGE
+            ========================================================
+            */
+
+            let stockBadge = "";
+
+            if (outOfStock) {
+
+                stockBadge = `
+
+                    <div class="out-of-stock-overlay">
+                        🔴 OUT OF STOCK
+                    </div>
+
+                `;
+
+            }
+
+            else if (lowStock) {
+
+                stockBadge = `
+
+                    <div class="low-stock-overlay">
+                        ⚠️ LOW STOCK
+                    </div>
+
+                `;
+
+            }
+
+            /*
+            ========================================================
+            STOCK MESSAGE
+            ========================================================
+            */
+
+            let stockMessage = "";
+
+            if (outOfStock) {
+
+                stockMessage = `
+
+                    <p class="stock-unavailable-text">
+                        This item is currently unavailable.
+                    </p>
+
+                `;
+
+            }
+
+            else if (lowStock) {
+
+                stockMessage = `
+
+                    <p class="low-stock-text">
+                        ⚠️ Only
+                        ${remainingStock}
+                        available.
+                    </p>
+
+                `;
+
+            }
+
+            /*
+            ========================================================
+            QUANTITY
+            ========================================================
+            */
+
+            const quantityHTML =
+                outOfStock
+
+                    ? ""
+
+                    : `
+
+                        <label>
+                            Quantity
+                        </label>
+
+                        <input
+                            type="number"
+                            class="item-quantity"
+                            id="qty-${encodeURIComponent(department)}-${encodeURIComponent(name)}"
+                            value="${currentQty}"
+                            min="1"
+                            max="${remainingStock > 0 ? remainingStock : 1}"
+                        >
+
+                      `;
+
+            /*
+            ========================================================
+            BUTTON
+            ========================================================
+            */
+
+            const buttonHTML =
+                outOfStock
+
+                    ? `
+
+                        <button
+                            type="button"
+                            class="add-cart-btn out-of-stock-btn"
+                            disabled
+                        >
+                            OUT OF STOCK
+                        </button>
+
+                      `
+
+                    : `
+
+                        <button
+                            type="button"
+                            class="add-cart-btn"
+                            onclick="
+                                addToCart(
+                                    '${escapeJS(name)}',
+                                    '${escapeJS(department)}'
+                                )
+                            "
+                        >
+                            Add to Cart
+                        </button>
+
+                      `;
+
+            /*
+            ========================================================
+            CARD HTML
+            ========================================================
+            */
+
+            div.innerHTML = `
+
+                ${stockBadge}
+
+                ${imageHTML}
+
+                <h3>
+                    ${escapeHTML(name)}
+                </h3>
+
+                <div class="department-label">
+
+                    Department:
+                    ${escapeHTML(department)}
+
+                </div>
+
+                <p class="price">
+
+                    ${Number(
+                        item.price || 0
+                    ).toFixed(2)}
+
+                </p>
+
+                <div class="valuation">
+
+                    Valuation:
+                    ${escapeHTML(
+                        item.valuation_method
+                        ||
+                        "Not Set"
+                    )}
+
+                </div>
+
+                ${stockMessage}
+
+                ${quantityHTML}
+
+                ${buttonHTML}
+
+                <div class="stock-warning"></div>
+
+            `;
+
+            (productCardIndex++ % 2 === 0 ? menuGrid : menuGridRight)
+                .appendChild(div);
+
+        }
+
+        /*
+        ============================================================
+        SEARCH EVENTS
+        ============================================================
+        */
+
+        productSearch.addEventListener(
+            "input",
+            function() {
+
+                currentSearch =
+                    this.value;
+
+                renderDepartmentProducts();
+
+            }
+        );
+
+        /*
+        ============================================================
+        CART
+        ============================================================
+        */
+
+        function addToCart(
+            itemName,
+            department
+        ) {
+
+            const item =
+                deptData[
+                    department
+                ]
+                &&
+                deptData[
+                    department
+                ][
+                    itemName
+                ];
+
+            if (!item) {
+
+                showPageError(
+                    "Item could not be found."
+                );
+
+                return;
+
+            }
+
+            const remainingStock =
+                getRemainingStock(
+                    item
+                );
+
+            const stockStatus =
+                getStockStatus(
+                    item
+                );
+
+            if (
+                remainingStock <= 0
+                ||
+                stockStatus ===
+                    "OUT OF STOCK"
+            ) {
+
+                markItemOutOfStock(
+                    itemName,
+                    department,
+                    "🔴 This item is currently out of stock."
+                );
+
+                return;
+
+            }
+
+            const quantityInput =
+                document.getElementById(
+                    "qty-" +
+                    encodeURIComponent(
+                        department
+                    ) +
+                    "-" +
+                    encodeURIComponent(
+                        itemName
+                    )
+                );
+
+            let quantity =
+                parseInt(
+                    quantityInput
+                        ? quantityInput.value
+                        : 1
+                );
+
+            if (
+                Number.isNaN(quantity)
+                ||
+                quantity < 1
+            ) {
+
+                quantity = 1;
+
+            }
+
+            if (
+                quantity >
+                remainingStock
+            ) {
+
+                markItemLimitedStock(
+                    itemName,
+                    department,
+                    remainingStock,
+                    quantity
+                );
+
+                return;
+
+            }
+
+            const existing =
+                cart.find(
+                    cartItem =>
+
+                        cartItem.name ===
+                            itemName
+
+                        &&
+
+                        cartItem.department ===
+                            department
+                );
+
+            const existingQty =
+                existing
+                    ? existing.qty
+                    : 0;
+
+            if (
+                existingQty +
+                quantity >
+                remainingStock
+            ) {
+
+                markItemLimitedStock(
+                    itemName,
+                    department,
+                    remainingStock,
+                    existingQty +
+                    quantity
+                );
+
+                return;
+
+            }
+
+            if (existing) {
+
+                existing.qty +=
+                    quantity;
+
+            }
+
+            else {
+
+                cart.push({
+
+                    name:
+                        itemName,
+
+                    department:
+                        department,
+
+                    qty:
+                        quantity,
+
+                    price:
+                        Number(
+                            item.price || 0
+                        )
+
+                });
+
+            }
+
+            renderCart();
+
+            updateCartData();
+
+            showPageMessage(
+                "✓ " +
+                itemName +
+                " added to cart."
+            );
+
+        }
+
+        /*
+        ============================================================
+        RENDER CART
+        ============================================================
+        */
+
+        function renderCart() {
+
+            const cartItems =
+                document.getElementById(
+                    "cartItems"
+                );
+
+            const cartCount =
+                document.getElementById(
+                    "cartCount"
+                );
+
+            const cartTotal =
+                document.getElementById(
+                    "cartTotal"
+                );
+
+            const finishButton =
+                document.getElementById(
+                    "finishShoppingBtn"
+                );
+
+            if (
+                cart.length === 0
+            ) {
+
+                cartItems.innerHTML = `
+
+                    <div class="empty-cart">
+                        Your cart is empty.
+                    </div>
+
+                `;
+
+                cartCount.textContent =
+                    "0";
+
+                cartTotal.textContent =
+                    "Total: 0.00";
+
+                finishButton.disabled =
+                    true;
+
+                return;
+
+            }
+
+            let total = 0;
+
+            let itemCount = 0;
+
+            cartItems.innerHTML =
+                "";
+
+            cart.forEach(
+                (item, index) => {
+
+                    const lineTotal =
+                        item.qty *
+                        item.price;
+
+                    total +=
+                        lineTotal;
+
+                    itemCount +=
+                        item.qty;
+
+                    const div =
+                        document.createElement(
+                            "div"
+                        );
+
+                    div.className =
+                        "cart-item";
+
+                    div.innerHTML = `
+
+                        <div class="cart-item-header">
+
+                            <div>
+
+                                <div class="cart-item-name">
+
+                                    ${escapeHTML(
+                                        item.name
+                                    )}
+
+                                </div>
+
+                                <div class="cart-item-department">
+
+                                    Department:
+                                    ${escapeHTML(
+                                        item.department
+                                    )}
+
+                                </div>
+
+                            </div>
+
+                            <div class="cart-item-total">
+
+                                ${lineTotal.toFixed(2)}
+
+                            </div>
+
+                        </div>
+
+                        <div class="cart-controls">
+
+                            <button
+                                type="button"
+                                class="quantity-btn"
+                                onclick="
+                                    decreaseCartItem(
+                                        ${index}
+                                    )
+                                "
+                            >
+                                −
+                            </button>
+
+                            <strong>
+                                ${item.qty}
+                            </strong>
+
+                            <button
+                                type="button"
+                                class="quantity-btn"
+                                onclick="
+                                    increaseCartItem(
+                                        ${index}
+                                    )
+                                "
+                            >
+                                +
+                            </button>
+
+                            <button
+                                type="button"
+                                class="remove-btn"
+                                onclick="
+                                    removeCartItem(
+                                        ${index}
+                                    )
+                                "
+                            >
+                                Remove
+                            </button>
+
+                        </div>
+
+                    `;
+
+                    cartItems.appendChild(
+                        div
+                    );
+
+                }
+            );
+
+            cartCount.textContent =
+                itemCount;
+
+            cartTotal.textContent =
+                "Total: " +
+                total.toFixed(2);
+
+            finishButton.disabled =
+                false;
+
+        }
+
+        /*
+        ============================================================
+        INCREASE CART ITEM
+        ============================================================
+        */
+
+        function increaseCartItem(
+            index
+        ) {
+
+            if (!cart[index]) {
+
+                return;
+
+            }
+
+            const cartItem =
+                cart[index];
+
+            const item =
+                deptData[
+                    cartItem.department
+                ]
+                &&
+                deptData[
+                    cartItem.department
+                ][
+                    cartItem.name
+                ];
+
+            if (!item) {
+
+                return;
+
+            }
+
+            const available =
+                getRemainingStock(
+                    item
+                );
+
+            if (
+                cartItem.qty + 1 >
+                available
+            ) {
+
+                markItemLimitedStock(
+                    cartItem.name,
+                    cartItem.department,
+                    available,
+                    cartItem.qty + 1
+                );
+
+                return;
+
+            }
+
+            cartItem.qty++;
+
+            renderCart();
+
+            updateCartData();
+
+        }
+
+        /*
+        ============================================================
+        DECREASE CART ITEM
+        ============================================================
+        */
+
+        function decreaseCartItem(
+            index
+        ) {
+
+            if (!cart[index]) {
+
+                return;
+
+            }
+
+            cart[index].qty--;
+
+            if (
+                cart[index].qty <= 0
+            ) {
+
+                cart.splice(
+                    index,
+                    1
+                );
+
+            }
+
+            renderCart();
+
+            updateCartData();
+
+        }
+
+        /*
+        ============================================================
+        REMOVE
+        ============================================================
+        */
+
+        function removeCartItem(
+            index
+        ) {
+
+            if (!cart[index]) {
+
+                return;
+
+            }
+
+            cart.splice(
+                index,
+                1
+            );
+
+            renderCart();
+
+            updateCartData();
+
+        }
+
+        /*
+        ============================================================
+        CART DATA
+        ============================================================
+        */
+
+        function updateCartData() {
+
+            document.getElementById(
+                "cartData"
+            ).value =
+                JSON.stringify(
+                    cart
+                );
+
+        }
+
+        /*
+        ============================================================
+        FIND CARD
+        ============================================================
+        */
+
+        function findItemCard(
+            itemName,
+            department
+        ) {
+
+            const cards =
+                document.querySelectorAll(
+                    ".menu-item"
+                );
+
+            for (
+                const card
+                of cards
+            ) {
+
+                const heading =
+                    card.querySelector(
+                        "h3"
+                    );
+
+                const departmentLabel =
+                    card.querySelector(
+                        ".department-label"
+                    );
+
+                if (
+                    !heading ||
+                    !departmentLabel
+                ) {
+
+                    continue;
+
+                }
+
+                const cardName =
+                    heading.textContent.trim();
+
+                const cardDepartment =
+                    departmentLabel.textContent
+                        .replace(
+                            "Department:",
+                            ""
+                        )
+                        .trim()
+                        .toLowerCase();
+
+                if (
+                    cardName ===
+                        itemName
+                    &&
+                    cardDepartment ===
+                        department.toLowerCase()
+                ) {
+
+                    return card;
+
+                }
+
+            }
+
+            return null;
+
+        }
+
+        /*
+        ============================================================
+        MARK OUT OF STOCK
+        ============================================================
+        */
+
+        function markItemOutOfStock(
+            itemName,
+            department,
+            message
+        ) {
+
+            const card =
+                findItemCard(
+                    itemName,
+                    department
+                );
+
+            if (!card) {
+
+                return;
+
+            }
+
+            card.classList.add(
+                "out-of-stock"
+            );
+
+            card.classList.remove(
+                "low-stock"
+            );
+
+            let tag =
+                card.querySelector(
+                    ".out-of-stock-overlay"
+                );
+
+            if (!tag) {
+
+                tag =
+                    document.createElement(
+                        "div"
+                    );
+
+                tag.className =
+                    "out-of-stock-overlay";
+
+                tag.textContent =
+                    "🔴 OUT OF STOCK";
+
+                card.appendChild(
+                    tag
+                );
+
+            }
+
+            const button =
+                card.querySelector(
+                    ".add-cart-btn"
+                );
+
+            if (button) {
+
+                button.disabled =
+                    true;
+
+                button.classList.add(
+                    "out-of-stock-btn"
+                );
+
+                button.textContent =
+                    "OUT OF STOCK";
+
+            }
+
+            const quantityInput =
+                card.querySelector(
+                    ".item-quantity"
+                );
+
+            if (quantityInput) {
+
+                quantityInput.disabled =
+                    true;
+
+            }
+
+            let warning =
+                card.querySelector(
+                    ".stock-warning"
+                );
+
+            if (!warning) {
+
+                warning =
+                    document.createElement(
+                        "div"
+                    );
+
+                warning.className =
+                    "stock-warning";
+
+                card.appendChild(
+                    warning
+                );
+
+            }
+
+            warning.textContent =
+                message
+                ||
+                "🔴 This item is currently out of stock.";
+
+            warning.classList.add(
+                "show"
+            );
+
+            cart =
+                cart.filter(
+                    cartItem =>
+                        !(
+                            cartItem.name ===
+                                itemName
+                            &&
+                            cartItem.department.toLowerCase() ===
+                                department.toLowerCase()
+                        )
+                );
+
+            renderCart();
+
+            updateCartData();
+
+        }
+
+        /*
+        ============================================================
+        LIMITED STOCK
+        ============================================================
+        */
+
+        function markItemLimitedStock(
+            itemName,
+            department,
+            available,
+            requested
+        ) {
+
+            const card =
+                findItemCard(
+                    itemName,
+                    department
+                );
+
+            if (!card) {
+
+                return;
+
+            }
+
+            let warning =
+                card.querySelector(
+                    ".stock-warning"
+                );
+
+            if (!warning) {
+
+                warning =
+                    document.createElement(
+                        "div"
+                    );
+
+                warning.className =
+                    "stock-warning";
+
+                card.appendChild(
+                    warning
+                );
+
+            }
+
+            warning.textContent =
+                "🔴 Only " +
+                available +
+                " item(s) available. " +
+                "You requested " +
+                requested +
+                ".";
+
+            warning.classList.add(
+                "show"
+            );
+
+            const quantityInput =
+                card.querySelector(
+                    ".item-quantity"
+                );
+
+            if (quantityInput) {
+
+                quantityInput.max =
+                    available;
+
+            }
+
+        }
+
+        /*
+        ============================================================
+        STORED WARNINGS
+        ============================================================
+        */
+
+        function applyStoredWarnings() {
+
+            /*
+            Reserved for live
+            Socket.IO stock updates.
+            */
+
+        }
+
+        /*
+        ============================================================
+        PAGE MESSAGE
+        ============================================================
+        */
+
+        function showPageMessage(
+            message
+        ) {
+
+            const error =
+                document.getElementById(
+                    "pageError"
+                );
+
+            error.textContent =
+                message;
+
+            error.classList.remove(
+                "page-error"
+            );
+
+            error.classList.add(
+                "page-success"
+            );
+
+            error.classList.add(
+                "show"
+            );
+
+            setTimeout(
+                () => {
+
+                    error.classList.remove(
+                        "show"
+                    );
+
+                    error.classList.remove(
+                        "page-success"
+                    );
+
+                    error.classList.add(
+                        "page-error"
+                    );
+
+                },
+                2200
+            );
+
+        }
+
+        /*
+        ============================================================
+        PAGE ERROR
+        ============================================================
+        */
+
+        function showPageError(
+            message
+        ) {
+
+            const error =
+                document.getElementById(
+                    "pageError"
+                );
+
+            error.textContent =
+                message;
+
+            error.classList.remove(
+                "page-success"
+            );
+
+            error.classList.add(
+                "page-error"
+            );
+
+            error.classList.add(
+                "show"
+            );
+
+            error.scrollIntoView({
+                behavior:
+                    "smooth",
+                block:
+                    "center"
+            });
+
+        }
+
+        /*
+        ============================================================
+        HIDE ERROR
+        ============================================================
+        */
+
+        function hidePageError() {
+
+            const error =
+                document.getElementById(
+                    "pageError"
+                );
+
+            error.classList.remove(
+                "show"
+            );
+
+        }
+
+        /*
+        ============================================================
+        FINISH SHOPPING
+        ============================================================
+        */
+
+        document
+            .getElementById(
+                "finishShoppingBtn"
+            )
+            .addEventListener(
+                "click",
+                function() {
+
+                    if (
+                        cart.length === 0
+                    ) {
+
+                        showPageError(
+                            "Please add at least one item to your cart."
+                        );
+
+                        return;
+
+                    }
+
+                    updateCartData();
+
+                    updateOrderSummary();
+
+                    document.getElementById(
+                        "detailsSection"
+                    ).style.display =
+                        "block";
+
+                    document.getElementById(
+                        "detailsSection"
+                    ).classList.add(
+                        "open"
+                    );
+
+                    document.getElementById(
+                        "stepShopping"
+                    ).classList.remove(
+                        "active"
+                    );
+
+                    document.getElementById(
+                        "stepDetails"
+                    ).classList.add(
+                        "active"
+                    );
+
+                }
+            );
+
+        /*
+        ============================================================
+        CONTINUE SHOPPING
+        ============================================================
+        */
+
+        document
+            .getElementById(
+                "backShoppingBtn"
+            )
+            .addEventListener(
+                "click",
+                function() {
+
+                    hidePageError();
+
+                    document.getElementById(
+                        "detailsSection"
+                    ).classList.remove(
+                        "open"
+                    );
+
+                    document.getElementById(
+                        "stepDetails"
+                    ).classList.remove(
+                        "active"
+                    );
+
+                    document.getElementById(
+                        "stepShopping"
+                    ).classList.add(
+                        "active"
+                    );
+
+                    window.scrollTo({
+                        top:
+                            0,
+                        behavior:
+                            "smooth"
+                    });
+
+                }
+            );
+
+        /*
+        ============================================================
+        UPDATE ORDER SUMMARY
+        ============================================================
+        */
+
+        function updateOrderSummary() {
+
+            const summaryItems =
+                document.getElementById(
+                    "summaryItems"
+                );
+
+            const summaryCount =
+                document.getElementById(
+                    "summaryCount"
+                );
+
+            const summaryTotal =
+                document.getElementById(
+                    "summaryTotal"
+                );
+
+            let total = 0;
+
+            let count = 0;
+
+            summaryItems.innerHTML =
+                "";
+
+            cart.forEach(
+                item => {
+
+                    const lineTotal =
+                        item.qty *
+                        item.price;
+
+                    total +=
+                        lineTotal;
+
+                    count +=
+                        item.qty;
+
+                    const row =
+                        document.createElement(
+                            "div"
+                        );
+
+                    row.className =
+                        "summary-row";
+
+                    row.innerHTML = `
+
+                        <span>
+                            ${escapeHTML(
+                                item.name
+                            )}
+                            ×
+                            ${item.qty}
+                        </span>
+
+                        <strong>
+                            ${lineTotal.toFixed(2)}
+                        </strong>
+
+                    `;
+
+                    summaryItems.appendChild(
+                        row
+                    );
+
+                }
+            );
+
+            summaryCount.textContent =
+                count;
+
+            summaryTotal.textContent =
+                total.toFixed(2);
+
+        }
+
+        /*
+        ============================================================
+        ORDER TYPE UI
+        ============================================================
+        */
+
+        const onPremisesRadio =
+            document.getElementById(
+                "onPremises"
+            );
+
+        const deliveryRadio =
+            document.getElementById(
+                "delivery"
+            );
+
+        const zoneBox =
+            document.getElementById(
+                "zoneBox"
+            );
+
+        const deliveryBox =
+            document.getElementById(
+                "deliveryBox"
+            );
+
+        const zoneSelect =
+            document.getElementById(
+                "zoneSelect"
+            );
+
+        const deliveryPoint =
+            document.getElementById(
+                "deliveryPoint"
+            );
+
+        /*
+        ============================================================
+        UPDATE LOCATION UI
+        ============================================================
+        */
+
+        function updateOrderTypeUI() {
+
+            if (
+                onPremisesRadio.checked
+            ) {
+
+                zoneBox.classList.remove(
+                    "hidden"
+                );
+
+                deliveryBox.classList.add(
+                    "hidden"
+                );
+
+                zoneSelect.required =
+                    true;
+
+                deliveryPoint.required =
+                    false;
+
+                deliveryPoint.value =
+                    "";
+
+            }
+
+            else {
+
+                zoneBox.classList.add(
+                    "hidden"
+                );
+
+                deliveryBox.classList.remove(
+                    "hidden"
+                );
+
+                zoneSelect.required =
+                    false;
+
+                deliveryPoint.required =
+                    true;
+
+                zoneSelect.value =
+                    "";
+
+            }
+
+        }
+
+        onPremisesRadio.addEventListener(
+            "change",
+            updateOrderTypeUI
+        );
+
+        deliveryRadio.addEventListener(
+            "change",
+            updateOrderTypeUI
+        );
+
+        updateOrderTypeUI();
+
+        /*
+        ============================================================
+        SUBMIT ORDER
+        ============================================================
+        */
+
+        document
+            .getElementById(
+                "orderForm"
+            )
+            .addEventListener(
+                "submit",
+                async function(event) {
+
+                    event.preventDefault();
+
+                    hidePageError();
+
+                    /*
+                    =================================================
+                    CART
+                    =================================================
+                    */
+
+                    if (
+                        cart.length === 0
+                    ) {
+
+                        showPageError(
+                            "Your cart is empty."
+                        );
+
+                        return;
+
+                    }
+
+                    /*
+                    =================================================
+                    CUSTOMER NAME
+                    =================================================
+                    */
+
+                    const customerName =
+                        document
+                            .getElementById(
+                                "customerName"
+                            )
+                            .value
+                            .trim();
+
+                    if (!customerName) {
+
+                        showPageError(
+                            "Please enter your name."
+                        );
+
+                        document
+                            .getElementById(
+                                "customerName"
+                            )
+                            .focus();
+
+                        return;
+
+                    }
+
+                    /*
+                    =================================================
+                    CONTACTS
+                    =================================================
+                    */
+
+                    const contacts =
+                        document
+                            .getElementById(
+                                "contacts"
+                            )
+                            .value
+                            .trim();
+
+                    if (!contacts) {
+
+                        showPageError(
+                            "Please enter your contacts."
+                        );
+
+                        document
+                            .getElementById(
+                                "contacts"
+                            )
+                            .focus();
+
+                        return;
+
+                    }
+
+                    /*
+                    =================================================
+                    ORDER TYPE
+                    =================================================
+                    */
+
+                    const selectedOrderType =
+                        document.querySelector(
+                            'input[name="order_type"]:checked'
+                        );
+
+                    if (
+                        !selectedOrderType
+                    ) {
+
+                        showPageError(
+                            "Please select On Premises or Delivery."
+                        );
+
+                        return;
+
+                    }
+
+                    /*
+                    =================================================
+                    ON PREMISES
+                    =================================================
+                    */
+
+                    if (
+                        selectedOrderType.value ===
+                        "on_premises"
+                    ) {
+
+                        if (
+                            !zoneSelect.value
+                        ) {
+
+                            showPageError(
+                                "Please select your zone."
+                            );
+
+                            zoneSelect.focus();
+
+                            return;
+
+                        }
+
+                    }
+
+                    /*
+                    =================================================
+                    DELIVERY
+                    =================================================
+                    */
+
+                    if (
+                        selectedOrderType.value ===
+                        "delivery"
+                    ) {
+
+                        if (
+                            !deliveryPoint.value.trim()
+                        ) {
+
+                            showPageError(
+                                "Please enter your delivery point."
+                            );
+
+                            deliveryPoint.focus();
+
+                            return;
+
+                        }
+
+                    }
+
+                    /*
+                    =================================================
+                    UPDATE CART
+                    =================================================
+                    */
+
+                    updateCartData();
+
+                    /*
+                    =================================================
+                    BUTTON
+                    =================================================
+                    */
+
+                    const submitButton =
+                        document.getElementById(
+                            "submitOrderBtn"
+                        );
+
+                    submitButton.disabled =
+                        true;
+
+                    submitButton.textContent =
+                        "Submitting Order...";
+
+                    try {
+
+                        /*
+                        =================================================
+                        SEND AJAX REQUEST
+                        =================================================
+                        */
+
+                        const formData =
+                            new FormData(
+                                this
+                            );
+
+                        const response =
+                            await fetch(
+                                this.action,
+                                {
+
+                                    method:
+                                        "POST",
+
+                                    body:
+                                        formData,
+
+                                    headers: {
+
+                                        "X-Requested-With":
+                                            "XMLHttpRequest",
+
+                                        "Accept":
+                                            "application/json"
+
+                                    }
+
+                                }
+                            );
+
+                        let data =
+                            null;
+
+                        try {
+
+                            data =
+                                await response.json();
+
+                        }
+
+                        catch (
+                            jsonError
+                        ) {
+
+                            data =
+                                null;
+
+                        }
+
+                        /*
+                        =================================================
+                        OUT OF STOCK
+                        =================================================
+                        */
+
+                        if (
+                            response.status ===
+                                409
+                            &&
+                            data
+                            &&
+                            data.error ===
+                                "OUT_OF_STOCK"
+                        ) {
+
+                            const available =
+                                Number(
+                                    data.available ||
+                                    0
+                                );
+
+                            const requested =
+                                Number(
+                                    data.requested ||
+                                    0
+                                );
+
+                            if (
+                                available <= 0
+                            ) {
+
+                                markItemOutOfStock(
+
+                                    data.item_name,
+
+                                    data.department,
+
+                                    "🔴 This item is currently out of stock."
+
+                                );
+
+                            }
+
+                            else {
+
+                                markItemLimitedStock(
+
+                                    data.item_name,
+
+                                    data.department,
+
+                                    available,
+
+                                    requested
+
+                                );
+
+                            }
+
+                            /*
+                            Return customer to
+                            shopping section.
+                            */
+
+                            document.getElementById(
+                                "detailsSection"
+                            ).style.display =
+                                "none";
+
+                            document.getElementById(
+                                "shoppingSection"
+                            ).style.display =
+                                "block";
+
+                            document.getElementById(
+                                "stepDetails"
+                            ).classList.remove(
+                                "active"
+                            );
+
+                            document.getElementById(
+                                "stepShopping"
+                            ).classList.add(
+                                "active"
+                            );
+
+                            showPageError(
+                                data.message
+                                ||
+                                "One of the items is no longer available."
+                            );
+
+                            return;
+
+                        }
+
+                        /*
+                        =================================================
+                        OTHER SERVER ERROR
+                        =================================================
+                        */
+
+                        if (
+                            !response.ok
+                        ) {
+
+                            showPageError(
+
+                                data &&
+                                data.error
+
+                                    ? data.error
+
+                                    : "Unable to submit your order."
+
+                            );
+
+                            return;
+
+                        }
+
+                        /*
+                        =================================================
+                        SUCCESS
+                        =================================================
+                        */
+
+                        if (
+                            data &&
+                            data.success
+                        ) {
+
+                            /*
+                            Clear cart.
+                            */
+
+                            cart = [];
+
+                            updateCartData();
+
+                            renderCart();
+
+                            /*
+                            Hide form.
+                            */
+
+                            document.getElementById(
+                                "detailsSection"
+                            ).style.display =
+                                "none";
+
+                            document.getElementById(
+                                "shoppingSection"
+                            ).style.display =
+                                "none";
+
+                            /*
+                            Reset steps.
+                            */
+
+                            document.getElementById(
+                                "stepShopping"
+                            ).classList.remove(
+                                "active"
+                            );
+
+                            document.getElementById(
+                                "stepDetails"
+                            ).classList.remove(
+                                "active"
+                            );
+
+                            /*
+                            Success message.
+                            */
+
+                            const success =
+                                document.getElementById(
+                                    "successMessage"
+                                );
+
+                            success.innerHTML = `
+
+                                ✓ Order submitted successfully!
+
+                                <br><br>
+
+                                <strong>
+                                    Order:
+                                </strong>
+
+                                ${escapeHTML(
+                                    data.order_id
+                                    ||
+                                    ""
+                                )}
+
+                                <br>
+
+                                <strong>
+                                    Location:
+                                </strong>
+
+                                ${escapeHTML(
+                                    data.location
+                                    ||
+                                    ""
+                                )}
+
+                            `;
+
+                            success.classList.add(
+                                "show"
+                            );
+
+                            success.scrollIntoView({
+                                behavior:
+                                    "smooth",
+                                block:
+                                    "center"
+                            });
+
+                        }
+
+                        else {
+
+                            showPageError(
+                                "The server did not confirm the order."
+                            );
+
+                        }
+
+                    }
+
+                    catch (
+                        error
+                    ) {
+
+                        console.error(
+                            "Order submission error:",
+                            error
+                        );
+
+                        showPageError(
+                            "Could not connect to the server. Please try again."
+                        );
+
+                    }
+
+                    finally {
+
+                        submitButton.disabled =
+                            false;
+
+                        submitButton.textContent =
+                            "Submit Order";
+
+                    }
+
+                }
+            );
+
+        /*
+        ============================================================
+        DEPARTMENT SELECT EVENT
+        ============================================================
+        */
+
+        departmentSelect.addEventListener(
+            "change",
+            loadDepartment
+        );
+
+        /*
+        ============================================================
+        INITIAL STATE
+        ============================================================
+        */
+
+        renderCart();
+
+        updateCartData();
+
+    </script>
+
+
+<style id="customer-step-navigation-fix">
+.steps .step{border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;user-select:none}
+.steps .step:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
+#shoppingSection,#detailsSection{width:100%;min-width:0}
+@media(max-width:600px){.steps{flex-wrap:wrap}.steps .step{font-size:12px;padding:8px 10px}}
+</style>
+<script id="customer-cancel-tab-navigation">
+document.addEventListener('DOMContentLoaded', function(){
+ const ids={shopping:'stepShopping',details:'stepDetails',submit:'stepSubmit',cancel:'stepCancelOrder'};
+ const shopping=document.getElementById('shoppingSection');
+ const details=document.getElementById('detailsSection');
+ const form=document.getElementById('orderForm');
+ const cancelPanel=document.getElementById('customerCancelPanel');
+ const success=document.getElementById('successMessage');
+ const steps=document.querySelector('.steps');
+ if(!steps||!shopping||!details||!form)return;
+ const cancelButton=document.getElementById('stepCancelOrder');
+ if(cancelButton){cancelButton.addEventListener('click',()=>{const open=cancelPanel&&cancelPanel.style.display!=='none'; if(cancelPanel){cancelPanel.hidden=open;cancelPanel.style.display=open?'none':'block';} form.style.display=open?'':'none';});}
+ return;
+ // Make all four step controls genuine, keyboard-accessible navigation buttons.
+ Object.values(ids).forEach(id=>{const el=document.getElementById(id);if(el&&el.tagName!=='BUTTON'){const b=document.createElement('button');b.type='button';b.id=el.id;b.className=el.className;b.innerHTML=el.innerHTML;b.setAttribute('aria-controls',id==='stepShopping'?'shoppingSection':id==='stepDetails'?'detailsSection':id==='stepSubmit'?'detailsSection':'customerCancelPanel');el.replaceWith(b);}});
+ function show(which){
+   const isCancel=which==='cancel';
+   form.style.display=isCancel?'none':'';
+   shopping.style.display=which==='shopping'?'block':'none';
+   details.style.display=(which==='details'||which==='submit')?'block':'none';
+   if(cancelPanel){cancelPanel.hidden=!isCancel;cancelPanel.style.display=isCancel?'block':'none';}
+   if(success && success.textContent.trim()) success.style.display='block';
+   Object.entries(ids).forEach(([key,id])=>{const el=document.getElementById(id);if(el){el.classList.toggle('active',key===which);el.setAttribute('aria-current',key===which?'step':'false');}});
+   if(which==='submit'){
+     // The Submit step displays the live order summary and the actual Submit Order control.
+     const summary=details.querySelector('.order-summary, .summary-card, [id="summaryItems"]');
+     const submitBtn=document.getElementById('submitOrderBtn');
+     if(summary)summary.scrollIntoView({block:'nearest',behavior:'smooth'});
+     else if(submitBtn)submitBtn.scrollIntoView({block:'nearest',behavior:'smooth'});
+   } else {
+     const target=isCancel?cancelPanel:(which==='shopping'?shopping:details);
+     if(target)target.scrollIntoView({block:'start',behavior:'smooth'});
+   }
+ }
+ ['shopping','details','submit','cancel'].forEach(key=>{const el=document.getElementById(ids[key]);if(el){el.addEventListener('click',()=>show(key));el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&el.tagName!=='BUTTON'){e.preventDefault();show(key);}});}});
+ // Keep the existing Finish Shopping and Continue Shopping flows, but synchronize the active tab.
+ const finish=document.getElementById('finishShoppingBtn');
+ if(finish)finish.addEventListener('click',()=>{setTimeout(()=>{if(details.style.display!=='none')show('details');},0);});
+ const back=document.getElementById('backShoppingBtn');
+ if(back)back.addEventListener('click',()=>{setTimeout(()=>show('shopping'),0);});
+ // Initial view: Shopping is visible and other panels are hidden.
+ show('shopping');
+});
+</script>
+
+
+
+<script id="ws-cursor-direction-table-movement-v2">
+(function(){
+ 'use strict';
+ if(window.__wsCursorTableMovementV2) return;
+ window.__wsCursorTableMovementV2=true;
+ const processed=new WeakSet();
+ const tableSelector='table,[role="table"],.ai-table,.markdown-table';
+ function isAI(el){return !!(el && el.closest && el.closest('#ai_output,.ai-report-content,.ai-response,[id*="ai-"]'));}
+ function getViewport(el){
+   if(el.classList && el.classList.contains('ws-cursor-move-viewport')) return el;
+   let p=el.parentElement;
+   if(p && p.classList.contains('ws-cursor-move-viewport')) return p;
+   const v=document.createElement('div');
+   v.className='ws-cursor-move-viewport';
+   v.style.cssText='display:block;position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;';
+   el.parentNode.insertBefore(v,el); v.appendChild(el);
+   return v;
+ }
+ function fitAIAncestors(el){
+   let p=el.parentElement, steps=0;
+   while(p && steps++<7){
+     if(p.id==='ai_output' || p.classList.contains('ai-report-content') || p.classList.contains('ai-response') || /ai/i.test(p.id||'')){
+       p.style.setProperty('min-width','0','important');
+       p.style.setProperty('max-width','100%','important');
+       p.style.setProperty('box-sizing','border-box','important');
+       if(p.id==='ai_output') p.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
+     }
+     p=p.parentElement;
+   }
+ }
+ function setup(el){
+   if(!el || processed.has(el) || !el.parentElement) return;
+   processed.add(el);
+   const ai=isAI(el);
+   let viewport=getViewport(el);
+   if(ai){
+     fitAIAncestors(el);
+     viewport.style.setProperty('width','100%','important');
+     viewport.style.setProperty('max-width','100%','important');
+     viewport.style.setProperty('min-width','0','important');
+     viewport.style.setProperty('overflow-x','auto','important');
+     if(el.matches('table')){
+       el.style.setProperty('width','max-content','important');
+       el.style.setProperty('min-width','max-content','important');
+       el.style.setProperty('max-width','none','important');
+       el.style.setProperty('table-layout','auto','important');
+     } else {
+       el.style.setProperty('width','max-content','important');
+       el.style.setProperty('min-width','max-content','important');
+       el.style.setProperty('max-width','none','important');
+     }
+   }
+   viewport.style.setProperty('cursor','ew-resize','important');
+   viewport.style.setProperty('touch-action','pan-y','important');
+   viewport.style.setProperty('scrollbar-width','none','important');
+   viewport.style.setProperty('-ms-overflow-style','none','important');
+   // Center once there is overflow, so the cursor can move in either direction.
+   function center(){
+     if(!viewport.isConnected) return;
+     const max=Math.max(0,viewport.scrollWidth-viewport.clientWidth);
+     if(max>2 && viewport.dataset.wsCentered!=='1'){
+       viewport.scrollLeft=Math.round(max/2); viewport.dataset.wsCentered='1';
+     }
+   }
+   requestAnimationFrame(()=>requestAnimationFrame(center));
+   // Recheck after fonts, generated content, or AI rendering changes dimensions.
+   if(window.ResizeObserver){
+     const ro=new ResizeObserver(()=>{ if(viewport.dataset.wsCentered!=='1') center(); });
+     ro.observe(viewport); ro.observe(el);
+   }
+ }
+ function scan(root){
+   if(!root) return;
+   if(root.nodeType===1 && root.matches && root.matches(tableSelector)) setup(root);
+   if(root.querySelectorAll) root.querySelectorAll(tableSelector).forEach(setup);
+ }
+ function start(){
+   scan(document);
+   const mo=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1) scan(n);} )));
+   mo.observe(document.documentElement,{childList:true,subtree:true});
+   // Document-level movement handler works even when AI inserts/replaces its tables.
+   let lastX=null, lastViewport=null;
+   document.addEventListener('pointermove',function(e){
+     if(e.pointerType==='touch') return;
+     const target=e.target && e.target.closest ? e.target.closest(tableSelector+',.ws-cursor-move-viewport') : null;
+     if(!target){lastX=null;lastViewport=null;return;}
+     const el=target.matches('.ws-cursor-move-viewport') ? target : target.closest('.ws-cursor-move-viewport');
+     if(!el){lastX=e.clientX;lastViewport=null;return;}
+     if(lastViewport!==el || lastX===null){lastViewport=el;lastX=e.clientX;return;}
+     const dx=e.clientX-lastX; lastX=e.clientX;
+     const max=el.scrollWidth-el.clientWidth;
+     if(Math.abs(dx)>0.1 && max>2){
+       // Match the requested visual direction: cursor right -> table content right.
+       el.scrollLeft=Math.max(0,Math.min(max,el.scrollLeft-dx));
+     }
+   },{passive:true});
+   document.addEventListener('pointerleave',()=>{lastX=null;lastViewport=null;},true);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
+})();
+</script>
+
+<style id="menu-shelf-and-department-layout">
+/* Compact product shelves flanking the cart */
+#shoppingSection{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) minmax(245px,285px) minmax(0,1fr) !important;
+  column-gap:12px !important;
+  align-items:start !important;
+}
+#shoppingSection .department-section{
+  grid-column:1/-1 !important;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:4px 0 10px !important;
+  margin:0 !important;
+}
+.department-section label[for="departmentSelect"]{
+  display:block;font-weight:700;margin:0 0 5px;color:#60462f;
+}
+#departmentSelect{max-width:420px;background:#fff;border:1px solid #d8c2ab;border-radius:8px}
+#shoppingSection .search-results-label{grid-column:1 !important}
+#shoppingSection .all-products-label{grid-column:3 !important}
+#menuGrid{grid-column:1 !important}
+#menuGridRight{grid-column:3 !important}
+#shoppingSection .cart-section{
+  grid-column:2 !important;grid-row:2 / span 4 !important;
+  position:sticky !important;top:12px !important;z-index:2;
+}
+#shoppingSection .menu-grid{
+  grid-template-columns:repeat(auto-fill,minmax(105px,1fr)) !important;
+  gap:8px !important;
+}
+#shoppingSection .menu-item{min-width:0 !important}
+#shoppingSection .menu-item img{height:88px !important}
+#shoppingSection .menu-item h3{
+  margin:7px 7px 4px !important;font-size:12px !important;line-height:1.25;
+}
+#shoppingSection .menu-item .price{font-size:14px !important;margin:4px 7px !important}
+#shoppingSection .menu-item .department-label,
+#shoppingSection .menu-item .valuation,
+#shoppingSection .menu-item .item-quantity,
+#shoppingSection .menu-item .add-cart-btn,
+#shoppingSection .menu-item .stock-warning,
+#shoppingSection .menu-item .stock-unavailable-text,
+#shoppingSection .menu-item .low-stock-text{
+  margin-left:7px !important;margin-right:7px !important;font-size:11px;
+}
+#shoppingSection .menu-item .item-quantity{width:calc(100% - 14px);padding:6px}
+#shoppingSection .menu-item .add-cart-btn{width:calc(100% - 14px);padding:7px 4px;font-size:11px}
+#shoppingSection .menu-item .valuation{margin-top:4px !important;margin-bottom:5px !important}
+@media(max-width:900px){
+  #shoppingSection{grid-template-columns:minmax(0,1fr) minmax(220px,260px) !important}
+  #shoppingSection .cart-section{grid-column:2 !important;grid-row:2 / span 4 !important}
+  #shoppingSection .all-products-label{grid-column:1 !important}
+  #menuGridRight{grid-column:1 !important}
+}
+@media(max-width:620px){
+  #shoppingSection{display:flex !important;flex-direction:column !important;gap:12px !important}
+  #shoppingSection .department-section{width:100%}
+  #shoppingSection .cart-section{order:2;position:static !important;width:100%;grid-column:auto !important;grid-row:auto !important}
+  #shoppingSection .search-results-label{order:1}
+  #shoppingSection #menuGrid{order:3}
+  #shoppingSection .all-products-label{order:4}
+  #shoppingSection #menuGridRight{order:5}
+  #shoppingSection .menu-grid{width:100%;grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+</style>
+<style id="checkout-one-question-at-a-time">
+.checkout-wizard{display:flex;flex-direction:column;gap:14px;margin:18px 0}
+.checkout-question{display:none;padding:18px;border:1px solid #ead9c6;border-radius:12px;background:#fffaf5}
+.checkout-question.active{display:block}
+.checkout-question h3{margin:0 0 7px;color:#60462f;font-size:19px}
+.checkout-question .question-hint{margin:0 0 14px;color:#766b60;font-size:13px}
+.checkout-wizard-controls{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
+.checkout-wizard-controls button{border:0;border-radius:7px;padding:11px 17px;font-weight:700;cursor:pointer}
+.checkout-wizard-back{background:#eee2d6;color:#594532}
+.checkout-wizard-next{background:var(--market-accent,#e58a28);color:#fff;margin-left:auto}
+.checkout-progress{font-size:12px;color:#806b57;margin:0 0 10px}
+.checkout-question .order-type-options{display:flex;flex-wrap:wrap;gap:10px}
+.checkout-question .order-type-option{flex:1;min-width:130px}
+.checkout-question .location-box{margin-top:0}
+.checkout-question .order-summary{margin-top:0}
+.checkout-question #pageError{margin-top:12px}
+#detailsSection .details-buttons{display:flex !important;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){
+ .checkout-question{padding:14px}
+ .checkout-wizard-controls button{padding:10px 12px}
+}
+</style>
+<script id="checkout-question-flow">
+document.addEventListener('DOMContentLoaded',function(){
+ const details=document.getElementById('detailsSection');
+ if(!details || details.dataset.questionFlowReady==='1') return;
+ details.dataset.questionFlowReady='1';
+ const card=details.querySelector('.details-card');
+ if(!card) return;
+ const nameLabel=card.querySelector('label[for="customerName"]');
+ const nameInput=document.getElementById('customerName');
+ const contactLabel=card.querySelector('label[for="contacts"]');
+ const contactInput=document.getElementById('contacts');
+ const locationHelp=card.querySelector('.location-help');
+ const orderTypeLabel=[...card.querySelectorAll('label')].find(el=>el.textContent.includes('Where should we serve you?'));
+ const orderOptions=card.querySelector('.order-type-options');
+ const zoneBox=document.getElementById('zoneBox');
+ const deliveryBox=document.getElementById('deliveryBox');
+ const summary=card.querySelector('.order-summary');
+ const pageError=document.getElementById('pageError');
+ const detailsButtons=card.querySelector('.details-buttons');
+ const heading=card.querySelector('h2');
+ if(!nameLabel||!nameInput||!contactLabel||!contactInput||!orderOptions||!zoneBox||!deliveryBox||!summary||!detailsButtons||!heading) return;
+
+ const wizard=document.createElement('div');
+ wizard.className='checkout-wizard';
+ wizard.innerHTML='<div class="checkout-progress">Question 1 of 5</div><div class="checkout-track"></div>';
+ const progress=wizard.querySelector('.checkout-progress');
+ const track=wizard.querySelector('.checkout-track');
+ const makeStep=(title,hint,nodes)=>{
+   const section=document.createElement('section'); section.className='checkout-question';
+   const h=document.createElement('h3'); h.textContent=title;
+   const p=document.createElement('p'); p.className='question-hint'; p.textContent=hint;
+   section.append(h,p);
+   nodes.forEach(node=>{if(node)section.appendChild(node);});
+   track.appendChild(section); return section;
+ };
+ const steps=[
+  makeStep('What is your name?','Enter the name to attach to this order.',[nameLabel,nameInput]),
+  makeStep('How can we reach you?','Provide a phone number or another contact.',[contactLabel,contactInput,locationHelp]),
+  makeStep('Where should we serve you?','Choose on-premises service or delivery.',[orderTypeLabel,orderOptions]),
+  makeStep('Where are you located?','Select your zone or delivery point.',[zoneBox,deliveryBox]),
+  makeStep('Review your order','Check the order summary, then submit.',[summary,pageError,detailsButtons])
+ ];
+ const controls=document.createElement('div'); controls.className='checkout-wizard-controls';
+ controls.innerHTML='<button type="button" class="checkout-wizard-back">← Back</button><button type="button" class="checkout-wizard-next">Next →</button>';
+ wizard.appendChild(controls); heading.insertAdjacentElement('afterend',wizard);
+ let current=0;
+ const back=controls.querySelector('.checkout-wizard-back'), next=controls.querySelector('.checkout-wizard-next');
+ const activeLocation=()=>document.querySelector('input[name="order_type"]:checked')?.value==='delivery'?deliveryBox:zoneBox;
+ function syncLocation(){
+  const delivery=activeLocation()===deliveryBox;
+  zoneBox.classList.toggle('hidden',delivery); deliveryBox.classList.toggle('hidden',!delivery);
+  const zone=document.getElementById('zoneSelect'), point=document.getElementById('deliveryPoint');
+  if(zone)zone.required=!delivery; if(point)point.required=delivery;
+ }
+ function render(direction=1){
+  steps.forEach((step,i)=>{step.classList.toggle('active',i===current);step.classList.toggle('from-left',direction<0&&i===current);});
+  progress.textContent='Question '+(current+1)+' of '+steps.length;
+  back.style.visibility=current===0?'hidden':'visible';
+  next.textContent=current===steps.length-1?'Review complete':'Next →';
+  next.disabled=current===steps.length-1;
+  syncLocation();
+  zoneBox.style.display=current===3&&activeLocation()===zoneBox?'block':'';
+  deliveryBox.style.display=current===3&&activeLocation()===deliveryBox?'block':'';
+ }
+ function valid(){
+  let fields=current===0?[nameInput]:current===1?[contactInput]:current===2?[...orderOptions.querySelectorAll('input[type=radio]')]:current===3?[activeLocation().querySelector('select,input')].filter(Boolean):[];
+  if(current===2){if(!fields.some(f=>f.checked)){fields[0]?.reportValidity();return false;}return true;}
+  for(const f of fields){if(!f.checkValidity()){f.reportValidity();return false;}}
+  return true;
+ }
+ next.addEventListener('click',()=>{if(current<steps.length-1&&valid()){current++;render(1);}});
+ back.addEventListener('click',()=>{if(current>0){current--;render(-1);}});
+ orderOptions.addEventListener('change',syncLocation);
+ const finish=document.getElementById('finishShoppingBtn');
+ if(finish)finish.addEventListener('click',()=>{current=0;render(1);});
+ const backShopping=document.getElementById('backShoppingBtn');
+ if(backShopping)backShopping.addEventListener('click',()=>{current=0;render(-1);});
+ render();
+});
+</script>
+
+
+<style id="requested-menu-layout-navigation">
+/* Products/menu stay on the left; the cart is a dedicated right column. */
+@media(min-width:651px){
+  #shoppingSection{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(280px,360px)!important;
+    column-gap:28px!important;row-gap:18px!important;align-items:start!important;
+  }
+  #shoppingSection .department-section,
+  #shoppingSection .search-results-label,
+  #shoppingSection .all-products-label,
+  #shoppingSection .no-products{grid-column:1!important;}
+  #shoppingSection #menuGrid,
+  #shoppingSection #menuGridRight{grid-column:1!important;}
+  #shoppingSection .cart-section{
+    grid-column:2!important;grid-row:2 / span 8!important;
+    position:sticky!important;top:16px!important;transform:none!important;
+    width:100%!important;margin:0!important;
+  }
+  #shoppingSection .menu-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    width:100%!important;
+  }
+}
+@media(max-width:650px){
+  #shoppingSection{display:flex!important;flex-direction:column!important;}
+  #shoppingSection .cart-section{order:99!important;width:100%!important;}
+}
+#stepShopping,#stepDetails,#stepCancelOrder{cursor:pointer!important}
+#mainPageFallbackBtn{
+  display:block;width:100%;margin:0 0 16px;padding:12px 15px;
+  border:0;border-radius:8px;background:#6b7280;color:#fff;font-weight:700;
+}
+#mainPageFallbackBtn:hover{background:#4b5563}
+</style>
+<script id="requested-shopping-navigation">
+document.addEventListener('DOMContentLoaded',function(){
+ const shopping=document.getElementById('shoppingSection');
+ const details=document.getElementById('detailsSection');
+ const form=document.getElementById('orderForm');
+ const cancelPanel=document.getElementById('customerCancelPanel');
+ const success=document.getElementById('successMessage');
+ const stepShopping=document.getElementById('stepShopping');
+ const stepDetails=document.getElementById('stepDetails');
+ const stepCancel=document.getElementById('stepCancelOrder');
+ const finish=document.getElementById('finishShoppingBtn');
+ const back=document.getElementById('backShoppingBtn');
+ if(!shopping||!details||!form)return;
+
+ // Add an explicit fallback from checkout to the main shopping page.
+ if(!document.getElementById('mainPageFallbackBtn')){
+   const fallback=document.createElement('button');
+   fallback.type='button';fallback.id='mainPageFallbackBtn';
+   fallback.textContent='← Back to Main Page';
+   const heading=details.querySelector('.details-card h2');
+   if(heading)heading.insertAdjacentElement('afterend',fallback); else details.prepend(fallback);
+   fallback.addEventListener('click',()=>showPage('shopping'));
+ }
+ function setActive(which){
+   [[stepShopping,'shopping'],[stepDetails,'details'],[stepCancel,'cancel']].forEach(([el,key])=>{
+     if(el){el.classList.toggle('active',key===which);el.setAttribute('aria-current',key===which?'step':'false');}
+   });
+ }
+ function showPage(which){
+   const cancel=which==='cancel';
+   form.style.display=cancel?'none':'';
+   shopping.style.display=which==='shopping'?'grid':'none';
+   details.style.display=which==='details'?'block':'none';
+   details.classList.toggle('open',which==='details');
+   if(cancelPanel){cancelPanel.hidden=!cancel;cancelPanel.style.display=cancel?'block':'none';}
+   if(success && !cancel && which!=='shopping')success.style.display='none';
+   setActive(which);
+   const target=cancel?cancelPanel:(which==='details'?details:shopping);
+   target?.scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ // Shopping tab -> main product page
+ stepShopping?.addEventListener('click',()=>showPage('shopping'));
+ // Finish Order tab and Finish Shopping button -> checkout details panel
+ stepDetails?.addEventListener('click',()=>showPage('details'));
+ finish?.addEventListener('click',()=>showPage('details'));
+ // Cancel Order tab -> its dedicated cancellation panel
+ stepCancel?.addEventListener('click',()=>showPage('cancel'));
+ // Both checkout back controls return to main shopping page
+ back?.addEventListener('click',()=>showPage('shopping'));
+ document.getElementById('mainPageFallbackBtn')?.addEventListener('click',()=>showPage('shopping'));
+ // Keep cancel panel isolated from the order form and let Shopping restore it.
+ showPage('shopping');
+});
+</script>
+
+</body>
+
+</html>

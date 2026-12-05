@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+tenants/
+subscribers_data/
+static/tenants/
+uploads/
+.venv/
+node_modules/

@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>
+    {{ document.get("document_type_display")
+       or document.get("document_type")
+       or "Business Document" }}
+</title>
+
+<style>
+
+/* =========================================================
+   GLOBAL
+========================================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #f3f4f6;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #222;
+}
+
+/* =========================================================
+   PAGE
+========================================================= */
+
+.page {
+    width: 100%;
+    max-width: 1100px;
+    margin: 25px auto;
+    background: #fff;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 3px 15px rgba(0,0,0,.10);
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.document-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 25px;
+    padding-bottom: 20px;
+    margin-bottom: 25px;
+    border-bottom: 3px solid #2e7d32;
+}
+
+.logo-area {
+    flex: 0 0 auto;
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+/*
+   IMPORTANT:
+   Use a dedicated class for the company logo.
+   This prevents other images from inheriting
+   unexpected sizing rules.
+*/
+
+.company-logo {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 180px;
+    max-height: 100px;
+    object-fit: contain;
+    object-position: left top;
+}
+
+.company-name {
+    margin-top: 8px;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.document-heading {
+    flex: 1;
+    text-align: right;
+    min-width: 0;
+}
+
+.document-heading h1 {
+    margin: 0;
+    font-size: 28px;
+    color: #2e7d32;
+}
+
+.document-number {
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* =========================================================
+   TOP META
+========================================================= */
+
+.document-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.meta-card {
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    background: #fafafa;
+}
+
+.meta-label {
+    margin-bottom: 5px;
+    color: #666;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.meta-value {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* =========================================================
+   SECTIONS
+========================================================= */
+
+.section {
+    margin-top: 28px;
+}
+
+.section-title {
+    margin: 0 0 14px;
+    padding-bottom: 7px;
+    border-bottom: 2px solid #2e7d32;
+    color: #2e7d32;
+    font-size: 18px;
+}
+
+/* =========================================================
+   CARDS
+========================================================= */
+
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.info-card {
+    padding: 13px 15px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    background: #fff;
+}
+
+.info-card.wide {
+    grid-column: 1 / -1;
+}
+
+.card-label {
+    margin-bottom: 6px;
+    color: #666;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.card-value {
+    min-height: 18px;
+    color: #222;
+    font-size: 14px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.empty {
+    color: #aaa;
+}
+
+/* =========================================================
+   TABLE
+========================================================= */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 5px;
+}
+
+th,
+td {
+    padding: 9px;
+    border: 1px solid #ddd;
+    text-align: left;
+    font-size: 13px;
+    vertical-align: top;
+}
+
+th {
+    background: #2e7d32;
+    color: white;
+    font-weight: 600;
+}
+
+tr:nth-child(even) {
+    background: #fafafa;
+}
+
+/* =========================================================
+   TOTALS
+========================================================= */
+
+.totals {
+    width: 100%;
+    max-width: 430px;
+    margin: 20px 0 0 auto;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 9px 0;
+    border-bottom: 1px solid #ddd;
+}
+
+.total-row.grand {
+    font-size: 18px;
+    font-weight: bold;
+    border-bottom: 3px solid #2e7d32;
+}
+
+/* =========================================================
+   SCREEN ACTIONS
+========================================================= */
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #ddd;
+}
+
+.btn {
+    display: inline-block;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-back {
+    background: #555;
+    color: #fff;
+}
+
+.btn-print {
+    background: #2e7d32;
+    color: #fff;
+}
+
+/* =========================================================
+   PRINT
+========================================================= */
+
+@page {
+    size: A4;
+    margin: 12mm;
+}
+
+@media print {
+
+    html,
+    body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: #fff !important;
+    }
+
+    body {
+        color: #000;
+        font-size: 12px;
+    }
+
+    .page {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    /* Never print navigation/actions */
+
+    .actions {
+        display: none !important;
+    }
+
+    .print-screen-message {
+        display: none !important;
+    }
+
+    /* =====================================================
+       PRINT HEADER
+    ===================================================== */
+
+    .document-header {
+        display: flex;
+        padding-bottom: 15px;
+        margin-bottom: 18px;
+        border-bottom: 3px solid #2e7d32;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .logo-area {
+        display: block !important;
+        flex: 0 0 auto !important;
+    }
+
+    /*
+       IMPORTANT:
+       Keep logo visible when printing.
+    */
+
+    .company-logo {
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: 180px !important;
+        max-height: 100px !important;
+        object-fit: contain !important;
+        object-position: left top !important;
+
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .company-name {
+        font-size: 20px;
+    }
+
+    .document-heading h1 {
+        font-size: 25px;
+    }
+
+    /* =====================================================
+       META CARDS
+    ===================================================== */
+
+    .document-meta {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .meta-card {
+        background: #fafafa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* =====================================================
+       SECTIONS
+    ===================================================== */
+
+    .section {
+        margin-top: 22px;
+        break-inside: auto;
+        page-break-inside: auto;
+    }
+
+    .section-title {
+        color: #2e7d32 !important;
+        border-bottom: 2px solid #2e7d32;
+
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    /* =====================================================
+       CARDS
+    ===================================================== */
+
+    .card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .info-card {
+        background: #fff !important;
+        border: 1px solid #ccc;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .info-card.wide {
+        grid-column: 1 / -1;
+    }
+
+    /* =====================================================
+       TABLES
+    ===================================================== */
+
+    .table-wrapper {
+        width: 100%;
+        overflow: visible;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        page-break-inside: auto;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tbody {
+        display: table-row-group;
+    }
+
+    tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    th {
+        background: #2e7d32 !important;
+        color: #fff !important;
+
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    td {
+        background: #fff;
+    }
+
+    tr:nth-child(even) td {
+        background: #fafafa !important;
+
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* =====================================================
+       TOTALS
+    ===================================================== */
+
+    .totals {
+        max-width: 430px;
+        margin-left: auto;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .total-row.grand {
+        border-bottom: 3px solid #2e7d32;
+    }
+
+    img {
+        max-width: 100%;
+    }
+
+}
+
+/* =========================================================
+   MOBILE SCREEN
+========================================================= */
+
+@media (max-width: 700px) {
+
+    .page {
+        margin: 0;
+        padding: 18px;
+        border-radius: 0;
+    }
+
+    .document-header {
+        flex-direction: column;
+    }
+
+    .document-heading {
+        width: 100%;
+        text-align: left;
+    }
+
+    .document-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .card-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .info-card.wide {
+        grid-column: auto;
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .btn {
+        width: 100%;
+        text-align: center;
+    }
+
+    .company-logo {
+        max-width: 160px;
+        max-height: 90px;
+    }
+
+}
+
+/* =========================================================
+   PRINT SCREEN PREPARATION
+========================================================= */
+
+.print-screen-message {
+    max-width: 1100px;
+    margin: 15px auto;
+    padding: 10px 15px;
+    background: #e8f5e9;
+    border: 1px solid #a5d6a7;
+    border-radius: 6px;
+    color: #2e7d32;
+    font-size: 13px;
+}
+
+@media print {
+
+    .print-screen-message {
+        display: none !important;
+    }
+
+}
+
+/* =========================================================
+   RECEIPT
+========================================================= */
+
+.receipt-document {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.receipt-document-inner {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.receipt-document table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.receipt-document th,
+.receipt-document td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+}
+
+.receipt-document th {
+    font-weight: 700;
+}
+
+.receipt-document img {
+    max-width: 100%;
+    height: auto;
+}
+
+.receipt-document p {
+    margin: 6px 0;
+}
+
+@media print {
+
+    .receipt-document-inner {
+        max-width: none;
+        border: none;
+        padding: 0;
+    }
+
+    .receipt-document {
+        margin-top: 0;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="print-screen-message">
+    Print preview is being prepared. Use your browser's print dialog to print or save as PDF.
+</div>
+
+{# =========================================================
+   SAFE LOCAL DATA
+========================================================= #}
+
+{% set form_data = document.get("form_data", {}) %}
+{% set party = document.get("party", {}) %}
+{% set supplier = document.get("supplier", {}) %}
+{% set buyer = document.get("buyer", {}) %}
+{% set seller = document.get("seller", {}) %}
+{% set specific = document.get("document_specific", {}) %}
+{% set payment = specific.get("payment", {}) %}
+{% set tax_data = specific.get("tax", {}) %}
+{% set contract = specific.get("contract", {}) %}
+{% set warranty_service = specific.get("warranty_service", {}) %}
+
+{# =========================================================
+   SAFE ITEMS
+
+   IMPORTANT:
+   Never use document.items because Jinja can resolve
+   "items" to the dictionary method.
+========================================================= #}
+
+{% set doc_items = document.get("items", []) %}
+
+{% if doc_items is not iterable %}
+    {% set doc_items = [] %}
+{% endif %}
+
+{# =========================================================
+   VALUE MACRO
+========================================================= #}
+
+{% macro value_for(key) %}
+
+    {% if key in form_data %}
+
+        {% set v = form_data.get(key) %}
+
+        {% if v is sequence and v is not string %}
+
+            {{ v | join(", ") }}
+
+        {% else %}
+
+            {{ v if v is not none else "" }}
+
+        {% endif %}
+
+    {% elif key == "party_name" %}
+        {{ party.get("name", document.get("party_name", "")) }}
+
+    {% elif key == "party_contact" %}
+        {{ party.get("contact", "") }}
+
+    {% elif key == "party_email" %}
+        {{ party.get("email", "") }}
+
+    {% elif key == "party_address" %}
+        {{ party.get("address", "") }}
+
+    {% elif key == "party_country" %}
+        {{ party.get("country", "") }}
+
+    {% elif key == "party_tax_number" %}
+        {{ party.get("tax_number", document.get("party_tax_number", "")) }}
+
+    {% elif key == "party_registration_number" %}
+        {{ party.get("registration_number", "") }}
+
+    {% elif key == "supplier_name" %}
+        {{ supplier.get("name", "") }}
+
+    {% elif key == "supplier_contact" %}
+        {{ supplier.get("contact", "") }}
+
+    {% elif key == "supplier_email" %}
+        {{ supplier.get("email", "") }}
+
+    {% elif key == "supplier_address" %}
+        {{ supplier.get("address", "") }}
+
+    {% elif key == "supplier_country" %}
+        {{ supplier.get("country", "") }}
+
+    {% elif key == "supplier_tax_number" %}
+        {{ supplier.get("tax_number", "") }}
+
+    {% elif key == "supplier_registration_number" %}
+        {{ supplier.get("registration_number", "") }}
+
+    {% elif key == "buyer_name" %}
+        {{ buyer.get("name", "") }}
+
+    {% elif key == "buyer_contact" %}
+        {{ buyer.get("contact", "") }}
+
+    {% elif key == "buyer_email" %}
+        {{ buyer.get("email", "") }}
+
+    {% elif key == "buyer_address" %}
+        {{ buyer.get("address", "") }}
+
+    {% elif key == "buyer_country" %}
+        {{ buyer.get("country", "") }}
+
+    {% elif key == "buyer_tax_number" %}
+        {{ buyer.get("tax_number", "") }}
+
+    {% elif key == "buyer_registration_number" %}
+        {{ buyer.get("registration_number", "") }}
+
+    {% elif key == "seller_name" %}
+        {{ seller.get("name", "") }}
+
+    {% elif key == "seller_contact" %}
+        {{ seller.get("contact", "") }}
+
+    {% elif key == "seller_email" %}
+        {{ seller.get("email", "") }}
+
+    {% elif key == "seller_address" %}
+        {{ seller.get("address", "") }}
+
+    {% elif key == "seller_country" %}
+        {{ seller.get("country", "") }}
+
+    {% elif key == "seller_tax_number" %}
+        {{ seller.get("tax_number", "") }}
+
+    {% elif key == "seller_registration_number" %}
+        {{ seller.get("registration_number", "") }}
+
+    {% elif key == "document_number" %}
+        {{ document.get("document_number", "") }}
+
+    {% elif key == "document_date" %}
+        {{ document.get("document_date", "") }}
+
+    {% elif key == "issue_date" %}
+        {{ document.get("issue_date", "") }}
+
+    {% elif key == "invoice_date" %}
+        {{ document.get("invoice_date", "") }}
+
+    {% elif key == "due_date" %}
+        {{ document.get("due_date", "") }}
+
+    {% elif key == "department" %}
+        {{ document.get("department", "") }}
+
+    {% elif key == "currency" %}
+        {{ document.get("currency", "") }}
+
+    {% elif key == "reference" %}
+        {{ document.get("reference", "") }}
+
+    {% elif key == "notes" %}
+        {{ document.get("notes", "") }}
+
+    {% elif key == "terms_conditions" %}
+        {{ document.get("terms_conditions", "") }}
+
+    {% elif key == "prepared_by" %}
+        {{ document.get("prepared_by", "") }}
+
+    {% elif key == "approved_by" %}
+        {{ document.get("approved_by", "") }}
+
+    {% elif key == "received_by" %}
+        {{ document.get("received_by", "") }}
+
+    {% elif key == "accepted_by" %}
+        {{ document.get("accepted_by", "") }}
+
+    {% elif key == "authorized_by" %}
+        {{ document.get("authorized_by", "") }}
+
+    {% elif key == "subtotal" %}
+        {{ document.get("subtotal", "") }}
+
+    {% elif key == "tax" %}
+        {{ document.get("tax", "") }}
+
+    {% elif key == "discount" %}
+        {{ document.get("discount", "") }}
+
+    {% elif key == "grand_total" %}
+        {{ document.get("grand_total", "") }}
+
+    {% elif key == "amount_paid" %}
+        {{ document.get("amount_paid", "") }}
+
+    {% elif key == "balance_due" %}
+        {{ document.get("balance_due", "") }}
+
+    {% elif key == "payment_amount" %}
+        {{ payment.get("payment_amount", "") }}
+
+    {% elif key == "payment_date" %}
+        {{ payment.get("payment_date", "") }}
+
+    {% elif key == "payment_reference" %}
+        {{ payment.get("payment_reference", "") }}
+
+    {% elif key == "transaction_reference" %}
+        {{ payment.get("transaction_reference", "") }}
+
+    {% elif key == "payment_method" %}
+        {{ payment.get("payment_method", "") }}
+
+    {% elif key == "payment_status" %}
+        {{ payment.get("payment_status", "") }}
+
+    {% elif key == "tax_rate" %}
+        {{ tax_data.get("tax_rate", "") }}
+
+    {% elif key == "tax_registration_number" %}
+        {{ tax_data.get("tax_registration_number", "") }}
+
+    {% elif key == "tax_point_date" %}
+        {{ tax_data.get("tax_point_date", "") }}
+
+    {% elif key == "contract_value" %}
+        {{ contract.get("contract_value", "") }}
+
+    {% elif key == "contract_start_date" %}
+        {{ contract.get("contract_start_date", "") }}
+
+    {% elif key == "contract_end_date" %}
+        {{ contract.get("contract_end_date", "") }}
+
+    {% elif key == "governing_law" %}
+        {{ contract.get("governing_law", "") }}
+
+    {% elif key == "termination_terms" %}
+        {{ contract.get("termination_terms", "") }}
+
+    {% elif key == "scope_of_work" %}
+        {{ contract.get("scope_of_work", "") }}
+
+    {% elif key == "product_name" %}
+        {{ warranty_service.get("product_name", "") }}
+
+    {% elif key == "serial_number" %}
+        {{ warranty_service.get("serial_number", "") }}
+
+    {% elif key == "purchase_date" %}
+        {{ warranty_service.get("purchase_date", "") }}
+
+    {% elif key == "warranty_expiry" %}
+        {{ warranty_service.get("warranty_expiry", "") }}
+
+    {% elif key == "service_date" %}
+        {{ warranty_service.get("service_date", "") }}
+
+    {% elif key == "technician" %}
+        {{ warranty_service.get("technician", "") }}
+
+    {% elif key == "complaint" %}
+        {{ warranty_service.get("complaint", "") }}
+
+    {% elif key == "diagnosis" %}
+        {{ warranty_service.get("diagnosis", "") }}
+
+    {% elif key == "work_performed" %}
+        {{ warranty_service.get("work_performed", "") }}
+
+    {% elif key == "parts_replaced" %}
+        {{ warranty_service.get("parts_replaced", "") }}
+
+    {% endif %}
+
+{% endmacro %}
+
+{# =========================================================
+   CARD MACRO
+========================================================= #}
+
+{% macro card(label, key, wide=false) %}
+
+    {% set raw_value = value_for(key) %}
+    {% set v = raw_value | trim %}
+
+    {% if v %}
+
+        <div class="info-card {% if wide %}wide{% endif %}">
+
+            <div class="card-label">
+                {{ label }}
+            </div>
+
+            <div class="card-value">
+                {{ v }}
+            </div>
+
+        </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+<div class="page">
+
+{% if document.get("document_type", "")|upper != "RECEIPT" %}
+
+<!-- =======================================================
+     HEADER
+======================================================== -->
+
+<div class="document-header">
+
+    <div class="logo-area">
+
+        {# =================================================
+           ROBUST LOGO HANDLING
+
+           Priority:
+           1. current_logo
+           2. document.logo
+           3. document.logo_url
+
+           Supported:
+           - http://...
+           - https://...
+           - /static/...
+           - static/...
+           - /uploads/...
+           - data:image/...
+           - relative logo filename/path
+        ================================================= #}
+
+        {% set logo_src =
+            current_logo
+            or document.get("logo")
+            or document.get("logo_url")
+        %}
+
+        {% if logo_src %}
+
+            {% if logo_src.startswith("http://")
+                  or logo_src.startswith("https://")
+                  or logo_src.startswith("data:image/")
+                  or logo_src.startswith("/") %}
+
+                <img
+                    src="{{ logo_src }}"
+                    alt="Company Logo"
+                    class="company-logo"
+                    onerror="this.style.display='none';">
+
+            {% elif logo_src.startswith("static/") %}
+
+                <img
+                    src="/{{ logo_src }}"
+                    alt="Company Logo"
+                    class="company-logo"
+                    onerror="this.style.display='none';">
+
+            {% else %}
+
+                <img
+                    src="/static/{{ logo_src }}"
+                    alt="Company Logo"
+                    class="company-logo"
+                    onerror="this.style.display='none';">
+
+            {% endif %}
+
+        {% endif %}
+
+    </div>
+
+    <div class="document-heading">
+
+        <h1>
+            {{ document.get("document_type_display")
+               or document.get("document_type")
+               or "Business Document" }}
+        </h1>
+
+        <div class="document-number">
+            {{ document.get("document_number") or "—" }}
+        </div>
+
+    </div>
+
+</div>
+
+<!-- =======================================================
+     COMMON DOCUMENT INFORMATION
+======================================================== -->
+
+<div class="document-meta">
+
+    <div class="meta-card">
+
+        <div class="meta-label">
+            Document Date
+        </div>
+
+        <div class="meta-value">
+            {{ document.get("document_date") or "—" }}
+        </div>
+
+    </div>
+
+    <div class="meta-card">
+
+        <div class="meta-label">
+            Department
+        </div>
+
+        <div class="meta-value">
+            {{ document.get("department") or "—" }}
+        </div>
+
+    </div>
+
+    <div class="meta-card">
+
+        <div class="meta-label">
+            Currency
+        </div>
+
+        <div class="meta-value">
+            {{ document.get("currency") or "—" }}
+        </div>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+{# =========================================================
+   RECEIPT
+========================================================= #}
+
+{% if document.get("document_type", "")|upper == "RECEIPT" %}
+
+<div class="section receipt-document">
+
+    <div class="receipt-document-inner">
+
+        {% set receipt_body =
+            document.get("receipt_html")
+            or document.get("form_data", {}).get("receipt_html", "")
+        %}
+
+        {% if receipt_body %}
+
+            {{ receipt_body | safe }}
+
+        {% else %}
+
+            <div class="info-card">
+                <strong>Receipt content unavailable.</strong>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     RFQ
+======================================================== -->
+
+{% if document.get("document_type") == "RFQ" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Request for Quotation
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Requesting Legal Entity", "requesting_entity") }}
+        {{ card("Requesting Contact", "requesting_contact") }}
+
+        {{ card("Supplier / Vendor", "supplier_name") }}
+        {{ card("Supplier Contact", "supplier_contact") }}
+
+        {{ card("Quotation Deadline", "quotation_deadline") }}
+        {{ card("Required Delivery Date", "required_delivery_date") }}
+
+        {{ card("Delivery Location", "delivery_location") }}
+        {{ card("Incoterms", "incoterms") }}
+
+        {{ card("Expected Payment Terms", "payment_terms") }}
+        {{ card("Response Contact / Email", "response_contact") }}
+
+        {{ card("Issue Method", "issue_method") }}
+        {{ card("Prepared By", "prepared_by") }}
+
+        {{ card("Approved By", "approved_by") }}
+
+        {{ card(
+            "RFQ Requirements / Evaluation Criteria",
+            "notes",
+            true
+        ) }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     QUOTATION
+======================================================== -->
+
+{% if document.get("document_type") == "QUOTATION" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Quotation
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Seller Legal Name", "seller_name") }}
+        {{ card("Seller Registration / TIN", "seller_tax_number") }}
+
+        {{ card("Seller Address", "seller_address") }}
+        {{ card("Seller Contact", "seller_contact") }}
+
+        {{ card("Customer / Buyer Legal Name", "party_name") }}
+        {{ card("Customer Tax ID", "party_tax_number") }}
+
+        {{ card("Customer Address", "party_address") }}
+        {{ card("Customer Contact", "party_contact") }}
+
+        {{ card("Valid Until", "valid_until") }}
+        {{ card("Delivery Lead Time", "delivery_lead_time") }}
+
+        {{ card("Incoterms", "incoterms") }}
+        {{ card("Payment Terms", "payment_terms") }}
+
+        {{ card("Warranty / Guarantee", "warranty_terms") }}
+        {{ card("Delivery Terms", "delivery_terms") }}
+
+        {{ card("Offer Reference", "offer_reference") }}
+
+        {{ card(
+            "Quotation Terms and Conditions",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     PURCHASE ORDER
+======================================================== -->
+
+{% if document.get("document_type") == "PURCHASE_ORDER" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Purchase Order
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Buyer Legal Name", "buyer_name") }}
+        {{ card("Buyer Registration / TIN", "buyer_tax_number") }}
+
+        {{ card("Buyer Address", "buyer_address") }}
+        {{ card("Buyer Contact", "buyer_contact") }}
+
+        {{ card("Supplier Legal Name", "party_name") }}
+        {{ card("Supplier Registration / TIN", "party_tax_number") }}
+
+        {{ card("Supplier Address", "party_address") }}
+        {{ card("Supplier Contact", "party_contact") }}
+
+        {{ card("Bill To", "bill_to") }}
+        {{ card("Ship To / Delivery Location", "delivery_location") }}
+
+        {{ card("Required Delivery Date", "delivery_date") }}
+        {{ card("Incoterms", "incoterms") }}
+
+        {{ card("Payment Terms", "payment_terms") }}
+        {{ card("Buyer Contact / Procurement Ref", "procurement_reference") }}
+
+        {{ card(
+            "Purchase Instructions / Terms",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     SALES ORDER
+======================================================== -->
+
+{% if document.get("document_type") == "SALES_ORDER" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Sales Order
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Seller Legal Name", "seller_name") }}
+        {{ card("Seller Registration / TIN", "seller_tax_number") }}
+
+        {{ card("Customer Legal Name", "party_name") }}
+        {{ card("Customer Tax ID", "party_tax_number") }}
+
+        {{ card("Customer Contact", "party_contact") }}
+        {{ card("Billing Address", "party_address") }}
+
+        {{ card("Ship To", "delivery_location") }}
+        {{ card("Customer PO / Reference", "customer_reference") }}
+
+        {{ card("Requested Delivery Date", "delivery_date") }}
+        {{ card("Payment Terms", "payment_terms") }}
+
+        {{ card("Incoterms", "incoterms") }}
+
+        {{ card(
+            "Order Notes / Terms",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     CONTRACT
+======================================================== -->
+
+{% if document.get("document_type") == "CONTRACT" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Contract / Agreement
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("First Party Legal Name", "first_party_name") }}
+        {{ card("First Party Registration / ID", "first_party_registration") }}
+
+        {{ card("First Party Address", "first_party_address") }}
+        {{ card("First Party Contact", "first_party_contact") }}
+
+        {{ card("Second Party Legal Name", "second_party") }}
+        {{ card("Second Party Registration / ID", "second_party_registration") }}
+
+        {{ card("Second Party Address", "second_party_address") }}
+        {{ card("Second Party Contact", "second_party_contact") }}
+
+        {{ card("Effective Date", "contract_start") }}
+        {{ card("Expiry / End Date", "contract_end") }}
+
+        {{ card("Contract Value", "contract_value") }}
+        {{ card("Currency", "contract_currency") }}
+
+        {{ card("Contract Status", "contract_status") }}
+
+        {{ card("Scope of Agreement", "scope", true) }}
+        {{ card("Deliverables / Service Levels", "deliverables", true) }}
+        {{ card("Payment Terms", "contract_payment_terms", true) }}
+        {{ card("Confidentiality / Data Protection", "confidentiality", true) }}
+        {{ card("Intellectual Property", "intellectual_property", true) }}
+        {{ card("Liability / Indemnity", "liability", true) }}
+        {{ card("Termination", "termination_terms", true) }}
+        {{ card("Governing Law", "governing_law", true) }}
+        {{ card("Dispute Resolution", "dispute_resolution", true) }}
+        {{ card("General Terms", "notes", true) }}
+
+        {{ card("First Party Signatory", "first_party_signatory") }}
+        {{ card("Second Party Signatory", "second_party_signatory") }}
+
+        {{ card("Witness / Notary", "witness") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     DELIVERY NOTE
+======================================================== -->
+
+{% if document.get("document_type") == "DELIVERY_NOTE" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Delivery Note
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Seller / Shipper", "seller_name") }}
+        {{ card("Customer / Consignee", "party_name") }}
+
+        {{ card("Delivery Address", "delivery_location") }}
+        {{ card("PO Number", "po_number") }}
+
+        {{ card("Sales Order Number", "sales_order_number") }}
+        {{ card("Invoice Number", "invoice_number") }}
+
+        {{ card("Delivery Date", "delivery_date") }}
+        {{ card("Dispatch Date", "dispatch_date") }}
+
+        {{ card("Carrier", "carrier") }}
+        {{ card("Driver", "driver") }}
+
+        {{ card("Vehicle Registration", "vehicle_registration") }}
+        {{ card("Delivery Reference", "delivery_reference") }}
+
+        {{ card(
+            "Delivery Discrepancies / Remarks",
+            "delivery_discrepancies",
+            true
+        ) }}
+
+        {{ card("Delivered By", "delivered_by") }}
+        {{ card("Received By", "received_by") }}
+
+        {{ card("Receiver ID / Staff No.", "receiver_id") }}
+        {{ card("Received Date / Time", "received_datetime") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     WAYBILL
+======================================================== -->
+
+{% if document.get("document_type") == "WAYBILL" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Waybill / Transport Document
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Shipper", "shipper") }}
+        {{ card("Shipper Address", "shipper_address") }}
+
+        {{ card("Consignee", "consignee") }}
+        {{ card("Consignee Address", "consignee_address") }}
+
+        {{ card("Carrier", "carrier") }}
+        {{ card("Carrier Reference", "carrier_reference") }}
+
+        {{ card("Driver", "driver") }}
+        {{ card("Driver ID / Licence", "driver_license") }}
+
+        {{ card("Vehicle Registration", "vehicle_registration") }}
+        {{ card("Origin", "origin") }}
+
+        {{ card("Destination", "destination") }}
+        {{ card("Pickup Date", "pickup_date") }}
+
+        {{ card("Expected Delivery Date", "expected_delivery_date") }}
+        {{ card("Tracking / Waybill Reference", "tracking_reference") }}
+
+        {{ card("Transport Mode", "transport_mode") }}
+        {{ card("Freight Terms", "freight_terms") }}
+
+        {{ card("Number of Packages", "package_count") }}
+        {{ card("Gross Weight", "gross_weight") }}
+
+        {{ card("Net Weight", "net_weight") }}
+        {{ card("Weight Unit", "weight_unit") }}
+
+        {{ card("Dimensions", "dimensions") }}
+        {{ card("Dangerous Goods / UN No.", "dangerous_goods") }}
+
+        {{ card("Customs / Export Reference", "customs_reference") }}
+        {{ card("Insurance Reference", "insurance_reference") }}
+
+        {{ card(
+            "Special Handling Instructions",
+            "special_handling",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Carrier / Driver Signatory", "carrier_signatory") }}
+
+        {{ card("Consignee Acknowledgement", "received_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     INVOICE
+======================================================== -->
+
+{% if document.get("document_type") == "INVOICE" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Commercial Invoice
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Seller Legal Name", "seller_name") }}
+        {{ card("Seller Registration / TIN", "seller_tax_number") }}
+
+        {{ card("Seller Address", "seller_address") }}
+        {{ card("Seller Contact", "seller_contact") }}
+
+        {{ card("Bill To", "party_name") }}
+        {{ card("Customer Tax ID", "party_tax_number") }}
+
+        {{ card("Billing Address", "party_address") }}
+        {{ card("Customer Contact", "party_contact") }}
+
+        {{ card("Ship To", "delivery_location") }}
+        {{ card("Invoice Date", "invoice_date") }}
+
+        {{ card("Due Date", "due_date") }}
+        {{ card("PO Number", "po_number") }}
+
+        {{ card("Delivery Note Number", "delivery_note_number") }}
+        {{ card("Contract / Order Reference", "reference") }}
+
+        {{ card("Payment Terms", "payment_terms") }}
+        {{ card("Bank / Payment Instructions", "payment_instructions") }}
+
+        {{ card("Amount Paid", "amount_paid") }}
+        {{ card("Balance Due", "balance_due") }}
+
+        {{ card("Tax Exemption / Reason", "tax_exemption") }}
+
+        {{ card(
+            "Invoice Notes / Terms",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     GRN
+======================================================== -->
+
+{% if document.get("document_type") == "GRN" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Goods Received Note
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Receiving Entity", "receiving_entity") }}
+        {{ card("Supplier", "party_name") }}
+
+        {{ card("Supplier Contact", "party_contact") }}
+        {{ card("Supplier Delivery Note", "delivery_note_number") }}
+
+        {{ card("Purchase Order Number", "po_number") }}
+        {{ card("Receiving Date", "receiving_date") }}
+
+        {{ card("Warehouse / Location", "warehouse_location") }}
+        {{ card("Received By", "received_by") }}
+
+        {{ card("Inspection Reference", "inspection_reference") }}
+
+        {{ card(
+            "Receiving Discrepancies / Inspection Findings",
+            "receiving_discrepancies",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Checked By", "checked_by") }}
+
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     PAYMENT PROOF
+======================================================== -->
+
+{% if document.get("document_type") == "PAYMENT_PROOF" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Payment Proof / Remittance Advice
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Payer Legal Name", "payer_name") }}
+        {{ card("Payer Account / Identifier", "payer_account") }}
+
+        {{ card("Payee Legal Name", "payee_name") }}
+        {{ card("Payee Account / Identifier", "payee_account") }}
+
+        {{ card("Amount Paid", "amount_paid") }}
+        {{ card("Currency", "payment_currency") }}
+
+        {{ card("Payment Date", "payment_date") }}
+        {{ card("Payment Time", "payment_time") }}
+
+        {{ card("Payment Method", "payment_method") }}
+        {{ card("Transaction Reference", "payment_reference") }}
+
+        {{ card("Invoice / Order Reference", "reference") }}
+        {{ card("Bank / Provider", "payment_provider") }}
+
+        {{ card("Payer Bank / Wallet", "payer_institution") }}
+        {{ card("Payee Bank / Wallet", "payee_institution") }}
+
+        {{ card("Payment Fees", "payment_fees") }}
+
+        {{ card(
+            "Payment Purpose / Description",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Payment Status", "payment_status") }}
+        {{ card("Confirmation / Receipt Number", "confirmation_number") }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Verified By", "verified_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     CREDIT NOTE
+======================================================== -->
+
+{% if document.get("document_type") == "CREDIT_NOTE" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Credit Note
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Seller / Issuer", "seller_name") }}
+        {{ card("Seller Tax ID", "seller_tax_number") }}
+
+        {{ card("Customer", "party_name") }}
+        {{ card("Customer Tax ID", "party_tax_number") }}
+
+        {{ card("Original Invoice Number", "original_invoice_number") }}
+        {{ card("Original Invoice Date", "original_invoice_date") }}
+
+        {{ card("Credit Note Date", "credit_date") }}
+        {{ card("Reason for Credit", "credit_reason") }}
+
+        {{ card("Return / Delivery Reference", "return_reference") }}
+
+        {{ card(
+            "Credit Explanation / Terms",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     DEBIT NOTE
+======================================================== -->
+
+{% if document.get("document_type") == "DEBIT_NOTE" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Debit Note
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Issuer", "seller_name") }}
+        {{ card("Issuer Tax ID", "seller_tax_number") }}
+
+        {{ card("Customer / Supplier", "party_name") }}
+        {{ card("Party Tax ID", "party_tax_number") }}
+
+        {{ card("Original Invoice Number", "original_invoice_number") }}
+        {{ card("Original Invoice Date", "original_invoice_date") }}
+
+        {{ card("Debit Note Date", "debit_date") }}
+        {{ card("Reason for Debit", "debit_reason") }}
+
+        {{ card("Related Delivery / Service Reference", "return_reference") }}
+
+        {{ card(
+            "Debit Explanation / Terms",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     TAX INVOICE
+======================================================== -->
+
+{% if document.get("document_type") == "TAX_INVOICE" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Tax Invoice
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Supplier Legal Name", "seller_name") }}
+        {{ card("Supplier TIN / Tax ID", "seller_tax_number") }}
+
+        {{ card("Supplier Address", "seller_address") }}
+        {{ card("Supplier Tax Registration", "seller_tax_registration") }}
+
+        {{ card("Customer Legal Name", "party_name") }}
+        {{ card("Customer TIN / Tax ID", "party_tax_number") }}
+
+        {{ card("Customer Address", "party_address") }}
+        {{ card("Customer Tax Registration", "customer_tax_registration") }}
+
+        {{ card("Invoice Date", "invoice_date") }}
+        {{ card("Due Date", "due_date") }}
+
+        {{ card("Tax Point / Supply Date", "tax_point_date") }}
+        {{ card("PO / Order Reference", "reference") }}
+
+        {{ card("Delivery Note Reference", "delivery_note_number") }}
+        {{ card("Payment Terms", "payment_terms") }}
+
+        {{ card("Tax Exemption Reference", "tax_exemption_reference") }}
+
+        {{ card(
+            "Tax Invoice Notes / Legal Terms",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     CUSTOMS
+======================================================== -->
+
+{% if document.get("document_type") == "CUSTOMS_DOCUMENT" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Customs / Import / Export Document
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Importer / Consignee", "importer") }}
+        {{ card("Importer Address", "importer_address") }}
+
+        {{ card("Importer Tax / Customs ID", "importer_tax_id") }}
+
+        {{ card("Exporter / Shipper", "exporter") }}
+        {{ card("Exporter Address", "exporter_address") }}
+
+        {{ card("Exporter Tax / Customs ID", "exporter_tax_id") }}
+
+        {{ card("Country of Origin", "country_origin") }}
+        {{ card("Destination Country", "destination_country") }}
+
+        {{ card("Port / Place of Loading", "port_loading") }}
+        {{ card("Port / Place of Discharge", "port_discharge") }}
+
+        {{ card("Customs Entry / Declaration No.", "customs_entry_number") }}
+        {{ card("Commercial Invoice No.", "invoice_number") }}
+
+        {{ card("Packing List No.", "packing_list_number") }}
+        {{ card("Transport Document No.", "transport_document_number") }}
+
+        {{ card("Trade Direction", "trade_direction") }}
+        {{ card("Transport Mode", "transport_mode") }}
+
+        {{ card("Incoterms", "incoterms") }}
+        {{ card("Declared Currency", "declared_currency") }}
+
+        {{ card("Exchange Rate", "exchange_rate") }}
+        {{ card("Declared Value", "declared_value") }}
+
+        {{ card("Freight Value", "freight_value") }}
+        {{ card("Insurance Value", "insurance_value") }}
+
+        {{ card("Gross Weight", "gross_weight") }}
+        {{ card("Net Weight", "net_weight") }}
+
+        {{ card("Package Count", "package_count") }}
+        {{ card("Customs Duty / Tax", "customs_duty") }}
+
+        {{ card("Customs Broker", "customs_broker") }}
+        {{ card("Broker Reference", "broker_reference") }}
+
+        {{ card(
+            "Customs / Regulatory Notes",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Prepared By", "prepared_by") }}
+        {{ card("Customs Agent / Declarant", "declarant") }}
+
+        {{ card("Approved By", "approved_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     WARRANTY
+======================================================== -->
+
+{% if document.get("document_type") == "WARRANTY" %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Warranty / Service Report
+    </h2>
+
+    <div class="card-grid">
+
+        {{ card("Customer Legal Name", "party_name") }}
+        {{ card("Customer Contact", "party_contact") }}
+
+        {{ card("Customer Address", "party_address") }}
+
+        {{ card("Product / Equipment", "product_name") }}
+        {{ card("Brand / Model", "product_model") }}
+
+        {{ card("Serial Number", "serial_number") }}
+        {{ card("Asset / Service Tag", "asset_tag") }}
+
+        {{ card("Purchase Invoice Number", "purchase_invoice_number") }}
+        {{ card("Purchase Date", "purchase_date") }}
+
+        {{ card("Warranty Start", "warranty_start") }}
+        {{ card("Warranty Expiry", "warranty_expiry") }}
+
+        {{ card("Service Date", "service_date") }}
+        {{ card("Technician", "technician") }}
+
+        {{ card("Service Reference", "service_reference") }}
+
+        {{ card(
+            "Customer Complaint / Reported Fault",
+            "complaint",
+            true
+        ) }}
+
+        {{ card(
+            "Diagnosis / Findings",
+            "diagnosis",
+            true
+        ) }}
+
+        {{ card(
+            "Work Performed",
+            "work_performed",
+            true
+        ) }}
+
+        {{ card(
+            "Parts Replaced",
+            "parts_replaced",
+            true
+        ) }}
+
+        {{ card(
+            "Warranty Coverage Decision",
+            "warranty_decision",
+            true
+        ) }}
+
+        {{ card(
+            "Final Test / Result",
+            "final_result",
+            true
+        ) }}
+
+        {{ card(
+            "Customer Notes",
+            "notes",
+            true
+        ) }}
+
+        {{ card("Technician Signatory", "technician_signatory") }}
+        {{ card("Approved By", "approved_by") }}
+
+        {{ card("Customer Acknowledgement", "received_by") }}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     ITEMS / DOCUMENT LINES
+======================================================== -->
+
+{% if doc_items|length > 0 %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Items / Lines
+    </h2>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+
+            {% if document.get("document_type") == "RFQ" %}
+
+                <tr>
+                    <th>Item / Service</th>
+                    <th>Specification / Standards</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>Required Date</th>
+                </tr>
+
+            {% elif document.get("document_type") in [
+                "QUOTATION",
+                "PURCHASE_ORDER",
+                "INVOICE",
+                "TAX_INVOICE"
+            ] %}
+
+                <tr>
+                    <th>Description</th>
+                    <th>Specification</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>Unit Price</th>
+                    <th>Tax %</th>
+                    <th>Line Total</th>
+                </tr>
+
+            {% elif document.get("document_type") == "SALES_ORDER" %}
+
+                <tr>
+                    <th>Description</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>Unit Price</th>
+                    <th>Tax %</th>
+                    <th>Line Total</th>
+                </tr>
+
+            {% elif document.get("document_type") == "DELIVERY_NOTE" %}
+
+                <tr>
+                    <th>Description</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>Condition</th>
+                    <th>Remarks</th>
+                </tr>
+
+            {% elif document.get("document_type") == "WAYBILL" %}
+
+                <tr>
+                    <th>Cargo Description</th>
+                    <th>HS Code</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>Gross Weight</th>
+                    <th>Value</th>
+                </tr>
+
+            {% elif document.get("document_type") == "GRN" %}
+
+                <tr>
+                    <th>Item</th>
+                    <th>Ordered Qty</th>
+                    <th>Received Qty</th>
+                    <th>Rejected Qty</th>
+                    <th>Unit</th>
+                    <th>Condition</th>
+                    <th>Remarks</th>
+                </tr>
+
+            {% elif document.get("document_type") == "CREDIT_NOTE" %}
+
+                <tr>
+                    <th>Description</th>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Unit Amount</th>
+                    <th>Tax %</th>
+                    <th>Credit Amount</th>
+                    <th>Reason</th>
+                </tr>
+
+            {% elif document.get("document_type") == "DEBIT_NOTE" %}
+
+                <tr>
+                    <th>Description</th>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Unit Amount</th>
+                    <th>Tax %</th>
+                    <th>Debit Amount</th>
+                    <th>Reason</th>
+                </tr>
+
+            {% elif document.get("document_type") == "CUSTOMS_DOCUMENT" %}
+
+                <tr>
+                    <th>Description</th>
+                    <th>HS Code</th>
+                    <th>Country of Origin</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>Net Weight</th>
+                    <th>Gross Weight</th>
+                    <th>Value</th>
+                </tr>
+
+            {% else %}
+
+                <tr>
+                    <th>Description</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>Condition</th>
+                    <th>Value</th>
+                </tr>
+
+            {% endif %}
+
+            </thead>
+
+            <tbody>
+
+            {% for item in doc_items %}
+
+                {% if item is mapping %}
+
+                <tr>
+
+                {% if document.get("document_type") == "RFQ" %}
+
+                    <td>{{ item.get("description", "") }}</td>
+
+                    <td>{{ item.get("specification", "") }}</td>
+
+                    <td>{{ item.get("quantity", "") }}</td>
+
+                    <td>{{ item.get("unit", "") }}</td>
+
+                    <td>
+
+                        {% set dates =
+                            form_data.get("item_required_date[]", [])
+                        %}
+
+                        {% if dates is sequence
+                              and dates is not string
+                              and dates|length > loop.index0 %}
+
+                            {{ dates[loop.index0] }}
+
+                        {% endif %}
+
+                    </td>
+
+                {% elif document.get("document_type") in [
+                    "QUOTATION",
+                    "PURCHASE_ORDER",
+                    "INVOICE",
+                    "TAX_INVOICE"
+                ] %}
+
+                    <td>{{ item.get("description", "") }}</td>
+                    <td>{{ item.get("specification", "") }}</td>
+                    <td>{{ item.get("quantity", "") }}</td>
+                    <td>{{ item.get("unit", "") }}</td>
+                    <td>{{ item.get("price", "") }}</td>
+                    <td>{{ item.get("tax", "") }}</td>
+                    <td>{{ item.get("total", "") }}</td>
+
+                {% elif document.get("document_type") == "SALES_ORDER" %}
+
+                    <td>{{ item.get("description", "") }}</td>
+                    <td>{{ item.get("quantity", "") }}</td>
+                    <td>{{ item.get("unit", "") }}</td>
+                    <td>{{ item.get("price", "") }}</td>
+                    <td>{{ item.get("tax", "") }}</td>
+                    <td>{{ item.get("total", "") }}</td>
+
+                {% elif document.get("document_type") == "DELIVERY_NOTE" %}
+
+                    <td>{{ item.get("description", "") }}</td>
+                    <td>{{ item.get("quantity", "") }}</td>
+                    <td>{{ item.get("unit", "") }}</td>
+                    <td>{{ item.get("condition", "") }}</td>
+
+                    <td>
+
+                        {% set remarks =
+                            form_data.get("item_remarks[]", [])
+                        %}
+
+                        {% if remarks is sequence
+                              and remarks is not string
+                              and remarks|length > loop.index0 %}
+
+                            {{ remarks[loop.index0] }}
+
+                        {% endif %}
+
+                    </td>
+
+                {% elif document.get("document_type") == "WAYBILL" %}
+
+                    <td>{{ item.get("description", "") }}</td>
+                    <td>{{ item.get("hs_code", "") }}</td>
+                    <td>{{ item.get("quantity", "") }}</td>
+                    <td>{{ item.get("unit", "") }}</td>
+                    <td>{{ item.get("weight", "") }}</td>
+                    <td>{{ item.get("value", "") }}</td>
+
+                {% elif document.get("document_type") == "GRN" %}
+
+                    <td>{{ item.get("description", "") }}</td>
+
+                    <td>
+                        {{ item.get("ordered_quantity", "") }}
+                    </td>
+
+                    <td>
+                        {{ item.get("quantity", "") }}
+                    </td>
+
+                    <td>
+
+                        {% set rejected =
+                            form_data.get("rejected_quantity[]", [])
+                        %}
+
+                        {% if rejected is sequence
+                              and rejected is not string
+                              and rejected|length > loop.index0 %}
+
+                            {{ rejected[loop.index0] }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>{{ item.get("unit", "") }}</td>
+                    <td>{{ item.get("condition", "") }}</td>
+
+                    <td>
+
+                        {% set remarks =
+                            form_data.get("item_remarks[]", [])
+                        %}
+
+                        {% if remarks is sequence
+                              and remarks is not string
+                              and remarks|length > loop.index0 %}
+
+                            {{ remarks[loop.index0] }}
+
+                        {% endif %}
+
+                    </td>
+
+                {% elif document.get("document_type") in [
+                    "CREDIT_NOTE",
+                    "DEBIT_NOTE"
+                ] %}
+
+                    <td>{{ item.get("description", "") }}</td>
+                    <td>{{ item.get("quantity", "") }}</td>
+                    <td>{{ item.get("unit", "") }}</td>
+                    <td>{{ item.get("price", "") }}</td>
+                    <td>{{ item.get("tax", "") }}</td>
+                    <td>{{ item.get("total", "") }}</td>
+                    <td>{{ item.get("reason", "") }}</td>
+
+                {% elif document.get("document_type") == "CUSTOMS_DOCUMENT" %}
+
+                    <td>{{ item.get("description", "") }}</td>
+
+                    <td>{{ item.get("hs_code", "") }}</td>
+
+                    <td>
+
+                        {% set origins =
+                            form_data.get("item_country_origin[]", [])
+                        %}
+
+                        {% if origins is sequence
+                              and origins is not string
+                              and origins|length > loop.index0 %}
+
+                            {{ origins[loop.index0] }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>{{ item.get("quantity", "") }}</td>
+                    <td>{{ item.get("unit", "") }}</td>
+
+                    <td>
+
+                        {% set net_weights =
+                            form_data.get("item_net_weight[]", [])
+                        %}
+
+                        {% if net_weights is sequence
+                              and net_weights is not string
+                              and net_weights|length > loop.index0 %}
+
+                            {{ net_weights[loop.index0] }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>{{ item.get("weight", "") }}</td>
+                    <td>{{ item.get("value", "") }}</td>
+
+                {% else %}
+
+                    <td>{{ item.get("description", "") }}</td>
+                    <td>{{ item.get("quantity", "") }}</td>
+                    <td>{{ item.get("unit", "") }}</td>
+                    <td>{{ item.get("condition", "") }}</td>
+                    <td>{{ item.get("value", "") }}</td>
+
+                {% endif %}
+
+                </tr>
+
+                {% endif %}
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     TOTALS
+======================================================== -->
+
+{% if document.get("document_type", "")|upper != "RECEIPT"
+      and (
+          document.get("grand_total")
+          or document.get("subtotal")
+          or document.get("tax")
+          or document.get("discount")
+          or document.get("amount_paid")
+          or document.get("balance_due")
+      ) %}
+
+<div class="section">
+
+    <h2 class="section-title">
+        Financial Summary
+    </h2>
+
+    <div class="totals">
+
+        {% if document.get("subtotal") %}
+
+        <div class="total-row">
+
+            <span>Subtotal</span>
+
+            <strong>
+                {{ document.get("currency", "") }}
+                {{ document.get("subtotal") }}
+            </strong>
+
+        </div>
+
+        {% endif %}
+
+        {% if document.get("tax") %}
+
+        <div class="total-row">
+
+            <span>Tax</span>
+
+            <strong>
+                {{ document.get("currency", "") }}
+                {{ document.get("tax") }}
+            </strong>
+
+        </div>
+
+        {% endif %}
+
+        {% if document.get("discount") %}
+
+        <div class="total-row">
+
+            <span>Discount</span>
+
+            <strong>
+                {{ document.get("currency", "") }}
+                {{ document.get("discount") }}
+            </strong>
+
+        </div>
+
+        {% endif %}
+
+        {% if document.get("grand_total") %}
+
+        <div class="total-row grand">
+
+            <span>Total</span>
+
+            <strong>
+                {{ document.get("currency", "") }}
+                {{ document.get("grand_total") }}
+            </strong>
+
+        </div>
+
+        {% endif %}
+
+        {% if document.get("amount_paid") %}
+
+        <div class="total-row">
+
+            <span>Amount Paid</span>
+
+            <strong>
+                {{ document.get("currency", "") }}
+                {{ document.get("amount_paid") }}
+            </strong>
+
+        </div>
+
+        {% endif %}
+
+        {% if document.get("balance_due") %}
+
+        <div class="total-row">
+
+            <span>Balance Due</span>
+
+            <strong>
+                {{ document.get("currency", "") }}
+                {{ document.get("balance_due") }}
+            </strong>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- =======================================================
+     SCREEN-ONLY ACTIONS
+======================================================== -->
+
+<div class="actions">
+
+    <a
+        href="{{ documentation_store_url }}"
+        class="btn btn-back">
+        ← Back to Documents
+    </a>
+
+    <button
+        type="button"
+        class="btn btn-print"
+        onclick="window.print();">
+
+        🖨 Print Document
+
+    </button>
+
+</div>
+
+</div>
+
+<script>
+
+/*
+    Open the browser print dialog automatically
+    when this page is opened.
+*/
+
+window.addEventListener("load", function () {
+
+    setTimeout(function () {
+
+        window.print();
+
+    }, 350);
+
+});
+
+/*
+    After printing, do NOT force the user somewhere else.
+*/
+
+window.addEventListener("afterprint", function () {
+
+    /*
+        Intentionally empty.
+
+        The user can:
+        - close the print preview/tab
+        - use the browser Back button
+        - use the Back to Documents button
+    */
+
+});
+
+</script>
+
+</body>
+</html>

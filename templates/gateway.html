@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        {{ "remote control business" }}
+    </title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100%;
+            margin: 0;
+        }
+
+        body {
+
+            font-family: Arial, sans-serif;
+
+            min-height: 100vh;
+
+            display: flex;
+
+            justify-content: center;
+
+            align-items: center;
+
+            position: relative;
+
+            overflow: hidden;
+
+            /*
+             * Initial gateway background.
+             *
+             * This remains generic until a Business ID
+             * identifies a tenant.
+             */
+            background:
+                {{ tenant_bg_color or "#f4f4f4" }};
+
+            transition:
+                background-color 0.3s ease;
+        }
+
+        /* =====================================================
+           TENANT LOGO BACKGROUND
+        ===================================================== */
+
+        .logo-background {
+
+            position: fixed;
+
+            top: 50%;
+
+            left: 50%;
+
+            transform:
+                translate(-50%, -50%);
+
+            width: min(90vw, 800px);
+
+            height: min(90vh, 800px);
+
+            /*
+             * The background image is controlled by JavaScript
+             * after the Business ID is entered.
+             */
+
+            background-image: none;
+
+            background-repeat: no-repeat;
+
+            background-position: center;
+
+            background-size: contain;
+
+            opacity: 0.35;
+
+            pointer-events: none;
+
+            z-index: 0;
+
+            transition:
+                opacity 0.35s ease;
+        }
+
+        /* =====================================================
+           DARK / LIGHT OVERLAY
+        ===================================================== */
+
+        .logo-overlay {
+
+            position: fixed;
+
+            inset: 0;
+
+            background:
+                rgba(255, 255, 255, 0.35);
+
+            opacity: 0;
+
+            pointer-events: none;
+
+            z-index: 1;
+
+            transition:
+                opacity 0.3s ease;
+        }
+
+        /* =====================================================
+           ACCESS CARD
+        ===================================================== */
+
+        .card {
+
+            position: relative;
+
+            z-index: 2;
+
+            background:
+                rgba(255, 255, 255, 0.96);
+
+            padding: 25px;
+
+            border-radius: 12px;
+
+            width: 320px;
+
+            max-width:
+                calc(100% - 30px);
+
+            box-shadow:
+                0 4px 20px
+                rgba(0, 0, 0, 0.18);
+
+            backdrop-filter:
+                blur(4px);
+        }
+
+        /* =====================================================
+           HEADING
+        ===================================================== */
+
+        h2 {
+
+            text-align: center;
+
+            color:
+                {{ tenant_primary_color or "#4CAF50" }};
+
+            margin-top: 0;
+
+            margin-bottom: 20px;
+        }
+
+        /* =====================================================
+           TENANT NAME
+        ===================================================== */
+
+        .tenant-name {
+
+            text-align: center;
+
+            margin-top: -10px;
+
+            margin-bottom: 20px;
+
+            font-size: 14px;
+
+            color: #666;
+
+            min-height: 18px;
+        }
+
+        /* =====================================================
+           FORM LABELS
+        ===================================================== */
+
+        label {
+
+            display: block;
+
+            margin-top: 10px;
+
+            margin-bottom: 5px;
+
+            font-weight: 600;
+        }
+
+        /* =====================================================
+           FORM CONTROLS
+        ===================================================== */
+
+        input,
+        select,
+        button {
+
+            width: 100%;
+
+            padding: 10px;
+
+            box-sizing: border-box;
+
+            border-radius: 5px;
+
+            border: 1px solid #ccc;
+
+            font-size: 15px;
+        }
+
+        /* =====================================================
+           INPUT FOCUS
+        ===================================================== */
+
+        input:focus,
+        select:focus {
+
+            outline: none;
+
+            border-color:
+                {{ tenant_primary_color or "#4CAF50" }};
+
+            box-shadow:
+                0 0 0 2px
+                rgba(76, 175, 80, 0.12);
+        }
+
+        /* =====================================================
+           PROCEED BUTTON
+        ===================================================== */
+
+        button {
+
+            margin-top: 20px;
+
+            background:
+                {{ tenant_primary_color or "#4CAF50" }};
+
+            color: white;
+
+            border: none;
+
+            cursor: pointer;
+
+            font-size: 16px;
+
+            font-weight: bold;
+
+            transition:
+                background 0.2s ease,
+                transform 0.1s ease;
+        }
+
+        button:hover {
+
+            background:
+                {{ tenant_primary_hover or "#45a049" }};
+        }
+
+        button:active {
+
+            transform:
+                scale(0.98);
+        }
+
+        /* =====================================================
+           DEPARTMENT FIELD
+        ===================================================== */
+
+        #deptField {
+
+            display: none;
+        }
+
+        /* =====================================================
+           ERROR MESSAGE
+        ===================================================== */
+
+        .error {
+
+            background:
+                #ffe5e5;
+
+            color:
+                #b00020;
+
+            padding:
+                9px;
+
+            border-radius:
+                5px;
+
+            margin-bottom:
+                15px;
+
+            font-size:
+                14px;
+
+            text-align:
+                center;
+        }
+
+        /* =====================================================
+           MOBILE
+        ===================================================== */
+
+        @media (max-width: 500px) {
+
+            .logo-background {
+
+                width: 90vw;
+
+                height: 70vh;
+            }
+
+            .card {
+
+                width: 320px;
+
+                max-width:
+                    calc(100% - 24px);
+
+                padding: 22px;
+            }
+        }
+
+
+        .logout { text-align: right; margin-bottom: 12px; }
+        .logout a { color: #555; text-decoration: none; font-size: 14px; }
+        .logout a:hover { text-decoration: underline; }
+        .subheading { text-align: center; margin: 0 0 10px; color: #333; font-size: 16px; }
+        hr { margin: 16px 0; border: 0; border-top: 1px solid #ddd; }
+    </style>
+
+</head>
+
+<body>
+
+    <!-- =====================================================
+         TENANT LOGO BACKGROUND
+
+         Initially:
+             No Business ID
+             ↓
+             No logo
+
+         After Business ID is entered:
+             Business ID
+             ↓
+             static/tenants/<Business ID>/logo.png
+             ↓
+             Logo appears
+    ===================================================== -->
+
+    <div
+        class="logo-background"
+        id="logoBackground"
+    ></div>
+
+    <div
+        class="logo-overlay"
+        id="logoOverlay"
+    ></div>
+
+    <!-- =====================================================
+         SHARED LOGIN CARD
+         All three access paths use this single template.
+    ===================================================== -->
+
+    <div class="card">
+        <h2 id="portalTitle">Sign In</h2>
+        <div class="tenant-name" id="tenantName">
+            {% if tenant_name and tenant_name != "SmartService" %}{{ tenant_name }}{% endif %}
+        </div>
+        {% if error or message %}<div class="error">{{ error or message }}</div>{% endif %}
+        <form method="POST" id="gatewayForm">
+            <label for="tenant_id">Business ID:</label>
+            <input type="text" name="tenant_id" id="tenant_id" placeholder="Enter Business ID"
+                   value="{{ tenant_id or '' }}" autocomplete="organization" required>
+            <label for="username">Username:</label>
+            <input type="text" name="username" id="username" placeholder="Enter username"
+                   autocomplete="username" required>
+            <label for="password">Password:</label>
+            <input type="password" name="password" id="password" placeholder="Enter password"
+                   autocomplete="current-password" required>
+            <button type="submit">Sign In</button>
+        </form>
+    </div>
+
+    <script>
+
+        /* =====================================================
+           ELEMENTS
+        ===================================================== */
+
+        const tenantInput =
+            document.getElementById(
+                "tenant_id"
+            );
+
+        const logoBackground =
+            document.getElementById(
+                "logoBackground"
+            );
+
+        const logoOverlay =
+            document.getElementById(
+                "logoOverlay"
+            );
+
+        const tenantName =
+            document.getElementById(
+                "tenantName"
+            );
+
+        /* =====================================================
+           DEFAULT VALUES FROM FLASK
+        ===================================================== */
+
+        const initialTenantId =
+            "{{ tenant_id or '' }}";
+
+        const initialTenantLogoUrl =
+            "{{ tenant_logo_url or '' }}";
+
+        /* =====================================================
+           NORMALIZE BUSINESS ID
+        ===================================================== */
+
+        function normalizeTenantId(value) {
+
+            return value
+                .trim()
+                .replace(
+                    /[^a-zA-Z0-9_-]/g,
+                    ""
+                );
+        }
+
+        /* =====================================================
+           SHOW TENANT LOGO
+        ===================================================== */
+
+        function showTenantLogo(tenantId) {
+
+            tenantId =
+                normalizeTenantId(
+                    tenantId
+                );
+
+            if (!tenantId) {
+
+                hideTenantLogo();
+
+                return;
+            }
+
+            /*
+             * IMPORTANT:
+             *
+             * The logo is stored inside:
+             *
+             * static/tenants/<tenantId>/logo.png
+             *
+             * We therefore use Flask's normal
+             * /static/ URL.
+             */
+
+            const logoUrls = initialTenantLogoUrl && tenantId === initialTenantId
+                ? [initialTenantLogoUrl]
+                : ["png", "jpg", "jpeg", "webp"].map(function(extension) {
+                    return "/static/tenants/" + encodeURIComponent(tenantId) + "/logo." + extension;
+                });
+
+            /*
+             * Create an image first.
+             *
+             * This prevents showing a broken
+             * background if the tenant does not exist.
+             */
+
+            function loadLogo(index) {
+                if (index >= logoUrls.length) {
+                    hideTenantLogo();
+                    return;
+                }
+                const testImage = new Image();
+                testImage.onload = function() {
+
+                    logoBackground.style.backgroundImage =
+                        "url('" +
+                        logoUrls[index] +
+                        "')";
+
+                    logoBackground.style.opacity =
+                        "0.10";
+
+                    logoOverlay.style.opacity =
+                        "1";
+
+                };
+                testImage.onerror = function() { loadLogo(index + 1); };
+                testImage.src = logoUrls[index];
+            }
+            loadLogo(0);
+        }
+
+        /* =====================================================
+           HIDE TENANT LOGO
+        ===================================================== */
+
+        function hideTenantLogo() {
+
+            logoBackground.style.backgroundImage =
+                "none";
+
+            logoBackground.style.opacity =
+                "0";
+
+            logoOverlay.style.opacity =
+                "0";
+        }
+
+        /* =====================================================
+           BUSINESS ID INPUT
+           
+           THIS IS THE IMPORTANT PART.
+
+           As soon as the user enters:
+
+               me
+
+           the browser immediately tries:
+
+               /static/tenants/me/logo.png
+
+           No Proceed button is required.
+        ===================================================== */
+
+        let logoTimer = null;
+
+        tenantInput?.addEventListener(
+            "input",
+            function() {
+
+                clearTimeout(
+                    logoTimer
+                );
+
+                const tenantId =
+                    normalizeTenantId(
+                        tenantInput.value
+                    );
+
+                /*
+                 * Empty Business ID:
+                 * return to generic gateway.
+                 */
+
+                if (!tenantId) {
+
+                    hideTenantLogo();
+
+                    tenantName.textContent =
+                        "";
+
+                    return;
+                }
+
+                /*
+                 * Small delay prevents the browser
+                 * from making too many requests while
+                 * the user is typing.
+                 */
+
+                logoTimer =
+                    setTimeout(
+                        function() {
+
+                            showTenantLogo(
+                                tenantId
+                            );
+
+                        },
+                        250
+                    );
+
+            }
+        );
+
+        /* =====================================================
+           DEPARTMENT TOGGLE
+        ===================================================== */
+
+        /* =====================================================
+           INITIAL PAGE LOAD
+        ===================================================== */
+
+        /*
+         * If Flask rendered this page with a tenant ID
+         * already present, immediately show its logo.
+         *
+         * Example:
+         *
+         * tenant_id = me
+         */
+
+        if (
+            initialTenantId
+        ) {
+
+            showTenantLogo(
+                initialTenantId
+            );
+
+        }
+
+    </script>
+
+</body>
+
+</html>

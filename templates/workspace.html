@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tenant_name }} - Choose Workspace</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: Arial, sans-serif; background: #f4f4f4; color: #1f2937; }
+        .card { width: min(620px, 100%); padding: 30px; background: #fff; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.12); text-align: center; }
+        .logo { max-width: 220px; max-height: 110px; object-fit: contain; margin-bottom: 12px; }
+        h1 { margin: 0 0 8px; color: #2e7d32; }
+        p { color: #4b5563; }
+        .choices { display: grid; gap: 12px; margin-top: 24px; text-align: left; }
+        .choice { display: block; padding: 16px; border: 1px solid #d1d5db; border-radius: 9px; color: #1f2937; text-decoration: none; font-weight: 700; }
+        .choice:hover { border-color: #2e7d32; background: #f0fdf4; }
+        .department-list { display: grid; gap: 8px; margin: 8px 0 0 14px; }
+        .logout { display: inline-block; margin-top: 24px; color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        {% if current_logo %}<img class="logo" src="{{ url_for('static', filename=current_logo) }}" alt="{{ tenant_name }} logo">{% endif %}
+        <h1>Choose your workspace</h1>
+        <p>Signed in as an account with {{ access }} access.</p>
+        <div class="choices">
+            {% if access in ['customer', 'both'] %}
+                <a class="choice" href="{{ url_for('workspace', tenant_id=tenant_id, area='customer') }}">Customer Portal</a>
+            {% endif %}
+            {% if access in ['department', 'both'] %}
+                {% if departments %}
+                    <strong>Department Dashboard</strong>
+                    <div class="department-list">
+                        {% for department in departments %}
+                            <a class="choice" href="{{ url_for('workspace', tenant_id=tenant_id, area='department', department=department) }}">{{ department|title }}</a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>No departments are assigned to this account yet.</p>
+                {% endif %}
+            {% endif %}
+        </div>
+        <a class="logout" href="{{ url_for('logout') }}">Logout</a>
+    </main>
+</body>
+</html>

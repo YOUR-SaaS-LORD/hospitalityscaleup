@@ -1,0 +1,3598 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        {{ department_name|capitalize }} Dashboard
+    </title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+
+            font-family:
+                'Segoe UI',
+                Arial,
+                sans-serif;
+
+            background:
+                {{ tenant_bg_color | default('#f8e9d8') }};
+
+            margin: 0;
+
+            padding: 20px;
+
+            color: #222;
+
+        }
+
+        h1 {
+
+            color: #2e7d32;
+
+            margin: 0;
+
+        }
+
+        h2 {
+
+            margin-top: 30px;
+
+            color: #333;
+
+        }
+
+        /* =====================================================
+           TOP BAR
+        ===================================================== */
+
+        .top-bar {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            margin-bottom: 20px;
+
+            gap: 10px;
+
+            flex-wrap: wrap;
+
+        }
+
+        .top-left {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+            flex-wrap: wrap;
+
+        }
+
+        button {
+
+            padding: 8px 13px;
+
+            border: none;
+
+            border-radius: 6px;
+
+            cursor: pointer;
+
+            background: #2e7d32;
+
+            color: white;
+
+            font-weight: 600;
+
+        }
+
+        button:hover {
+
+            opacity: .9;
+
+        }
+
+        .logout-button {
+
+            padding: 9px 15px;
+
+            background: #111;
+
+            color: white;
+
+            border-radius: 8px;
+
+            text-decoration: none;
+
+        }
+
+        /* =====================================================
+           NAVIGATION
+        ===================================================== */
+
+        .nav-button {
+
+            background: #1e88e5;
+
+        }
+
+        .served-count {
+
+            display: inline-block;
+
+            min-width: 22px;
+
+            padding: 2px 6px;
+
+            margin-left: 5px;
+
+            background: white;
+
+            color: #2e7d32;
+
+            border-radius: 12px;
+
+            font-size: 12px;
+
+            text-align: center;
+
+        }
+
+        /* =====================================================
+           TITLE
+        ===================================================== */
+
+        .department-title {
+
+            margin-bottom: 20px;
+
+        }
+
+        /* =====================================================
+           SECTIONS
+        ===================================================== */
+
+        .orders-section {
+
+            display: block;
+
+        }
+
+        .orders-section.hidden {
+
+            display: none;
+
+        }
+
+        .section-header {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            gap: 10px;
+
+            flex-wrap: wrap;
+
+        }
+
+        .section-header h2 {
+
+            margin-bottom: 15px;
+
+        }
+
+        .close-served-button {
+
+            background: #555;
+
+        }
+
+        .order-search-filter {
+            width: min(100%, 360px);
+            padding: 10px 12px;
+            border: 1px solid #d8bfa5;
+            border-radius: 8px;
+            background: #fffdf9;
+            color: #333;
+            font: inherit;
+        }
+
+        .order-search-filter:focus {
+            outline: 2px solid #e7b77a;
+            outline-offset: 1px;
+        }
+
+        /* =====================================================
+           ORDER CARD
+        ===================================================== */
+
+        .order-card {
+
+            background: white;
+
+            margin-bottom: 25px;
+
+            border-radius: 10px;
+
+            overflow: hidden;
+
+            box-shadow:
+                0 2px 10px rgba(
+                    0,
+                    0,
+                    0,
+                    .08
+                );
+
+            border-left:
+                6px solid #1e88e5;
+
+        }
+
+        .order-card.served {
+
+            border-left-color:
+                #2e7d32;
+
+        }
+
+        .order-header {
+
+            padding: 15px;
+
+            background: #f5f7fa;
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            gap: 15px;
+
+            flex-wrap: wrap;
+
+        }
+
+        .customer-info {
+
+            font-size: 18px;
+
+            font-weight: bold;
+
+        }
+
+        .order-info {
+
+            font-size: 13px;
+
+            color: #666;
+
+            margin-top: 5px;
+
+        }
+
+        .status-pending {
+
+            color: #fb8c00;
+
+            font-weight: bold;
+
+        }
+
+        .status-served {
+
+            color: #2e7d32;
+
+            font-weight: bold;
+
+        }
+
+        /* =====================================================
+           CUSTOMER CONTACT
+        ===================================================== */
+
+        .customer-contact {
+
+            font-size: 14px;
+
+            color: #1565c0;
+
+            font-weight: 600;
+
+            margin-top: 6px;
+
+        }
+
+        /* =====================================================
+           ACTIONS
+        ===================================================== */
+
+        .order-actions {
+
+            display: flex;
+
+            gap: 8px;
+
+            align-items: center;
+
+            flex-wrap: wrap;
+
+        }
+
+        .print-button {
+
+            background: #1e88e5;
+
+        }
+
+        .served-button {
+
+            background: #2e7d32;
+
+        }
+
+        .unserved-button {
+
+            background: #e53935;
+
+        }
+
+        /* =====================================================
+           TABLE
+        ===================================================== */
+
+        .order-table-wrapper {
+
+            width: 100%;
+
+            overflow-x: auto;
+
+        }
+
+        table {
+
+            width: 100%;
+
+            min-width: 850px;
+
+            border-collapse:
+                collapse;
+
+            background: white;
+
+        }
+
+        th,
+        td {
+
+            border:
+                1px solid #eee;
+
+            padding: 10px;
+
+            font-size: 14px;
+
+            text-align: left;
+
+        }
+
+        th {
+
+            background: #1e88e5;
+
+            color: white;
+
+        }
+
+        tr:hover {
+
+            background: #f1f7ff;
+
+        }
+
+        /* =====================================================
+           PAYMENT
+        ===================================================== */
+
+        .paid-display {
+
+            font-weight: bold;
+
+            color: #0d47a1;
+
+            margin-bottom: 6px;
+
+        }
+
+        .balance-positive {
+
+            color: #e53935;
+
+            font-weight: bold;
+
+        }
+
+        .balance-zero {
+
+            color: #2e7d32;
+
+            font-weight: bold;
+
+        }
+
+        .overpayment {
+
+            color: #1565c0;
+
+            font-weight: bold;
+
+            background: #e3f2fd;
+
+            padding: 4px 7px;
+
+            border-radius: 5px;
+
+            display: inline-block;
+
+        }
+
+        .payment-form {
+
+            display: flex;
+
+            gap: 5px;
+
+            align-items: center;
+
+            flex-wrap: wrap;
+
+        }
+
+        .payment-input {
+
+            width: 110px;
+
+            padding: 7px;
+
+            border:
+                2px solid #1e88e5;
+
+            border-radius: 5px;
+
+            font-size: 14px;
+
+        }
+
+        .payment-input:focus {
+
+            outline: none;
+
+            border-color:
+                #2e7d32;
+
+        }
+
+        .save-payment-button {
+
+            background: #1e88e5;
+
+        }
+
+        /* =====================================================
+           PAYMENT STATUS
+        ===================================================== */
+
+        .payment-status {
+
+            display: inline-block;
+
+            margin-top: 6px;
+
+            padding: 4px 8px;
+
+            border-radius: 5px;
+
+            font-size: 11px;
+
+            font-weight: bold;
+
+        }
+
+        .payment-status.unpaid {
+
+            color: #b71c1c;
+
+            background: #ffebee;
+
+        }
+
+        .payment-status.partial {
+
+            color: #e65100;
+
+            background: #fff3e0;
+
+        }
+
+        .payment-status.paid {
+
+            color: #2e7d32;
+
+            background: #e8f5e9;
+
+        }
+
+        .payment-status.overpaid {
+
+            color: #1565c0;
+
+            background: #e3f2fd;
+
+        }
+
+        .payment-note {
+
+            font-size: 11px;
+
+            color: #777;
+
+            margin-top: 5px;
+
+        }
+
+        /* =====================================================
+           EMPTY
+        ===================================================== */
+
+        .empty-message {
+
+            background: white;
+
+            padding: 25px;
+
+            border-radius: 10px;
+
+            text-align: center;
+
+            color: #777;
+
+            box-shadow:
+                0 2px 10px rgba(
+                    0,
+                    0,
+                    0,
+                    .05
+                );
+
+            margin-bottom: 20px;
+
+        }
+
+        .served-empty {
+
+            border-left:
+                5px solid #2e7d32;
+
+        }
+
+        /* =====================================================
+           EXPENSE MODAL
+        ===================================================== */
+
+        #expenseModal {
+
+            display: none;
+
+            position: fixed;
+
+            top: 120px;
+
+            left: 120px;
+
+            width: 320px;
+
+            background: white;
+
+            border:
+                2px solid #333;
+
+            border-radius: 10px;
+
+            z-index: 9999;
+
+            box-shadow:
+                0 5px 25px rgba(
+                    0,
+                    0,
+                    0,
+                    .3
+                );
+
+        }
+
+        #dragHeader {
+
+            padding: 10px;
+
+            background: #34495e;
+
+            color: white;
+
+            cursor: move;
+
+            border-radius:
+                8px 8px 0 0;
+
+        }
+
+        #expenseModal form {
+
+            padding: 15px;
+
+        }
+
+        #expenseModal input {
+
+            width: 100%;
+
+            padding: 9px;
+
+            margin-bottom: 10px;
+
+        }
+
+        /* =====================================================
+           MOBILE
+        ===================================================== */
+
+        @media (
+            max-width: 700px
+        ) {
+
+            body {
+
+                padding: 10px;
+
+            }
+
+            .order-header {
+
+                align-items:
+                    flex-start;
+
+                flex-direction:
+                    column;
+
+            }
+
+            .order-actions {
+
+                width: 100%;
+
+            }
+
+            .order-actions button {
+
+                flex: 1;
+
+            }
+
+            th,
+            td {
+
+                font-size: 12px;
+
+                padding: 7px;
+
+            }
+
+            #expenseModal {
+
+                left: 20px;
+
+                right: 20px;
+
+                width: auto;
+
+            }
+
+        }
+
+        /* =====================================================
+           PRINT PAGE
+        ===================================================== */
+
+        @media print {
+
+            form,
+            button,
+            .order-actions,
+            .top-bar,
+            .order-navigation,
+            #expenseModal {
+
+                display: none !important;
+
+            }
+
+        }
+
+    
+/* Drag-and-drop column headings for every table on this page. */
+table.ws-column-drag-enabled thead th.ws-draggable-column-heading { cursor: grab !important; user-select: none; }
+table.ws-column-drag-enabled thead th.ws-draggable-column-heading:active { cursor: grabbing !important; }
+table.ws-column-drag-enabled thead th.ws-column-dragging { opacity: .45; }
+table.ws-column-drag-enabled thead th.ws-column-drop-target { outline: 3px solid #1681d9; outline-offset: -3px; }
+
+</style>
+
+
+<style id="table-fit-and-ai-colours">
+/* Keep page layout intact while allowing wide tables to scroll inside their own panels. */
+html, body { max-width:100%; }
+.table-wrapper, .table-responsive, .table-wrap, .table-container, .ai-report-content {
+  width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;
+}
+table { border-collapse:collapse; }
+.table-wrapper table, .table-responsive table, .table-wrap table, .table-container table {
+  width:100%; max-width:100%; table-layout:auto;
+}
+th, td {
+  box-sizing:border-box; vertical-align:top; line-height:1.4;
+  padding:9px 10px; white-space:normal; overflow-wrap:break-word;
+  word-break:normal; hyphens:none;
+}
+/* AI report tables: retain the blue header and shaded alternating rows. */
+#ai_output table, .ai-report-content table, table.ai-table, .ai-table {
+  width:100% !important; min-width:680px; max-width:none !important;
+  table-layout:auto !important; border-collapse:collapse !important;
+  background:#fff !important; color:#243247 !important; margin:8px 0 14px;
+}
+#ai_output table th, #ai_output table thead th,
+.ai-report-content table th, table.ai-table th, .ai-table th {
+  background:#1681d9 !important; color:#fff !important;
+  border:1px solid #a9c9e8 !important; font-weight:700;
+  white-space:normal; overflow-wrap:break-word; min-width:90px;
+}
+#ai_output table td, .ai-report-content table td, table.ai-table td, .ai-table td {
+  background:#fff !important; color:#243247 !important;
+  border:1px solid #d5dfeb !important; min-width:80px;
+}
+#ai_output table tbody tr:nth-child(even) td,
+.ai-report-content table tbody tr:nth-child(even) td,
+table.ai-table tbody tr:nth-child(even) td,
+.ai-table tbody tr:nth-child(even) td { background:#eef5ff !important; }
+/* Stock overview deliberately stays wide enough for legible headings.
+   Its Action column is the final column in the HTML and remains the final column. */
+#stock-overview .table-wrapper { overflow-x:auto; width:100%; }
+#stock-overview table { width:100%; min-width:1220px; table-layout:auto; }
+#stock-overview th, #stock-overview td { padding:9px 10px; min-width:105px; }
+#stock-overview th:first-child, #stock-overview td:first-child { min-width:145px; }
+#stock-overview th:nth-child(2), #stock-overview td:nth-child(2) { min-width:130px; }
+#stock-overview th:nth-child(3), #stock-overview td:nth-child(3),
+#stock-overview th:nth-child(4), #stock-overview td:nth-child(4) { min-width:125px; }
+#stock-overview th:nth-child(6), #stock-overview td:nth-child(6),
+#stock-overview th:nth-child(7), #stock-overview td:nth-child(7),
+#stock-overview th:nth-child(8), #stock-overview td:nth-child(8),
+#stock-overview th:nth-child(9), #stock-overview td:nth-child(9) { min-width:135px; }
+#stock-overview th:last-child, #stock-overview td:last-child {
+  min-width:100px; width:100px; text-align:center; white-space:nowrap;
+}
+#stock-overview td:last-child button { white-space:normal; overflow-wrap:normal; word-break:normal; }
+.app-cancel-order { border:0; border-radius:6px; padding:8px 12px; background:#b42318; color:white; font-weight:600; cursor:pointer; }
+@media (max-width:900px) {
+  th, td { padding:7px; font-size:13px; }
+  #ai_output table, .ai-report-content table, .ai-table { min-width:640px; }
+}
+</style>
+
+
+
+
+
+<style id="warm-information-cards">
+/* Warm color belongs to information cards, not the page background. */
+html, body {
+  background-color: #f8e9d8 !important;
+  background-image: none !important;
+}
+body { background: #f8e9d8 !important; min-height: 100vh; }
+/* Common dashboard/menu information panels and summary cards */
+.info-card, .information-card, .summary-card, .stat-card, .stats-card,
+.metric-card, .dashboard-card, .order-card, .menu-card, .product-card,
+.card, .panel, .info-panel, .summary, .stat,
+[class*="info-card"], [class*="summary-card"], [class*="stat-card"],
+[class*="metric-card"], [class*="dashboard-card"] {
+  background-color: #f3d2ad;
+  border-color: #e4b887;
+}
+</style>
+
+</head>
+
+<body>
+
+{% include 'header.html' %}
+
+<!-- =========================================================
+     TOP BAR
+========================================================= -->
+
+<div class="top-bar">
+
+    <div class="top-left">
+        <a
+        href="{{ url_for('logout') }}"
+        class="logout-button"
+        >
+        Logout
+        </a>
+        {% if can_switch_workspace %}
+        <a
+            href="{{ url_for('workspace', tenant_id=tenant_id) }}"
+            class="logout-button"
+        >
+            Switch Workspace
+        </a>
+        {% endif %}
+        
+        <button
+            type="button"
+            onclick="openExpenseWindow()"
+        >
+            + Add Expenditure
+        </button>
+
+        <button
+            type="button"
+            class="nav-button"
+            id="servedOrdersButton"
+            onclick="showServedOrders()"
+        >
+
+            Served Orders
+
+            <span class="served-count">
+
+                {{
+                    served_orders|length
+                    if served_orders is defined
+                    else 0
+                }}
+
+            </span>
+
+        </button>
+
+    </div>
+</div>
+
+<!-- =========================================================
+     TITLE
+========================================================= -->
+
+<div class="department-title">
+
+    <h1>
+
+        {{ department_name|capitalize }}
+        Dashboard
+
+    </h1>
+</div>
+
+<!-- =========================================================
+     ACTIVE ORDERS
+========================================================= -->
+
+<div
+    id="activeOrdersSection"
+    class="orders-section"
+>
+
+    <div class="section-header">
+
+        <h2>Recent Updates (Unserved Orders)</h2>
+        <input type="search" class="order-search-filter" id="unservedOrderSearch"
+               placeholder="Search unserved orders..." aria-label="Search unserved orders">
+
+    </div>
+
+    {% if orders %}
+
+        {% for order in orders %}
+
+            {% set order_status =
+                order.get(
+                    "status",
+                    "Pending"
+                )
+            %}
+
+            <div
+                class="
+                    order-card
+                    {% if order_status == 'Served' %}
+                        served
+                    {% endif %}
+                "
+                data-order-id="{{ order['order_id'] }}"
+            >
+
+                <!-- =================================================
+                     HEADER
+                ================================================== -->
+
+                <div class="order-header">
+
+                    <div>
+
+                        <!-- CUSTOMER -->
+
+                        <div
+                            class="customer-info"
+                            style="
+                                color:
+                                {{
+                                    get_user_color(
+                                        order.get(
+                                            'user_id',
+                                            'unknown'
+                                        )
+                                    )
+                                }};
+                            "
+                        >
+
+                            Customer:
+                            {{
+                                order.get(
+                                    "customer_name",
+                                    "Unknown"
+                                )
+                            }}
+
+                        </div>
+
+                        <!-- CONTACT -->
+
+                        <div class="customer-contact">
+
+                            Contact:
+
+                            {{
+                                order.get(
+                                    "contact",
+                                    order.get(
+                                        "contacts",
+                                        order.get(
+                                            "phone",
+                                            "Not provided"
+                                        )
+                                    )
+                                )
+                                or "Not provided"
+                            }}
+
+                        </div>
+
+                        <!-- ORDER ID -->
+
+                        <div class="order-info">
+
+                            Order ID:
+                            {{ order.get(
+                                "order_id",
+                                ""
+                            ) }}
+
+                        </div>
+
+                        <!-- ORDER TYPE -->
+
+                        <div class="order-info">
+
+                            Order Type:
+
+                            {% if order.get(
+                                "order_type",
+                                ""
+                            ) == "delivery" %}
+
+                                Delivery
+
+                            {% else %}
+
+                                On Premises
+
+                            {% endif %}
+
+                        </div>
+
+                        <!-- LOCATION -->
+
+                        <div class="order-info">
+
+                            {% if order.get(
+                                "order_type",
+                                ""
+                            ) == "delivery" %}
+
+                                Delivery Point:
+
+                                {{
+                                    order.get(
+                                        "delivery_point",
+                                        ""
+                                    )
+                                    or "Not provided"
+                                }}
+
+                            {% else %}
+
+                                Zone:
+
+                                {{
+                                    order.get(
+                                        "zone",
+                                        ""
+                                    )
+                                    or "Not provided"
+                                }}
+
+                            {% endif %}
+
+                        </div>
+
+                        <!-- TIMESTAMP -->
+
+                        <div class="order-info">
+
+                            Timestamp:
+                            {{ order.get(
+                                "timestamp",
+                                ""
+                            ) }}
+
+                        </div>
+
+                        <!-- STATUS -->
+
+                        <div class="order-info">
+
+                            Status:
+
+                            {% if order_status == "Pending" %}
+
+                                <span class="status-pending">
+                                    Pending
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-served">
+                                    Served
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    <div class="order-actions">
+
+                        <button
+                            type="button"
+                            class="print-button"
+                            onclick="
+                                printOrder(
+                                    '{{ order["order_id"] }}'
+                                )
+                            "
+                        >
+                            Print Receipt
+                        </button>
+
+                        {% if order_status == "Pending" %}
+
+                            <form
+                                method="POST"
+                                action="{{
+                                    url_for(
+                                        'mark_order_served',
+                                        tenant_id=tenant_id
+                                    )
+                                }}"
+                            >
+
+                                <input
+                                    type="hidden"
+                                    name="order_id"
+                                    value="{{ order['order_id'] }}"
+                                >
+
+                                <button
+                                    type="submit"
+                                    class="served-button"
+                                >
+                                    Mark Served
+                                </button>
+
+                            </form>
+
+                        {% else %}
+
+                            <form
+                                method="POST"
+                                action="{{
+                                    url_for(
+                                        'unmark_order_served',
+                                        tenant_id=tenant_id
+                                    )
+                                }}"
+                            >
+
+                                <input
+                                    type="hidden"
+                                    name="order_id"
+                                    value="{{ order['order_id'] }}"
+                                >
+
+                                <button
+                                    type="submit"
+                                    class="unserved-button"
+                                >
+                                    Unmark Served
+                                </button>
+
+                            </form>
+
+                        {% endif %}
+
+                        <form method="POST"
+                              action="{{ url_for('cancel_order', tenant_id=tenant_id) }}"
+                              onsubmit="return confirm('Cancel and permanently delete order {{ order['order_id'] }}? Stock will be restored where possible.');"
+                              style="display:inline-block;margin-top:6px;">
+                            <input type="hidden" name="order_id" value="{{ order['order_id'] }}">
+                            <button type="submit" class="app-cancel-order">Cancel Order</button>
+                        </form>
+
+                    </div>
+
+                </div>
+
+                <!-- =================================================
+                     ITEMS
+                ================================================== -->
+
+                <div class="order-table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Item
+                                </th>
+
+                                <th>
+                                    Valuation Method
+                                </th>
+
+                                <th>
+                                    Quantity
+                                </th>
+
+                                <th>
+                                    Unit Price
+                                </th>
+
+                                <th>
+                                    Total Cost
+                                </th>
+
+                                <th>
+                                    Paid Amount
+                                </th>
+
+                                <th>
+                                    Balance
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        {% for item in order["items"] %}
+
+                            {% set total =
+                                (
+                                    item.get(
+                                        "qty",
+                                        0
+                                    )|float
+                                )
+                                *
+                                (
+                                    item.get(
+                                        "price",
+                                        0
+                                    )|float
+                                )
+                            %}
+
+                            {% set paid =
+                                item.get(
+                                    "paid",
+                                    0
+                                )|float
+                            %}
+
+                            {% set balance =
+                                total - paid
+                            %}
+
+                            <tr>
+
+                                <td>
+                                    {{ item.get(
+                                        "name",
+                                        ""
+                                    ) }}
+                                </td>
+
+                                <td>
+                                    {{ item.get(
+                                        "valuation_method",
+                                        ""
+                                    ) }}
+                                </td>
+
+                                <td>
+                                    {{ item.get(
+                                        "qty",
+                                        0
+                                    ) }}
+                                </td>
+
+                                <td>
+
+                                    {{
+                                        "%.2f"|format(
+                                            item.get(
+                                                "price",
+                                                0
+                                            )|float
+                                        )
+                                    }}
+
+                                </td>
+
+                                <td>
+
+                                    <strong>
+
+                                        {{
+                                            "%.2f"|format(
+                                                total
+                                            )
+                                        }}
+
+                                    </strong>
+
+                                </td>
+
+                                <!-- PAYMENT -->
+
+                                <td>
+
+                                    <div class="paid-display">
+
+                                        {{
+                                            "%.2f"|format(
+                                                paid
+                                            )
+                                        }}
+
+                                    </div>
+
+                                    <form
+                                        method="POST"
+                                        action="{{
+                                            url_for(
+                                                'update_payment',
+                                                tenant_id=tenant_id
+                                            )
+                                        }}"
+                                        class="payment-form"
+                                    >
+
+                                        <input
+                                            type="hidden"
+                                            name="order_id"
+                                            value="{{ order['order_id'] }}"
+                                        >
+
+                                        <input
+                                            type="hidden"
+                                            name="item_id"
+                                            value="{{ item.get(
+                                                'item_id',
+                                                ''
+                                            ) }}"
+                                        >
+
+                                        <input
+                                            type="number"
+                                            name="amount_paid"
+                                            value="{{ paid }}"
+                                            min="0"
+                                            step="0.01"
+                                            class="payment-input"
+                                            required
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="save-payment-button"
+                                        >
+                                            Save
+                                        </button>
+
+                                    </form>
+
+                                    {% if paid <= 0 %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                unpaid
+                                            "
+                                        >
+                                            UNPAID
+                                        </span>
+
+                                    {% elif paid < total %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                partial
+                                            "
+                                        >
+                                            PARTIALLY PAID
+                                        </span>
+
+                                    {% elif paid == total %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                paid
+                                            "
+                                        >
+                                            FULLY PAID
+                                        </span>
+
+                                    {% else %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                overpaid
+                                            "
+                                        >
+                                            OVERPAID
+                                        </span>
+
+                                    {% endif %}
+
+                                    <div class="payment-note">
+
+                                        You may enter any amount.
+                                        Underpayment and
+                                        overpayment are allowed.
+
+                                    </div>
+
+                                </td>
+
+                                <!-- DASHBOARD BALANCE -->
+
+                                <td>
+
+                                    {% if balance < 0 %}
+
+                                        <span class="overpayment">
+
+                                            OVERPAYMENT:
+
+                                            {{
+                                                "%.2f"|format(
+                                                    balance|abs
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% elif balance == 0 %}
+
+                                        <span class="balance-zero">
+                                            0.00
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="balance-positive">
+
+                                            {{
+                                                "%.2f"|format(
+                                                    balance
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                        </tbody>
+
+                        <!-- ORDER TOTAL -->
+
+                        <tfoot>
+
+                            {% set order_total =
+                                namespace(value=0)
+                            %}
+
+                            {% set order_paid =
+                                namespace(value=0)
+                            %}
+
+                            {% for item in order["items"] %}
+
+                                {% set item_total =
+                                    (
+                                        item.get(
+                                            "qty",
+                                            0
+                                        )|float
+                                    )
+                                    *
+                                    (
+                                        item.get(
+                                            "price",
+                                            0
+                                        )|float
+                                    )
+                                %}
+
+                                {% set order_total.value =
+                                    order_total.value
+                                    +
+                                    item_total
+                                %}
+
+                                {% set order_paid.value =
+                                    order_paid.value
+                                    +
+                                    (
+                                        item.get(
+                                            "paid",
+                                            0
+                                        )|float
+                                    )
+                                %}
+
+                            {% endfor %}
+
+                            {% set order_balance =
+                                order_total.value
+                                -
+                                order_paid.value
+                            %}
+
+                            <tr>
+
+                                <th
+                                    colspan="4"
+                                    style="
+                                        text-align:right;
+                                    "
+                                >
+                                    ORDER TOTAL
+                                </th>
+
+                                <th>
+
+                                    {{
+                                        "%.2f"|format(
+                                            order_total.value
+                                        )
+                                    }}
+
+                                </th>
+
+                                <th>
+
+                                    {{
+                                        "%.2f"|format(
+                                            order_paid.value
+                                        )
+                                    }}
+
+                                </th>
+
+                                <th>
+
+                                    {% if order_balance < 0 %}
+
+                                        <span class="overpayment">
+
+                                            OVER:
+
+                                            {{
+                                                "%.2f"|format(
+                                                    order_balance|abs
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% elif order_balance == 0 %}
+
+                                        <span class="balance-zero">
+                                            0.00
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="balance-positive">
+
+                                            {{
+                                                "%.2f"|format(
+                                                    order_balance
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </th>
+
+                            </tr>
+
+                        </tfoot>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-message">
+
+            No orders for this department yet.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+<!-- =========================================================
+     SERVED ORDERS
+========================================================= -->
+
+<div
+    id="servedOrdersSection"
+    class="orders-section hidden"
+>
+
+    <div class="section-header">
+        <h2>
+            Served Orders
+        </h2>
+        
+        <input type="search" class="order-search-filter" id="servedOrderSearch"
+               placeholder="Search served orders..." aria-label="Search served orders">
+
+
+        <button
+            type="button"
+            class="close-served-button"
+            onclick="showActiveOrders()"
+        >
+            ← Back to Recent Orders
+        </button>
+
+    </div>
+
+    {% if served_orders is defined and served_orders %}
+
+        {% for order in served_orders %}
+
+            <div
+                class="order-card served"
+                data-order-id="served-{{ order['order_id'] }}"
+            >
+
+                <div class="order-header">
+
+                    <div>
+
+                        <!-- CUSTOMER -->
+
+                        <div
+                            class="customer-info"
+                            style="
+                                color:
+                                {{
+                                    get_user_color(
+                                        order.get(
+                                            'user_id',
+                                            'unknown'
+                                        )
+                                    )
+                                }};
+                            "
+                        >
+
+                            Customer:
+                            {{
+                                order.get(
+                                    "customer_name",
+                                    "Unknown"
+                                )
+                            }}
+
+                        </div>
+
+                        <!-- CONTACT -->
+
+                        <div class="customer-contact">
+
+                            Contact:
+
+                            {{
+                                order.get(
+                                    "contact",
+                                    order.get(
+                                        "contacts",
+                                        order.get(
+                                            "phone",
+                                            "Not provided"
+                                        )
+                                    )
+                                )
+                                or "Not provided"
+                            }}
+
+                        </div>
+
+                        <!-- ORDER ID -->
+
+                        <div class="order-info">
+
+                            Order ID:
+                            {{ order.get(
+                                "order_id",
+                                ""
+                            ) }}
+
+                        </div>
+
+                        <!-- ORDER TYPE -->
+
+                        <div class="order-info">
+
+                            Order Type:
+
+                            {% if order.get(
+                                "order_type",
+                                ""
+                            ) == "delivery" %}
+
+                                Delivery
+
+                            {% else %}
+
+                                On Premises
+
+                            {% endif %}
+
+                        </div>
+
+                        <!-- LOCATION -->
+
+                        <div class="order-info">
+
+                            {% if order.get(
+                                "order_type",
+                                ""
+                            ) == "delivery" %}
+
+                                Delivery Point:
+
+                                {{
+                                    order.get(
+                                        "delivery_point",
+                                        ""
+                                    )
+                                    or "Not provided"
+                                }}
+
+                            {% else %}
+
+                                Zone:
+
+                                {{
+                                    order.get(
+                                        "zone",
+                                        ""
+                                    )
+                                    or "Not provided"
+                                }}
+
+                            {% endif %}
+
+                        </div>
+
+                        <!-- TIMESTAMP -->
+
+                        <div class="order-info">
+
+                            Timestamp:
+                            {{ order.get(
+                                "timestamp",
+                                ""
+                            ) }}
+
+                        </div>
+
+                        <!-- STATUS -->
+
+                        <div class="order-info">
+
+                            Status:
+
+                            <span class="status-served">
+                                Served
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="order-actions">
+
+                        <button
+                            type="button"
+                            class="print-button"
+                            onclick="
+                                printOrder(
+                                    'served-{{ order["order_id"] }}'
+                                )
+                            "
+                        >
+                            Print Receipt
+                        </button>
+
+                        <form
+                            method="POST"
+                            action="{{
+                                url_for(
+                                    'unmark_order_served',
+                                    tenant_id=tenant_id
+                                )
+                            }}"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="order_id"
+                                value="{{ order['order_id'] }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="unserved-button"
+                            >
+                                Unmark Served
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+                <div class="order-table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Item
+                                </th>
+
+                                <th>
+                                    Valuation Method
+                                </th>
+
+                                <th>
+                                    Quantity
+                                </th>
+
+                                <th>
+                                    Unit Price
+                                </th>
+
+                                <th>
+                                    Total Cost
+                                </th>
+
+                                <th>
+                                    Paid Amount
+                                </th>
+
+                                <th>
+                                    Balance
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        {% for item in order["items"] %}
+
+                            {% set total =
+                                (
+                                    item.get(
+                                        "qty",
+                                        0
+                                    )|float
+                                )
+                                *
+                                (
+                                    item.get(
+                                        "price",
+                                        0
+                                    )|float
+                                )
+                            %}
+
+                            {% set paid =
+                                item.get(
+                                    "paid",
+                                    0
+                                )|float
+                            %}
+
+                            {% set balance =
+                                total - paid
+                            %}
+
+                            <tr>
+
+                                <td>
+                                    {{ item.get(
+                                        "name",
+                                        ""
+                                    ) }}
+                                </td>
+
+                                <td>
+                                    {{ item.get(
+                                        "valuation_method",
+                                        ""
+                                    ) }}
+                                </td>
+
+                                <td>
+                                    {{ item.get(
+                                        "qty",
+                                        0
+                                    ) }}
+                                </td>
+
+                                <td>
+
+                                    {{
+                                        "%.2f"|format(
+                                            item.get(
+                                                "price",
+                                                0
+                                            )|float
+                                        )
+                                    }}
+
+                                </td>
+
+                                <td>
+
+                                    <strong>
+
+                                        {{
+                                            "%.2f"|format(
+                                                total
+                                            )
+                                        }}
+
+                                    </strong>
+
+                                </td>
+
+                                <td>
+
+                                    <div class="paid-display">
+
+                                        {{
+                                            "%.2f"|format(
+                                                paid
+                                            )
+                                        }}
+
+                                    </div>
+
+                                    <form
+                                        method="POST"
+                                        action="{{
+                                            url_for(
+                                                'update_payment',
+                                                tenant_id=tenant_id
+                                            )
+                                        }}"
+                                        class="payment-form"
+                                    >
+
+                                        <input
+                                            type="hidden"
+                                            name="order_id"
+                                            value="{{ order['order_id'] }}"
+                                        >
+
+                                        <input
+                                            type="hidden"
+                                            name="item_id"
+                                            value="{{ item.get(
+                                                'item_id',
+                                                ''
+                                            ) }}"
+                                        >
+
+                                        <input
+                                            type="number"
+                                            name="amount_paid"
+                                            value="{{ paid }}"
+                                            min="0"
+                                            step="0.01"
+                                            class="payment-input"
+                                            required
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="save-payment-button"
+                                        >
+                                            Save
+                                        </button>
+
+                                    </form>
+
+                                    {% if paid <= 0 %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                unpaid
+                                            "
+                                        >
+                                            UNPAID
+                                        </span>
+
+                                    {% elif paid < total %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                partial
+                                            "
+                                        >
+                                            PARTIALLY PAID
+                                        </span>
+
+                                    {% elif paid == total %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                paid
+                                            "
+                                        >
+                                            FULLY PAID
+                                        </span>
+
+                                    {% else %}
+
+                                        <span
+                                            class="
+                                                payment-status
+                                                overpaid
+                                            "
+                                        >
+                                            OVERPAID
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if balance < 0 %}
+
+                                        <span class="overpayment">
+
+                                            OVERPAYMENT:
+
+                                            {{
+                                                "%.2f"|format(
+                                                    balance|abs
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% elif balance == 0 %}
+
+                                        <span class="balance-zero">
+                                            0.00
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="balance-positive">
+
+                                            {{
+                                                "%.2f"|format(
+                                                    balance
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                        </tbody>
+
+                        <tfoot>
+
+                            {% set order_total =
+                                namespace(value=0)
+                            %}
+
+                            {% set order_paid =
+                                namespace(value=0)
+                            %}
+
+                            {% for item in order["items"] %}
+
+                                {% set item_total =
+                                    (
+                                        item.get(
+                                            "qty",
+                                            0
+                                        )|float
+                                    )
+                                    *
+                                    (
+                                        item.get(
+                                            "price",
+                                            0
+                                        )|float
+                                    )
+                                %}
+
+                                {% set order_total.value =
+                                    order_total.value
+                                    +
+                                    item_total
+                                %}
+
+                                {% set order_paid.value =
+                                    order_paid.value
+                                    +
+                                    (
+                                        item.get(
+                                            "paid",
+                                            0
+                                        )|float
+                                    )
+                                %}
+
+                            {% endfor %}
+
+                            {% set order_balance =
+                                order_total.value
+                                -
+                                order_paid.value
+                            %}
+
+                            <tr>
+
+                                <th
+                                    colspan="4"
+                                    style="
+                                        text-align:right;
+                                    "
+                                >
+                                    ORDER TOTAL
+                                </th>
+
+                                <th>
+
+                                    {{
+                                        "%.2f"|format(
+                                            order_total.value
+                                        )
+                                    }}
+
+                                </th>
+
+                                <th>
+
+                                    {{
+                                        "%.2f"|format(
+                                            order_paid.value
+                                        )
+                                    }}
+
+                                </th>
+
+                                <th>
+
+                                    {% if order_balance < 0 %}
+
+                                        <span class="overpayment">
+
+                                            OVER:
+
+                                            {{
+                                                "%.2f"|format(
+                                                    order_balance|abs
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% elif order_balance == 0 %}
+
+                                        <span class="balance-zero">
+                                            0.00
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="balance-positive">
+
+                                            {{
+                                                "%.2f"|format(
+                                                    order_balance
+                                                )
+                                            }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </th>
+
+                            </tr>
+
+                        </tfoot>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-message served-empty">
+
+            No served orders yet.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+<!-- =========================================================
+     EXPENDITURE MODAL
+========================================================= -->
+
+<div id="expenseModal">
+
+    <div id="dragHeader">
+
+        Add Expenditure
+
+        <span
+            onclick="closeExpenseWindow()"
+            style="
+                float:right;
+                cursor:pointer;
+            "
+        >
+            ✖
+        </span>
+
+    </div>
+
+    <form
+        method="POST"
+        action="{{ url_for('add_expenditure') }}"
+    >
+
+        <input
+            type="text"
+            name="item"
+            placeholder="Item"
+            required
+        >
+
+        <input
+            type="number"
+            name="cost"
+            placeholder="Cost"
+            min="0"
+            step="0.01"
+            required
+        >
+
+        <button
+            type="submit"
+            style="
+                width:100%;
+                background:#2e7d32;
+            "
+        >
+            Save
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+/* Independent live search for served and unserved order cards */
+document.addEventListener("DOMContentLoaded", function () {
+    function attachOrderSearch(inputId, sectionId) {
+        const input = document.getElementById(inputId);
+        const section = document.getElementById(sectionId);
+        if (!input || !section) return;
+        input.addEventListener("input", function () {
+            const query = this.value.trim().toLocaleLowerCase();
+            section.querySelectorAll(".order-card").forEach(function (card) {
+                const text = (card.innerText || card.textContent || "").toLocaleLowerCase();
+                card.style.display = !query || text.includes(query) ? "" : "none";
+            });
+        });
+    }
+    attachOrderSearch("unservedOrderSearch", "activeOrdersSection");
+    attachOrderSearch("servedOrderSearch", "servedOrdersSection");
+});
+
+/* =========================================================
+   SHOW ACTIVE ORDERS
+========================================================= */
+
+function showActiveOrders() {
+
+    document
+        .getElementById(
+            "activeOrdersSection"
+        )
+        .classList
+        .remove("hidden");
+
+    document
+        .getElementById(
+            "servedOrdersSection"
+        )
+        .classList
+        .add("hidden");
+
+}
+
+/* =========================================================
+   SHOW SERVED ORDERS
+========================================================= */
+
+function showServedOrders() {
+
+    document
+        .getElementById(
+            "activeOrdersSection"
+        )
+        .classList
+        .add("hidden");
+
+    document
+        .getElementById(
+            "servedOrdersSection"
+        )
+        .classList
+        .remove("hidden");
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+}
+
+/* =========================================================
+   PAYMENT VALIDATION
+========================================================= */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    function() {
+
+        const forms =
+            document.querySelectorAll(
+                ".payment-form"
+            );
+
+        forms.forEach(
+            function(form) {
+
+                form.addEventListener(
+                    "submit",
+                    function(event) {
+
+                        const input =
+                            form.querySelector(
+                                'input[name="amount_paid"]'
+                            );
+
+                        if (!input) {
+                            return;
+                        }
+
+                        const value =
+                            input.value.trim();
+
+                        const amount =
+                            Number(value);
+
+                        if (
+                            value === ""
+                            ||
+                            !Number.isFinite(
+                                amount
+                            )
+                        ) {
+
+                            event.preventDefault();
+
+                            alert(
+                                "Please enter a valid payment amount."
+                            );
+
+                            input.focus();
+
+                            return;
+
+                        }
+
+                        if (amount < 0) {
+
+                            event.preventDefault();
+
+                            alert(
+                                "Payment cannot be negative."
+                            );
+
+                            input.focus();
+
+                            return;
+
+                        }
+
+                    }
+                );
+
+            }
+        );
+
+    }
+);
+
+/* =========================================================
+   PRINT RECEIPT
+========================================================= */
+
+function printOrder(orderId) {
+
+    const card =
+        document.querySelector(
+            `[data-order-id="${orderId}"]`
+        );
+
+    if (!card) {
+
+        alert(
+            "Order not found."
+        );
+
+        return;
+
+    }
+
+    /* =====================================================
+       CUSTOMER
+    ===================================================== */
+
+    const customerElement =
+        card.querySelector(
+            ".customer-info"
+        );
+
+    const customer =
+        customerElement
+        ? customerElement.innerText
+            .replace(
+                "Customer:",
+                ""
+            )
+            .trim()
+        : "";
+
+    /* =====================================================
+       CUSTOMER CONTACT
+    ===================================================== */
+
+    const contactElement =
+        card.querySelector(
+            ".customer-contact"
+        );
+
+    const customerContact =
+        contactElement
+        ? contactElement.innerText
+            .replace(
+                "Contact:",
+                ""
+            )
+            .trim()
+        : "Not provided";
+
+    /* =====================================================
+       ORDER INFORMATION
+    ===================================================== */
+
+    const info =
+        card.querySelectorAll(
+            ".order-info"
+        );
+
+    let orderIdText = "";
+
+    let locationText = "";
+
+    let orderTypeText = "";
+
+    let timestamp = "";
+
+    info.forEach(
+        function(element) {
+
+            const text =
+                element.innerText.trim();
+
+            if (
+                text.startsWith(
+                    "Order ID:"
+                )
+            ) {
+
+                orderIdText =
+                    text
+                    .replace(
+                        "Order ID:",
+                        ""
+                    )
+                    .trim();
+
+            }
+
+            if (
+                text.startsWith(
+                    "Zone:"
+                )
+            ) {
+
+                locationText =
+                    text
+                    .replace(
+                        "Zone:",
+                        ""
+                    )
+                    .trim();
+
+            }
+
+            if (
+                text.startsWith(
+                    "Delivery Point:"
+                )
+            ) {
+
+                locationText =
+                    text
+                    .replace(
+                        "Delivery Point:",
+                        ""
+                    )
+                    .trim();
+
+            }
+
+            if (
+                text.startsWith(
+                    "Order Type:"
+                )
+            ) {
+
+                orderTypeText =
+                    text
+                    .replace(
+                        "Order Type:",
+                        ""
+                    )
+                    .trim();
+
+            }
+
+            if (
+                text.startsWith(
+                    "Timestamp:"
+                )
+            ) {
+
+                timestamp =
+                    text
+                    .replace(
+                        "Timestamp:",
+                        ""
+                    )
+                    .trim();
+
+            }
+
+        }
+    );
+
+    /* =====================================================
+       TABLE DATA
+    ===================================================== */
+
+    const table =
+        card.querySelector(
+            "table"
+        );
+
+    const rows =
+        table
+        ? table.querySelectorAll(
+            "tbody tr"
+        )
+        : [];
+
+    let rowsHtml = "";
+
+    let grandTotal = 0;
+
+    let grandPaid = 0;
+
+    rows.forEach(
+        function(row) {
+
+            const cells =
+                row.querySelectorAll(
+                    "td"
+                );
+
+            if (
+                cells.length < 7
+            ) {
+
+                return;
+
+            }
+
+            const item =
+                cells[0]
+                .innerText
+                .trim();
+
+            const valuation =
+                cells[1]
+                .innerText
+                .trim();
+
+            const qty =
+                cells[2]
+                .innerText
+                .trim();
+
+            /*
+             * TOTAL COST IS USED INTERNALLY.
+             *
+             * IT IS NOT SHOWN ON CUSTOMER RECEIPT.
+             */
+
+            const total =
+                parseFloat(
+                    cells[4]
+                    .innerText
+                    .trim()
+                )
+                || 0;
+
+            const paid =
+                parseFloat(
+                    cells[5]
+                    .querySelector(
+                        ".paid-display"
+                    )
+                    ?.innerText
+                    .trim()
+                    || "0"
+                )
+                || 0;
+
+            /*
+             * CUSTOMER BALANCE
+             *
+             * NEVER NEGATIVE.
+             */
+
+            const balance =
+                Math.max(
+                    total - paid,
+                    0
+                );
+
+            grandTotal += total;
+
+            grandPaid += paid;
+
+            rowsHtml += `
+
+                <tr>
+
+                    <td>
+                        ${escapeHtml(item)}
+                    </td>
+
+                    <td>
+                        ${escapeHtml(valuation)}
+                    </td>
+
+                    <td>
+                        ${escapeHtml(qty)}
+                    </td>
+
+                    <td>
+                        ${paid.toFixed(2)}
+                    </td>
+
+                    <td>
+                        ${balance.toFixed(2)}
+                    </td>
+
+                </tr>
+
+            `;
+
+        }
+    );
+
+    /* =====================================================
+       RECEIPT STATUS
+    ===================================================== */
+
+    let customerStatus =
+        "UNPAID";
+
+    if (
+        grandPaid > 0
+        &&
+        grandPaid < grandTotal
+    ) {
+
+        customerStatus =
+            "PARTIALLY PAID";
+
+    }
+    else if (
+        grandPaid >= grandTotal
+        &&
+        grandTotal > 0
+    ) {
+
+        customerStatus =
+            "FULLY PAID";
+
+    }
+
+    /* =====================================================
+       CUSTOMER BALANCE
+    ===================================================== */
+
+    const customerBalance =
+        Math.max(
+            grandTotal - grandPaid,
+            0
+        );
+
+    /* =====================================================
+       LOGO
+    ===================================================== */
+
+    const logoUrl =
+        "{{ request.host_url }}static/{{ current_logo }}?v={{ logo_version }}";
+
+    /* =====================================================
+       OPEN RECEIPT
+    ===================================================== */
+
+    const win =
+        window.open(
+            "",
+            "",
+            "width=900,height=800"
+        );
+
+    if (!win) {
+
+        alert(
+            "Please allow pop-ups to print the receipt."
+        );
+
+        return;
+
+    }
+
+    win.document.write(`
+
+        <!DOCTYPE html>
+
+        <html>
+
+        <head>
+
+            <title>
+                Order Receipt
+            </title>
+
+            <style>
+
+                body {
+
+                    font-family:
+                        Arial,
+                        sans-serif;
+
+                    padding: 25px;
+
+                    color: #222;
+
+                }
+
+                .receipt-header {
+
+                    text-align: center;
+
+                    margin-bottom: 25px;
+
+                }
+
+                .receipt-header img {
+
+                    max-height: 120px;
+
+                    max-width: 250px;
+
+                    margin-bottom: 10px;
+
+                }
+
+                .customer {
+
+                    font-size: 20px;
+
+                    font-weight: bold;
+
+                    margin-bottom: 8px;
+
+                }
+
+                .meta {
+
+                    color: #555;
+
+                    margin: 4px 0;
+
+                }
+
+                table {
+
+                    width: 100%;
+
+                    border-collapse:
+                        collapse;
+
+                    margin-top: 25px;
+
+                }
+
+                th,
+                td {
+
+                    border:
+                        1px solid #000;
+
+                    padding: 10px;
+
+                    text-align: left;
+
+                }
+
+                th {
+
+                    background: #1e88e5;
+
+                    color: white;
+
+                }
+
+                .summary {
+
+                    margin-top: 25px;
+
+                    width: 350px;
+
+                    margin-left: auto;
+
+                }
+
+                .summary-row {
+
+                    display: flex;
+
+                    justify-content:
+                        space-between;
+
+                    padding: 7px 0;
+
+                }
+
+                .status {
+
+                    font-weight: bold;
+
+                }
+
+                .partial {
+
+                    color: #e65100;
+
+                }
+
+                .paid {
+
+                    color: #2e7d32;
+
+                }
+
+                .unpaid {
+
+                    color: #b71c1c;
+
+                }
+
+                @media print {
+
+                    body {
+
+                        padding: 10px;
+
+                    }
+
+                }
+
+            </style>
+</head>
+
+        <body>
+
+            <div class="receipt-header">
+
+                ${
+                    logoUrl
+                    ? `
+                        <img
+                            src="${logoUrl}"
+                            alt="Logo"
+                        >
+                    `
+                    : ""
+                }
+
+                <h2>
+                    Order Receipt
+                </h2>
+
+                <div class="customer">
+
+                    Customer:
+                    ${escapeHtml(customer)}
+
+                </div>
+
+                <div class="meta">
+
+                    Contact:
+                    ${escapeHtml(customerContact)}
+
+                </div>
+
+                <div class="meta">
+
+                    Order ID:
+                    ${escapeHtml(orderIdText)}
+
+                </div>
+
+                <div class="meta">
+
+                    Department:
+                    ${escapeHtml(
+                        "{{ department_name|capitalize }}"
+                    )}
+
+                </div>
+
+                <div class="meta">
+
+                    Order Type:
+                    ${escapeHtml(orderTypeText)}
+
+                </div>
+
+                <div class="meta">
+
+                    Location:
+                    ${escapeHtml(locationText)}
+
+                </div>
+
+                <div class="meta">
+
+                    ${escapeHtml(timestamp)}
+
+                </div>
+
+            </div>
+
+            <!-- =================================================
+                 CUSTOMER RECEIPT TABLE
+
+                 NO UNIT PRICE
+                 NO TOTAL COST
+                 NO OVERPAYMENT
+            ================================================== -->
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>
+                            Item
+                        </th>
+
+                        <th>
+                            Valuation Method
+                        </th>
+
+                        <th>
+                            Qty
+                        </th>
+
+                        <th>
+                            Paid
+                        </th>
+
+                        <th>
+                            Balance
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    ${rowsHtml}
+
+                </tbody>
+
+            </table>
+
+            <!-- =================================================
+                 SUMMARY
+            ================================================== -->
+
+            <div class="summary">
+
+                <div class="summary-row">
+
+                    <strong>
+                        Amount Paid:
+                    </strong>
+
+                    <strong>
+                        ${grandPaid.toFixed(2)}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <strong>
+                        Balance:
+                    </strong>
+
+                    <strong>
+                        ${customerBalance.toFixed(2)}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <strong>
+                        Status:
+                    </strong>
+
+                    <strong
+                        class="
+                            status
+                            ${
+                                customerStatus ===
+                                "FULLY PAID"
+                                ? "paid"
+                                :
+                                customerStatus ===
+                                "PARTIALLY PAID"
+                                ? "partial"
+                                :
+                                "unpaid"
+                            }
+                        "
+                    >
+
+                        ${customerStatus}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </body>
+
+
+
+</body>
+
+        </html>
+
+    `);
+
+    win.document.close();
+
+    /* =========================================================
+        SAVE THE EXACT PRINTED RECEIPT
+    ========================================================= */
+
+    const receiptHtml =
+    win.document.documentElement.outerHTML;
+
+    const tenantId =
+        "{{ tenant_id }}";
+
+    const departmentName =
+        "{{ department_name|capitalize }}";
+
+    /*
+    * Save the exact HTML that was just generated
+    * for printing.
+    */
+    fetch(
+        `/department/${encodeURIComponent(tenantId)}/receipt/store`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type":
+                "application/json"
+        },
+        body: JSON.stringify({
+            order_id:
+            orderIdText,
+            customer:
+            customer,
+
+            customer_contact:
+                customerContact,
+
+            department:
+                departmentName,
+
+            order_type:
+                orderTypeText,
+
+            location:
+                locationText,
+
+            timestamp:
+                timestamp,
+
+            /*
+             * THIS IS THE ACTUAL RECEIPT.
+             *
+             * It is stored exactly as printed.
+             */
+            receipt_html:
+                receiptHtml
+        })
+    }
+)
+.then(
+    function(response) {
+
+        return response.json();
+
+    }
+)
+.then(
+    function(result) {
+
+        if (!result.success) {
+
+            console.error(
+                "HMS: Receipt was not stored:",
+                result.error
+            );
+
+        }
+
+        /*
+         * Printing continues regardless.
+         * Documentation failure must not prevent
+         * the department from printing the receipt.
+         */
+
+        win.focus();
+
+        win.print();
+
+        setTimeout(
+            function() {
+                win.close();
+            },
+            500
+        );
+    }
+)
+.catch(
+    function(error) {
+
+        console.error(
+            "HMS: Receipt storage error:",
+            error
+        );
+
+        /*
+         * Still print the receipt even if
+         * documentation storage fails.
+         */
+
+        win.focus();
+
+        win.print();
+
+        setTimeout(
+            function() {
+                win.close();
+            },
+            500
+        );
+    }
+);
+}
+
+/* =========================================================
+   ESCAPE HTML
+========================================================= */
+
+function escapeHtml(value) {
+
+    return String(value)
+        .replace(
+            /&/g,
+            "&amp;"
+        )
+        .replace(
+            /</g,
+            "&lt;"
+        )
+        .replace(
+            />/g,
+            "&gt;"
+        )
+        .replace(
+            /"/g,
+            "&quot;"
+        )
+        .replace(
+            /'/g,
+            "&#039;"
+        );
+
+}
+
+/* =========================================================
+   EXPENDITURE
+========================================================= */
+
+function openExpenseWindow() {
+
+    document
+        .getElementById(
+            "expenseModal"
+        )
+        .style.display =
+        "block";
+
+}
+
+function closeExpenseWindow() {
+
+    document
+        .getElementById(
+            "expenseModal"
+        )
+        .style.display =
+        "none";
+
+}
+
+/* =========================================================
+   DRAG EXPENDITURE MODAL
+========================================================= */
+
+const modal =
+    document.getElementById(
+        "expenseModal"
+    );
+
+const dragHeader =
+    document.getElementById(
+        "dragHeader"
+    );
+
+let isDragging = false;
+
+let offsetX = 0;
+
+let offsetY = 0;
+
+/* =========================================================
+   MOUSE
+========================================================= */
+
+dragHeader.addEventListener(
+    "mousedown",
+    function(event) {
+
+        isDragging = true;
+
+        const rect =
+            modal.getBoundingClientRect();
+
+        offsetX =
+            event.clientX -
+            rect.left;
+
+        offsetY =
+            event.clientY -
+            rect.top;
+
+    }
+);
+
+document.addEventListener(
+    "mousemove",
+    function(event) {
+
+        if (!isDragging) {
+            return;
+        }
+
+        modal.style.left =
+            (
+                event.clientX -
+                offsetX
+            ) + "px";
+
+        modal.style.top =
+            (
+                event.clientY -
+                offsetY
+            ) + "px";
+
+    }
+);
+
+document.addEventListener(
+    "mouseup",
+    function() {
+
+        isDragging = false;
+
+    }
+);
+
+/* =========================================================
+   TOUCH
+========================================================= */
+
+dragHeader.addEventListener(
+    "touchstart",
+    function(event) {
+
+        const touch =
+            event.touches[0];
+
+        const rect =
+            modal.getBoundingClientRect();
+
+        isDragging = true;
+
+        offsetX =
+            touch.clientX -
+            rect.left;
+
+        offsetY =
+            touch.clientY -
+            rect.top;
+
+    },
+    {
+        passive: true
+    }
+);
+
+document.addEventListener(
+    "touchmove",
+    function(event) {
+
+        if (!isDragging) {
+            return;
+        }
+
+        const touch =
+            event.touches[0];
+
+        modal.style.left =
+            (
+                touch.clientX -
+                offsetX
+            ) + "px";
+
+        modal.style.top =
+            (
+                touch.clientY -
+                offsetY
+            ) + "px";
+
+    },
+    {
+        passive: true
+    }
+);
+
+document.addEventListener(
+    "touchend",
+    function() {
+
+        isDragging = false;
+
+    }
+);
+
+</script>
+
+
+
+
+
+<script id="ws-cursor-direction-table-movement-v2">
+(function(){
+ 'use strict';
+ if(window.__wsCursorTableMovementV2) return;
+ window.__wsCursorTableMovementV2=true;
+ const processed=new WeakSet();
+ const tableSelector='table,[role="table"],.ai-table,.markdown-table';
+ function isAI(el){return !!(el && el.closest && el.closest('#ai_output,.ai-report-content,.ai-response,[id*="ai-"]'));}
+ function getViewport(el){
+   if(el.classList && el.classList.contains('ws-cursor-move-viewport')) return el;
+   let p=el.parentElement;
+   if(p && p.classList.contains('ws-cursor-move-viewport')) return p;
+   const v=document.createElement('div');
+   v.className='ws-cursor-move-viewport';
+   v.style.cssText='display:block;position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;';
+   el.parentNode.insertBefore(v,el); v.appendChild(el);
+   return v;
+ }
+ function fitAIAncestors(el){
+   let p=el.parentElement, steps=0;
+   while(p && steps++<7){
+     if(p.id==='ai_output' || p.classList.contains('ai-report-content') || p.classList.contains('ai-response') || /ai/i.test(p.id||'')){
+       p.style.setProperty('min-width','0','important');
+       p.style.setProperty('max-width','100%','important');
+       p.style.setProperty('box-sizing','border-box','important');
+       if(p.id==='ai_output') p.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
+     }
+     p=p.parentElement;
+   }
+ }
+ function setup(el){
+   if(!el || processed.has(el) || !el.parentElement) return;
+   processed.add(el);
+   const ai=isAI(el);
+   let viewport=getViewport(el);
+   if(ai){
+     fitAIAncestors(el);
+     viewport.style.setProperty('width','100%','important');
+     viewport.style.setProperty('max-width','100%','important');
+     viewport.style.setProperty('min-width','0','important');
+     viewport.style.setProperty('overflow-x','auto','important');
+     if(el.matches('table')){
+       el.style.setProperty('width','max-content','important');
+       el.style.setProperty('min-width','max-content','important');
+       el.style.setProperty('max-width','none','important');
+       el.style.setProperty('table-layout','auto','important');
+     } else {
+       el.style.setProperty('width','max-content','important');
+       el.style.setProperty('min-width','max-content','important');
+       el.style.setProperty('max-width','none','important');
+     }
+   }
+   viewport.style.setProperty('cursor','ew-resize','important');
+   viewport.style.setProperty('touch-action','pan-y','important');
+   viewport.style.setProperty('scrollbar-width','none','important');
+   viewport.style.setProperty('-ms-overflow-style','none','important');
+   // Center once there is overflow, so the cursor can move in either direction.
+   function center(){
+     if(!viewport.isConnected) return;
+     const max=Math.max(0,viewport.scrollWidth-viewport.clientWidth);
+     if(max>2 && viewport.dataset.wsCentered!=='1'){
+       viewport.scrollLeft=Math.round(max/2); viewport.dataset.wsCentered='1';
+     }
+   }
+   requestAnimationFrame(()=>requestAnimationFrame(center));
+   // Recheck after fonts, generated content, or AI rendering changes dimensions.
+   if(window.ResizeObserver){
+     const ro=new ResizeObserver(()=>{ if(viewport.dataset.wsCentered!=='1') center(); });
+     ro.observe(viewport); ro.observe(el);
+   }
+ }
+ function scan(root){
+   if(!root) return;
+   if(root.nodeType===1 && root.matches && root.matches(tableSelector)) setup(root);
+   if(root.querySelectorAll) root.querySelectorAll(tableSelector).forEach(setup);
+ }
+ function start(){
+   scan(document);
+   const mo=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1) scan(n);} )));
+   mo.observe(document.documentElement,{childList:true,subtree:true});
+   // Document-level movement handler works even when AI inserts/replaces its tables.
+   let lastX=null, lastViewport=null;
+   document.addEventListener('pointermove',function(e){
+     if(e.pointerType==='touch') return;
+     const target=e.target && e.target.closest ? e.target.closest(tableSelector+',.ws-cursor-move-viewport') : null;
+     if(!target){lastX=null;lastViewport=null;return;}
+     const el=target.matches('.ws-cursor-move-viewport') ? target : target.closest('.ws-cursor-move-viewport');
+     if(!el){lastX=e.clientX;lastViewport=null;return;}
+     if(lastViewport!==el || lastX===null){lastViewport=el;lastX=e.clientX;return;}
+     const dx=e.clientX-lastX; lastX=e.clientX;
+     const max=el.scrollWidth-el.clientWidth;
+     if(Math.abs(dx)>0.1 && max>2){
+       // Match the requested visual direction: cursor right -> table content right.
+       el.scrollLeft=Math.max(0,Math.min(max,el.scrollLeft-dx));
+     }
+   },{passive:true});
+   document.addEventListener('pointerleave',()=>{lastX=null;lastViewport=null;},true);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
+})();
+</script>
+</body>
+
+</html>

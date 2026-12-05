@@ -1,0 +1,60 @@
+<div style="
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: sticky;
+    top: 0;
+    background: transparent !important;
+    z-index: 1000;
+    border: none !important;
+    box-shadow: none !important;
+    min-height: 120px;
+    margin-bottom: 18px;
+    padding-bottom: 8px;
+">
+
+    {% if current_logo %}
+
+        <div style="
+            background: transparent !important;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none !important;
+            box-shadow: none !important;
+        ">
+
+            <img
+                src="{{ url_for('static', filename=current_logo) }}"
+                alt="{{ tenant_name }} Logo"
+                style="
+                    height: 130px;
+                    width: 340px;
+                    max-width: 90vw;
+                    object-fit: contain;
+                    display: block;
+                    background: transparent;
+                    border: none;
+                    outline: none;
+                    box-shadow: none;
+                "
+            >
+
+        </div>
+
+    {% else %}
+
+        <h2 style="
+            margin: 0;
+            padding: 15px;
+            color: #222;
+        ">
+            {{ tenant_name }}
+        </h2>
+
+    {% endif %}
+
+</div>
