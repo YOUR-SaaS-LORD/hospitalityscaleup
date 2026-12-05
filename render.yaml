@@ -9,7 +9,11 @@ services:
     healthCheckPath: /healthz
     autoDeploy: true
     envVars:
-      - key: DATABASE_URL
+      - key: TRADESCALEUP_WEBSITE_API_URL
+        value: https://yoursaaslord-website.onrender.com
+      - key: TRADESCALEUP_PRODUCT_SLUG
+        value: tradescaleup
+      - key: TRADESCALEUP_WORKSPACE_API_KEY
         sync: false
       - key: SECRET_KEY
         generateValue: true

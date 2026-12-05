@@ -388,16 +388,20 @@
         </div>
         {% if error or message %}<div class="error">{{ error or message }}</div>{% endif %}
         <form method="POST" id="gatewayForm">
+            {% if setup_mode %}
+            <input type="hidden" name="setup_expires" value="{{ setup_expires }}">
+            <input type="hidden" name="setup_signature" value="{{ setup_signature }}">
+            {% endif %}
             <label for="tenant_id">Business ID:</label>
             <input type="text" name="tenant_id" id="tenant_id" placeholder="Enter Business ID"
-                   value="{{ tenant_id or '' }}" autocomplete="organization" required>
+                   value="{{ tenant_id or '' }}" autocomplete="organization" required {% if setup_mode %}readonly{% endif %}>
             <label for="username">Username:</label>
             <input type="text" name="username" id="username" placeholder="Enter username"
                    autocomplete="username" required>
             <label for="password">Password:</label>
             <input type="password" name="password" id="password" placeholder="Enter password"
                    autocomplete="current-password" required>
-            <button type="submit">Sign In</button>
+            <button type="submit">{{ 'Create Administrator' if setup_mode else 'Sign In' }}</button>
         </form>
     </div>
 

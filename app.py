@@ -9,7 +9,9 @@ from flask import (
     jsonify, 
     send_from_directory,
     send_file,
-    Response
+    Response,
+    g,
+    has_request_context,
 )
 import os
 import json
@@ -19,8 +21,11 @@ import random
 import numpy as np
 import time
 import hashlib
+import hmac
 import threading
 import io
+import urllib.request
+import urllib.error
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_socketio import SocketIO
@@ -204,24 +209,89 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1").lower() in {"1", "true", "yes"},
 )
 
-_DB_POOL = None
+_DB_POOLS = {}
 _DB_LOCK = threading.RLock()
-_DB_READY = False
+_DB_READY = set()
+DB_CONNECT_TIMEOUT_SECONDS = 10
 
 
-def _database_pool():
-    global _DB_POOL
-    if _DB_POOL is not None:
-        return _DB_POOL
-    database_url = (os.environ.get("DATABASE_URL") or "").strip()
-    if not database_url:
-        raise RuntimeError("DATABASE_URL must point to the TradeScaleUp PostgreSQL database.")
-    if database_url.startswith("postgres://"):
-        database_url = "postgresql://" + database_url[len("postgres://"):]
-    conninfo = make_conninfo(database_url, sslmode="require", connect_timeout=10)
+class WebsiteWorkspaceError(RuntimeError):
+    """The Website could not authorize or configure this business workspace."""
+
+
+def valid_workspace_setup_claim(tenant_id, expires, signature):
+    api_key = os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "").strip()
+    if not api_key or not tenant_id or not expires or not signature:
+        return False
+    try:
+        expiry = int(expires)
+    except (TypeError, ValueError):
+        return False
+    now = int(time.time())
+    if expiry < now or expiry > now + 900:
+        return False
+    payload = f"{str(tenant_id).strip().upper()}:{expiry}".encode()
+    expected = hmac.new(api_key.encode(), payload, digestmod="sha256").hexdigest()
+    return hmac.compare_digest(expected, str(signature))
+
+
+def website_workspace_config(tenant_id):
+    tenant = _validate_tenant_id(tenant_id)
+    cache = getattr(g, "tradescaleup_workspace_configs", {}) if has_request_context() else {}
+    if tenant in cache:
+        return cache[tenant]
+    api_base = os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "").strip().rstrip("/")
+    api_key = os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "").strip()
+    if not api_base or not api_key:
+        raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the TradeScaleUp service settings.")
+    parsed = urllib.parse.urlsplit(api_base)
+    if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "website", "host.docker.internal"}):
+        raise WebsiteWorkspaceError("The Website API must use HTTPS outside local development.")
+    product_slug = os.environ.get("TRADESCALEUP_PRODUCT_SLUG", "tradescaleup").strip().lower()
+    endpoint = (api_base + "/api/platform/products/" + urllib.parse.quote(product_slug, safe="")
+                + "/workspaces/" + urllib.parse.quote(tenant, safe="") + "/connection")
+    req = urllib.request.Request(endpoint, headers={"Authorization": "Bearer " + api_key, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=DB_CONNECT_TIMEOUT_SECONDS) as response:
+            config = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            raise WebsiteWorkspaceError("That Business ID has no workspace for TradeScaleUp in YourSaaSLord Website.") from exc
+        if exc.code == 401:
+            raise WebsiteWorkspaceError("TradeScaleUp could not authenticate with YourSaaSLord. The Website API key in TradeScaleUp must match the Website workspace API key.") from exc
+        if exc.code == 403:
+            raise WebsiteWorkspaceError("YourSaaSLord denied access to this workspace. Confirm it is active and its database is verified for TradeScaleUp.") from exc
+        raise WebsiteWorkspaceError("YourSaaSLord could not provide this workspace connection.") from exc
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        raise WebsiteWorkspaceError("The YourSaaSLord workspace connection service is unavailable. Check the Website API URL and try again.") from exc
+    if any(not config.get(key) for key in ("db_host", "db_name", "db_user", "db_password")):
+        raise WebsiteWorkspaceError("YourSaaSLord returned an incomplete database connection for this workspace.")
+    if has_request_context():
+        cache[tenant] = config
+        g.tradescaleup_workspace_configs = cache
+    return config
+
+
+def _database_pool(tenant_id):
+    tenant = _validate_tenant_id(tenant_id)
+    config = website_workspace_config(tenant)
+    conninfo = make_conninfo(
+        host=config["db_host"], port=int(config.get("db_port") or 5432),
+        dbname=config["db_name"], user=config["db_user"], password=config["db_password"],
+        sslmode="require" if config.get("db_connection_type") == "tls_vps" else "prefer",
+        connect_timeout=DB_CONNECT_TIMEOUT_SECONDS,
+    )
+    signature = hashlib.sha256(conninfo.encode()).hexdigest()
     with _DB_LOCK:
-        if _DB_POOL is None:
-            _DB_POOL = ConnectionPool(
+        current = _DB_POOLS.get(tenant)
+        if current and current[0] == signature:
+            return current[1]
+        if current:
+            try:
+                current[1].close(timeout=1)
+            except Exception:
+                pass
+        pool = ConnectionPool(
                 conninfo,
                 min_size=0,
                 max_size=8,
@@ -229,19 +299,26 @@ def _database_pool():
                 max_lifetime=300,
                 open=False,
             )
-            _DB_POOL.open(wait=True, timeout=15)
-    return _DB_POOL
+        pool.open(wait=True, timeout=15)
+        _DB_POOLS[tenant] = (signature, pool)
+        return pool
 
 
-def init_database():
+def init_database(tenant_id):
     """Create the application-owned PostgreSQL tables once per worker."""
-    global _DB_READY
-    if _DB_READY:
+    tenant = _validate_tenant_id(tenant_id)
+    config = website_workspace_config(tenant)
+    conninfo = make_conninfo(host=config["db_host"], port=int(config.get("db_port") or 5432),
+                             dbname=config["db_name"], user=config["db_user"], password=config["db_password"],
+                             sslmode="require" if config.get("db_connection_type") == "tls_vps" else "prefer",
+                             connect_timeout=DB_CONNECT_TIMEOUT_SECONDS)
+    ready_key = (tenant, hashlib.sha256(conninfo.encode()).hexdigest())
+    if ready_key in _DB_READY:
         return
     with _DB_LOCK:
-        if _DB_READY:
+        if ready_key in _DB_READY:
             return
-        pool = _database_pool()
+        pool = _database_pool(tenant)
         with pool.connection() as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS tradescaleup_json_store (
@@ -262,7 +339,7 @@ def init_database():
                     PRIMARY KEY (tenant_id, asset_key)
                 )
             """)
-        _DB_READY = True
+        _DB_READY.add(ready_key)
 
 
 def verify_stored_password(stored, supplied):
@@ -293,8 +370,8 @@ def save_asset(tenant_id, asset_key, uploaded_file):
     if not payload or len(payload) > 8 * 1024 * 1024:
         raise ValueError("Images must be smaller than 8 MB.")
     content_type = uploaded_file.mimetype or "application/octet-stream"
-    init_database()
-    with _database_pool().connection() as conn:
+    init_database(tenant)
+    with _database_pool(tenant).connection() as conn:
         conn.execute(
             "INSERT INTO tradescaleup_assets (tenant_id, asset_key, content_type, data, updated_at) VALUES (%s, %s, %s, %s, NOW()) ON CONFLICT (tenant_id, asset_key) DO UPDATE SET content_type = EXCLUDED.content_type, data = EXCLUDED.data, updated_at = NOW()",
             (tenant, key, content_type, payload),
@@ -304,8 +381,8 @@ def save_asset(tenant_id, asset_key, uploaded_file):
 def delete_asset(tenant_id, asset_key):
     tenant = _validate_tenant_id(tenant_id)
     key = _normalize_asset_key(asset_key)
-    init_database()
-    with _database_pool().connection() as conn:
+    init_database(tenant)
+    with _database_pool(tenant).connection() as conn:
         conn.execute(
             "DELETE FROM tradescaleup_assets WHERE tenant_id = %s AND asset_key = %s",
             (tenant, key),
@@ -315,8 +392,8 @@ def delete_asset(tenant_id, asset_key):
 def asset_exists(tenant_id, asset_key):
     tenant = _validate_tenant_id(tenant_id)
     key = _normalize_asset_key(asset_key)
-    init_database()
-    with _database_pool().connection() as conn:
+    init_database(tenant)
+    with _database_pool(tenant).connection() as conn:
         return conn.execute(
             "SELECT 1 FROM tradescaleup_assets WHERE tenant_id = %s AND asset_key = %s",
             (tenant, key),
@@ -326,8 +403,8 @@ def asset_exists(tenant_id, asset_key):
 def send_stored_asset(tenant_id, asset_key):
     tenant = _validate_tenant_id(tenant_id)
     key = _normalize_asset_key(asset_key)
-    init_database()
-    with _database_pool().connection() as conn:
+    init_database(tenant)
+    with _database_pool(tenant).connection() as conn:
         row = conn.execute(
             "SELECT content_type, data FROM tradescaleup_assets WHERE tenant_id = %s AND asset_key = %s",
             (tenant, key),
@@ -339,10 +416,6 @@ def send_stored_asset(tenant_id, asset_key):
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
-
-@app.before_request
-def ensure_database_ready():
-    init_database()
 
 @app.after_request
 def improve_embedded_page_layout(response):
@@ -449,14 +522,9 @@ def debug_paths():
 
 @app.route("/healthz")
 def healthz():
-    try:
-        init_database()
-        with _database_pool().connection() as conn:
-            conn.execute("SELECT 1")
-        return jsonify(status="ok", database="connected"), 200
-    except Exception:
-        app.logger.exception("TradeScaleUp health check failed")
-        return jsonify(status="error", database="unavailable"), 503
+    # Render health checks run without a business code. Tenant databases are
+    # verified by YourSaaSLord when a workspace is opened.
+    return jsonify(status="ok", database="website-managed"), 200
 
 
 # ============================================================
@@ -1920,8 +1988,8 @@ def _validate_store_key(filename):
 
 
 def _validate_tenant_id(tenant_id):
-    tenant = str(tenant_id or "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", tenant):
+    tenant = str(tenant_id or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{2,31}", tenant):
         raise ValueError("Invalid Business ID")
     return tenant
 
@@ -1932,8 +2000,8 @@ def load_json(filename, tenant_id, default):
         return default
     tenant = _validate_tenant_id(tenant_id)
     key = _validate_store_key(filename)
-    init_database()
-    with _database_pool().connection() as conn:
+    init_database(tenant)
+    with _database_pool(tenant).connection() as conn:
         row = conn.execute(
             "SELECT data FROM tradescaleup_json_store WHERE tenant_id = %s AND store_key = %s",
             (tenant, key),
@@ -1955,9 +2023,9 @@ def save_json(data, filename, tenant_id):
         raise ValueError("Tenant ID missing")
     tenant = _validate_tenant_id(tenant_id)
     key = _validate_store_key(filename)
-    init_database()
+    init_database(tenant)
     serialized = json.dumps(data, ensure_ascii=False)
-    with _database_pool().connection() as conn:
+    with _database_pool(tenant).connection() as conn:
         conn.execute(
             "INSERT INTO tradescaleup_json_store (tenant_id, store_key, data, updated_at) VALUES (%s, %s, %s::jsonb, NOW()) ON CONFLICT (tenant_id, store_key) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()",
             (tenant, key, serialized),
@@ -7129,11 +7197,24 @@ def gateway():
 
     # A single sign-in form resolves the destination from the credentials.
     # Existing role-specific URLs redirect here, so users never choose a role.
-    requested_tenant_id = (request.values.get("tenant_id") or "").strip()
+    requested_tenant_id = (request.values.get("tenant_id") or request.values.get("workspace_code") or "").strip().upper()
+    setup_expires = request.values.get("setup_expires", "")
+    setup_signature = request.values.get("setup_signature", "")
+    setup_mode = valid_workspace_setup_claim(requested_tenant_id, setup_expires, setup_signature)
 
     def render_unified_login(error=None):
-        config = load_tenant_config(requested_tenant_id) if requested_tenant_id else {}
-        logo_file, _ = get_tenant_logo(requested_tenant_id) if requested_tenant_id else (None, None)
+        config = {}
+        logo_file = None
+        if requested_tenant_id:
+            try:
+                init_database(requested_tenant_id)
+                config = load_tenant_config(requested_tenant_id)
+                logo_file, _ = get_tenant_logo(requested_tenant_id)
+            except WebsiteWorkspaceError as exc:
+                error = error or str(exc)
+            except Exception:
+                app.logger.exception("TradeScaleUp could not connect to the Website-managed workspace database.")
+                error = error or "The workspace database could not be reached. Check its connection settings in YourSaaSLord Website."
         return render_template(
             "gateway.html",
             error=error,
@@ -7144,6 +7225,9 @@ def gateway():
             tenant_bg_color=config.get("bg_color", "#f9f9f9") if isinstance(config, dict) else "#f9f9f9",
             tenant_primary_color=config.get("primary_color", "#4CAF50") if isinstance(config, dict) else "#4CAF50",
             tenant_primary_hover=config.get("primary_hover", "#45a049") if isinstance(config, dict) else "#45a049",
+            setup_mode=setup_mode,
+            setup_expires=setup_expires if setup_mode else "",
+            setup_signature=setup_signature if setup_mode else "",
         )
 
     if request.method == "GET":
@@ -7154,15 +7238,30 @@ def gateway():
     password = request.form.get("password") or ""
     if not tenant_id or not username or not password:
         return render_unified_login("Business ID, username, and password are required.")
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", tenant_id):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{2,31}", tenant_id):
         return render_unified_login("Invalid Business ID.")
 
-    admin_users = load_json("users.json", tenant_id, {})
+    tenant_id = _validate_tenant_id(tenant_id)
+    setup_expires = request.form.get("setup_expires", "")
+    setup_signature = request.form.get("setup_signature", "")
+    setup_mode = valid_workspace_setup_claim(tenant_id, setup_expires, setup_signature)
+    try:
+        init_database(tenant_id)
+        admin_users = load_json("users.json", tenant_id, {})
+    except WebsiteWorkspaceError as exc:
+        return render_unified_login(str(exc))
+    except Exception:
+        app.logger.exception("TradeScaleUp could not initialize the Website-managed workspace database.")
+        return render_unified_login("The workspace database could not be reached. Check its connection settings in YourSaaSLord Website.")
 
-    # A new tenant is initialized by its first account, which becomes admin.
+    # Only a signed launch from the Website can create the first administrator.
     if not admin_users and not load_users(tenant_id) and not load_departments(tenant_id):
+        if not setup_mode:
+            return render_unified_login("Open this workspace from YourSaaSLord Website to complete its first-time setup.")
         if len(password) < 12:
             return render_unified_login("Choose an initial administrator password with at least 12 characters.")
+        if not username:
+            return render_unified_login("Enter a username for the initial administrator.")
         admin_users = {username: {"password": generate_password_hash(password), "role": "admin"}}
         save_json(admin_users, "users.json", tenant_id)
 
