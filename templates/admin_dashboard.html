@@ -1341,6 +1341,94 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 }
 </style>
 
+<style id="admin-icon-toolbar-and-sales-progress">
+/* The admin tools live in a compact top toolbar instead of a fixed sidebar. */
+.module-tabs {
+    position: sticky !important;
+    inset: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 68px;
+    height: auto !important;
+    max-height: none !important;
+    padding: 10px clamp(12px, 3vw, 34px) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    background: #101b2b !important;
+    box-shadow: 0 8px 24px rgba(16, 27, 43, .16) !important;
+    scrollbar-width: thin;
+    white-space: nowrap !important;
+}
+.module-tabs .sidebar-title { flex: 0 0 auto; margin: 0 12px 0 0 !important; color: #f7fbff; font-size: 18px !important; }
+.module-tabs .sidebar-divider { display: none !important; }
+.module-tabs .sidebar-btn {
+    position: relative;
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    height: 46px;
+    min-height: 46px;
+    padding: 0 !important;
+    display: grid !important;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.09) !important;
+    border-radius: 13px !important;
+    color: #dce7f4 !important;
+    background: transparent !important;
+    text-align: center !important;
+    font-size: 22px !important;
+    line-height: 1;
+}
+.module-tabs .sidebar-btn:hover { color: #fff !important; background: #26374d !important; }
+.module-tabs .sidebar-btn.active { color: #0c1b2b !important; background: #65ddcb !important; border-color: #65ddcb !important; }
+.module-tabs .nav-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.module-tabs .logout {
+    flex: 0 0 46px !important;
+    width: 46px;
+    height: 46px;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    display: grid;
+    place-items: center;
+    border-radius: 13px !important;
+    font-size: 20px;
+}
+.main-content { width: min(100%, 1500px); min-height: calc(100vh - 68px); margin: 0 auto !important; padding: 28px clamp(16px, 3vw, 42px) !important; }
+.dashboard-header { margin-bottom: 20px !important; }
+.dashboard-header h1 { color: #16324b !important; font-size: clamp(28px, 4vw, 38px); }
+.admin-section#dashboard.active { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, .7fr); gap: 18px; align-items: stretch; }
+.admin-section#dashboard:not(.active) { display: none !important; }
+.admin-section#dashboard > .card:first-child { grid-column: 1 / -1; margin: 0; padding: clamp(22px, 3vw, 34px); background: linear-gradient(125deg, #12344a, #17675f) !important; border: 0; color: #f6fffd; }
+.admin-section#dashboard > .card:first-child h2 { color: #fff !important; font-size: clamp(24px, 3vw, 32px); }
+.admin-section#dashboard > .card:first-child p { margin-bottom: 0; color: #d6eeeb; }
+.admin-section#dashboard > .card:last-child { margin: 0; }
+.sales-progress-card { grid-column: 1 / -1; min-width: 0; margin: 0; padding: clamp(18px, 2.5vw, 28px); border: 1px solid #e5eaf0; border-radius: 16px; background: #fff !important; box-shadow: 0 8px 24px rgba(20, 39, 58, .07); }
+.sales-progress-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 18px; margin-bottom: 20px; }
+.sales-progress-head h3 { margin: 0 0 4px; color: #17324a; font-size: 21px; }
+.sales-progress-head p { margin: 0; color: #68798b; }
+.live-indicator { display: inline-flex; align-items: center; gap: 7px; color: #227c67; font-size: 12px; font-weight: 700; }
+.live-indicator::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #29b487; box-shadow: 0 0 0 4px rgba(41,180,135,.12); }
+.product-progress-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.product-progress { min-width: 0; padding: 12px 14px; border: 1px solid #edf1f5; border-radius: 12px; background: #fbfcfd; }
+.product-progress-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: #24384b; font-size: 13px; }
+.product-progress-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.product-progress-label span { flex: 0 0 auto; color: #607286; }
+.product-progress-track { height: 9px; overflow: hidden; border-radius: 20px; background: #e8eef3; }
+.product-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #20b8a5, #5884e8); }
+.product-progress-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; color: #718194; font-size: 11px; }
+.sales-progress-empty { padding: 20px; border: 1px dashed #cbd5e1; border-radius: 12px; color: #64748b; background: #f8fafc; }
+@media (max-width: 720px) {
+    .module-tabs { min-height: 60px; gap: 6px !important; }
+    .module-tabs .sidebar-title { margin-right: 2px !important; font-size: 15px !important; }
+    .module-tabs .sidebar-btn, .module-tabs .logout { flex-basis: 42px !important; width: 42px !important; height: 42px; min-height: 42px; }
+    .main-content { min-height: calc(100vh - 60px); padding-top: 20px !important; }
+    .admin-section#dashboard { grid-template-columns: 1fr; }
+    .product-progress-list { grid-template-columns: 1fr; }
+}
+</style>
+
 </head>
 
 <body>
@@ -1355,53 +1443,53 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 
     <div class="sidebar-divider"></div>
 
-    <button class="sidebar-btn" data-section="logo" onclick="showSection('logo', this)">
-        🖼️ Business Logo
+    <button class="sidebar-btn" type="button" title="Business Logo" aria-label="Business Logo" data-section="logo" onclick="showSection('logo', this)">
+        <span aria-hidden="true">🖼️</span><span class="nav-label">Business Logo</span>
     </button>
 
-    <button class="sidebar-btn" data-section="ai" onclick="showSection('ai', this)">
-        🧠 AI Reports
+    <button class="sidebar-btn" type="button" title="AI Reports" aria-label="AI Reports" data-section="ai" onclick="showSection('ai', this)">
+        <span aria-hidden="true">🧠</span><span class="nav-label">AI Reports</span>
     </button>
 
-    <button class="sidebar-btn" data-section="users" onclick="showSection('users', this)">
-        👥 Business Operators
+    <button class="sidebar-btn" type="button" title="Business Operators" aria-label="Business Operators" data-section="users" onclick="showSection('users', this)">
+        <span aria-hidden="true">👥</span><span class="nav-label">Business Operators</span>
     </button>
 
-    <button class="sidebar-btn" data-section="zones" onclick="showSection('zones', this)">
-        📍 Zones
+    <button class="sidebar-btn" type="button" title="Zones" aria-label="Zones" data-section="zones" onclick="showSection('zones', this)">
+        <span aria-hidden="true">📍</span><span class="nav-label">Zones</span>
     </button>
 
-    <button class="sidebar-btn" data-section="departments" onclick="showSection('departments', this)">
-        🏢 Departments
+    <button class="sidebar-btn" type="button" title="Departments" aria-label="Departments" data-section="departments" onclick="showSection('departments', this)">
+        <span aria-hidden="true">🏢</span><span class="nav-label">Departments</span>
     </button>
 
-    <button class="sidebar-btn" data-section="stock" onclick="showSection('stock', this)">
-        📦 Manage Stock
+    <button class="sidebar-btn" type="button" title="Manage Stock" aria-label="Manage Stock" data-section="stock" onclick="showSection('stock', this)">
+        <span aria-hidden="true">📦</span><span class="nav-label">Manage Stock</span>
     </button>
 
-    <button class="sidebar-btn" data-section="stock-overview" onclick="showSection('stock-overview', this)">
-        📊 Stock Overview
+    <button class="sidebar-btn" type="button" title="Stock Overview" aria-label="Stock Overview" data-section="stock-overview" onclick="showSection('stock-overview', this)">
+        <span aria-hidden="true">📊</span><span class="nav-label">Stock Overview</span>
     </button>
 
-    <button class="sidebar-btn" data-section="add-menu" onclick="showSection('add-menu', this)">
-        ➕ Add Menu Item
+    <button class="sidebar-btn" type="button" title="Add Menu Item" aria-label="Add Menu Item" data-section="add-menu" onclick="showSection('add-menu', this)">
+        <span aria-hidden="true">➕</span><span class="nav-label">Add Menu Item</span>
     </button>
 
-    <button class="sidebar-btn" data-section="menu" onclick="showSection('menu', this)">
-        🍽️ Menu Items
+    <button class="sidebar-btn" type="button" title="Menu Items" aria-label="Menu Items" data-section="menu" onclick="showSection('menu', this)">
+        <span aria-hidden="true">🍽️</span><span class="nav-label">Menu Items</span>
     </button>
 
     <div class="sidebar-divider"></div>
 
-    <button class="sidebar-btn" data-section="documentation" onclick="showSection('documentation', this)">
-        📄 Documentation
+    <button class="sidebar-btn" type="button" title="Documentation" aria-label="Documentation" data-section="documentation" onclick="showSection('documentation', this)">
+        <span aria-hidden="true">📄</span><span class="nav-label">Documentation</span>
     </button>
 
-    <button class="sidebar-btn" data-section="documentation-store" onclick="showSection('documentation-store', this)">
-        🗄️ Documentation Store
+    <button class="sidebar-btn" type="button" title="Documentation Store" aria-label="Documentation Store" data-section="documentation-store" onclick="showSection('documentation-store', this)">
+        <span aria-hidden="true">🗄️</span><span class="nav-label">Documentation Store</span>
     </button>
 
-    <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+    <a href="{{ url_for('logout') }}" class="logout" title="Logout" aria-label="Logout">⇥</a>
 </nav>
 
 <!-- =========================================================
@@ -1457,6 +1545,39 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
         </p>
 
     </div>
+
+    <section class="sales-progress-card" aria-labelledby="salesProgressTitle">
+        <div class="sales-progress-head">
+            <div>
+                <h3 id="salesProgressTitle">Product sales progress</h3>
+                <p>Units sold against starting stock, based on your latest inventory.</p>
+            </div>
+            <span class="live-indicator">Current stock</span>
+        </div>
+        {% set tracked_items = stock_items|sort(attribute='sold_qty', reverse=true) %}
+        {% if tracked_items %}
+        <div class="product-progress-list">
+            {% for item in tracked_items[:8] %}
+                {% set initial = item.get('initial_quantity', 0)|float %}
+                {% set sold = item.get('sold_qty', 0)|float %}
+                {% set remaining = item.get('remaining_qty', 0)|float %}
+                {% set progress = (sold / initial * 100) if initial > 0 else 0 %}
+                <div class="product-progress">
+                    <div class="product-progress-label">
+                        <strong>{{ item.get('display_name') or item.get('name') or 'Product' }}</strong>
+                        <span>{{ sold|round(0)|int }} sold</span>
+                    </div>
+                    <div class="product-progress-track" role="progressbar" aria-label="{{ item.get('display_name') or item.get('name') or 'Product' }} sold" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [progress, 100]|min|round(0)|int }}">
+                        <div class="product-progress-fill" style="width: {{ [progress, 100]|min }}%"></div>
+                    </div>
+                    <div class="product-progress-foot"><span>{{ remaining|round(0)|int }} remaining</span><span>{{ progress|round(0)|int }}% of starting stock</span></div>
+                </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="sales-progress-empty">Add products to stock to see their sales progress here.</div>
+        {% endif %}
+    </section>
 
     <div class="card">
 

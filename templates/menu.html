@@ -5234,6 +5234,26 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 #mainPageFallbackBtn:hover{background:#4b5563}
 </style>
+<style id="four-column-menu-cart-separation">
+/* Keep every product grid inside its own column, leaving the cart independent. */
+#shoppingSection .menu-grid { min-width: 0 !important; width: 100% !important; }
+#shoppingSection .menu-grid > * { min-width: 0 !important; }
+@media (min-width: 1200px) {
+  #shoppingSection { grid-template-columns: minmax(0, 1fr) minmax(300px, 370px) !important; column-gap: 30px !important; }
+  #shoppingSection .menu-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  #shoppingSection { grid-template-columns: minmax(0, 1fr) minmax(270px, 330px) !important; column-gap: 22px !important; }
+  #shoppingSection .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 651px) and (max-width: 899px) {
+  #shoppingSection { grid-template-columns: minmax(0, 1fr) minmax(240px, 290px) !important; column-gap: 16px !important; }
+  #shoppingSection .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 650px) {
+  #shoppingSection .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+</style>
 <script id="requested-shopping-navigation">
 document.addEventListener('DOMContentLoaded',function(){
  const shopping=document.getElementById('shoppingSection');
