@@ -5253,6 +5253,16 @@ document.addEventListener('DOMContentLoaded',function(){
 @media (max-width: 650px) {
   #shoppingSection .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+@media (min-width: 900px) {
+  #shoppingSection #menuGrid,
+  #shoppingSection #menuGridRight,
+  #shoppingSection .menu-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+  #shoppingSection .menu-item { min-width: 0 !important; }
+  #shoppingSection .menu-item img { display: block; width: 100%; height: 140px; object-fit: contain; }
+}
 </style>
 <script id="requested-shopping-navigation">
 document.addEventListener('DOMContentLoaded',function(){
@@ -5309,7 +5319,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}?v=blue-theme-3">
 </body>
 
 </html>
