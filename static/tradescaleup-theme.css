@@ -1,0 +1,83 @@
+/* Shared TradeScaleUp palette: light lavender, violet accents, and warm white surfaces. */
+:root {
+  --ts-bg: #f6f2ff;
+  --ts-surface: #ffffff;
+  --ts-surface-soft: #fbfaff;
+  --ts-ink: #392c57;
+  --ts-muted: #71668d;
+  --ts-accent: #7c4dce;
+  --ts-accent-hover: #663bb5;
+  --ts-soft-accent: #e9ddff;
+  --ts-border: #e2dafa;
+}
+html, body { background: var(--ts-bg) !important; color: var(--ts-ink); }
+body { background-image: none !important; }
+h1, h2, h3, h4 { color: var(--ts-ink) !important; }
+a:not(.logout):not(.danger):not(.delete) { color: var(--ts-accent); }
+a:not(.logout):not(.danger):not(.delete):hover { color: var(--ts-accent-hover); }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  border-color: var(--ts-border) !important;
+  background-color: var(--ts-surface-soft) !important;
+  color: var(--ts-ink) !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--ts-accent) !important;
+  box-shadow: 0 0 0 3px rgba(124, 77, 206, .16) !important;
+}
+.module-tabs, .admin-sidebar, .sidebar, .nav-bar {
+  background: #eee7fb !important;
+  color: var(--ts-ink) !important;
+  border-color: var(--ts-border) !important;
+}
+.module-tabs .sidebar-title, .module-tabs .sidebar-btn, .module-tabs .logout {
+  color: var(--ts-ink) !important;
+}
+.module-tabs .sidebar-btn:hover, .module-tabs .sidebar-btn.active {
+  background: var(--ts-soft-accent) !important;
+  border-color: var(--ts-accent) !important;
+  color: #4c2d83 !important;
+}
+button[type="submit"]:not([class*="danger"]):not([class*="delete"]),
+input[type="submit"], .submit-button, .add-cart-btn, .finish-shopping-btn,
+.checkout-wizard-next, .primary-button, .btn-primary {
+  background-color: var(--ts-accent) !important;
+  border-color: var(--ts-accent) !important;
+  color: #fff !important;
+}
+button[type="submit"]:not([class*="danger"]):not([class*="delete"]):hover,
+input[type="submit"]:hover, .submit-button:hover, .add-cart-btn:hover,
+.finish-shopping-btn:hover, .checkout-wizard-next:hover, .primary-button:hover, .btn-primary:hover {
+  background-color: var(--ts-accent-hover) !important;
+  border-color: var(--ts-accent-hover) !important;
+}
+.card, .panel, .summary-card, .dashboard-card, .menu-item, .cart-section,
+.details-card, .choice, .document-card, .sales-progress-card {
+  background-color: var(--ts-surface) !important;
+  border-color: var(--ts-border) !important;
+  color: var(--ts-ink);
+}
+table thead th { background-color: var(--ts-accent) !important; color: #fff !important; }
+table tbody tr:nth-child(even) td { background-color: #f5f0ff !important; }
+::selection { background: #e9ddff; color: #392c57; }
+
+/* Login page: preserve its full-screen benefits layout in the selected light theme. */
+.login-shell, .login-layout { background: var(--ts-bg) !important; color: var(--ts-ink) !important; }
+.hero-copy, .benefits li, .hero-note, .brand-name, .brand-caption { color: var(--ts-ink) !important; }
+.eyebrow, .live-indicator { color: var(--ts-accent) !important; }
+.benefit-icon, .brand-mark, .card-mark { background: var(--ts-soft-accent) !important; color: #4c2d83 !important; }
+.login-card, .card { background: #fff !important; border-color: var(--ts-border) !important; }
+.login-card h1, .login-card h2, .login-card p { color: var(--ts-ink); }
+.hero h1, .hero h2, .hero .brand-name { color: var(--ts-ink) !important; }
+.hero .benefits li { border-color: var(--ts-border) !important; background: #fff !important; }
+.admin-section#dashboard > .card:first-child {
+  background: linear-gradient(135deg, #f0e9fc, #e9ddff) !important;
+  color: var(--ts-ink) !important;
+}
+.admin-section#dashboard > .card:first-child h2,
+.admin-section#dashboard > .card:first-child p { color: var(--ts-ink) !important; }
+.secure-note { color: var(--ts-muted) !important; }
+
+@media (max-width: 720px) {
+  .module-tabs { background: #eee7fb !important; }
+  .module-tabs .sidebar-title { color: var(--ts-ink) !important; }
+}
