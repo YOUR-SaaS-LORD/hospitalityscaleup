@@ -1,7 +1,8 @@
-/* Shared TradeScaleUp palette: white pages, lavender cards, and blue controls. */
+/* Shared TradeScaleUp palette: lavender page background. */
 :root {
-  --ts-bg: #ffffff;
-  --ts-surface: #f6f2ff;
+  --ts-bg: #f6f2ff;
+  --ts-card: #fff0df;
+  --ts-surface: #ffffff;
   --ts-surface-soft: #ffffff;
   --ts-ink: #392c57;
   --ts-muted: #71668d;
@@ -31,14 +32,14 @@ input:focus, select:focus, textarea:focus {
 }
 .module-tabs .sidebar-title { color: var(--ts-ink) !important; }
 .module-tabs .sidebar-btn, .module-tabs .logout {
-  background: #2563eb !important;
-  border-color: #2563eb !important;
-  color: #fff !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #2563eb !important;
 }
 .module-tabs .sidebar-btn:hover, .module-tabs .sidebar-btn.active {
-  background: #1d4ed8 !important;
-  border-color: #1d4ed8 !important;
-  color: #fff !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #1d4ed8 !important;
 }
 .steps .step, .steps .step.active, .steps button.step {
   background: #2563eb !important;
@@ -60,10 +61,13 @@ button:not([class*="delete"]):not([class*="danger"]):hover, input[type="submit"]
   border-color: var(--ts-accent-hover) !important;
 }
 .card, .panel, .summary-card, .dashboard-card, .menu-item, .menu-card, .cart-section,
-.details-card, .choice, .document-card, .sales-progress-card, .product-progress {
-  background-color: var(--ts-surface) !important;
-  border-color: var(--ts-border) !important;
-  color: var(--ts-ink);
+.details-card, .choice, .sales-progress-card, .product-progress, .shopping-header,
+.department-section, .checkout-question, .cart-item, .info-panel, .stat {
+  background: #fff !important;
+  border: 1px solid var(--ts-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(57, 44, 87, .08) !important;
+  color: var(--ts-ink) !important;
 }
 table thead th { background-color: #2563eb !important; color: #fff !important; }
 table tbody tr:nth-child(even) td { background-color: #f5f0ff !important; }
@@ -77,20 +81,88 @@ table tbody tr:nth-child(even) td { background-color: #f5f0ff !important; }
 
 /* Login page: preserve its full-screen benefits layout in the selected light theme. */
 .login-shell, .login-layout { background: var(--ts-bg) !important; color: var(--ts-ink) !important; }
+.login-shell .auth-panel > .card, .login-shell .card { background: #fff !important; border: 1px solid var(--ts-border) !important; box-shadow: 0 8px 28px rgba(57,44,87,.1) !important; }
 .hero-copy, .benefits li, .hero-note, .brand-name, .brand-caption { color: var(--ts-ink) !important; }
 .eyebrow, .live-indicator { color: var(--ts-accent) !important; }
 .benefit-icon, .brand-mark, .card-mark { background: var(--ts-soft-accent) !important; color: #4c2d83 !important; }
-.login-card, .card { background: var(--ts-surface) !important; border-color: var(--ts-border) !important; }
+.login-card, .card { background: #fff !important; border-color: var(--ts-border) !important; box-shadow: 0 5px 18px rgba(57,44,87,.08) !important; }
 .login-card h1, .login-card h2, .login-card p { color: var(--ts-ink); }
 .hero h1, .hero h2, .hero .brand-name { color: var(--ts-ink) !important; }
-.hero .benefits li { border-color: var(--ts-border) !important; background: #fff !important; }
-.admin-section#dashboard > .card:first-child { background: var(--ts-surface) !important; color: var(--ts-ink) !important; }
+.hero .benefits li { border: 1px solid var(--ts-border) !important; border-radius: 14px !important; background: #fff !important; box-shadow: 0 5px 18px rgba(57,44,87,.08) !important; }
+.documentation-view-button, .documentation-print-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border: 1px solid var(--ts-accent) !important;
+  border-radius: 8px !important;
+  background: var(--ts-accent) !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+.documentation-view-button:hover, .documentation-print-button:hover {
+  border-color: var(--ts-accent-hover) !important;
+  background: var(--ts-accent-hover) !important;
+  color: #fff !important;
+}
 .admin-section#dashboard > .card:first-child h2,
 .admin-section#dashboard > .card:first-child p { color: var(--ts-ink) !important; }
 .secure-note { color: var(--ts-muted) !important; }
-.choice:hover { border-color: #2563eb !important; background: var(--ts-surface) !important; }
+.choice:hover { border-color: #2563eb !important; background: #fff !important; }
+.document-type-card.selected {
+  border: 2px solid #7c3aed !important;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, .14) !important;
+}
+
+/* Cards are reserved for document records and selectable document templates. */
+.documentation-card, .document-type-card, .document-card, .document-template-card,
+.template-card, .document-template {
+  background: #fff !important;
+  border: 1px solid var(--ts-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(57, 44, 87, .08) !important;
+  color: var(--ts-ink) !important;
+}
+
+/* Restore the card layout for shopping, cart, and dashboard panels. */
+.menu-grid > *, .menu-items > *, .products-grid > *, .items-grid > *,
+.menu-item, .menu-product, .product-card, .menu-card, .item-card, .food-card,
+.product, .menu-item-card, .cart-section, .cart-item, .shopping-header,
+.department-section, .details-card, .checkout-question, .sales-progress-card,
+.product-progress, .admin-section.active > .card {
+  background: #fff !important;
+  border: 1px solid var(--ts-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(57, 44, 87, .08) !important;
+}
+.info-card, .information-card, .stat-card, .stats-card, .metric-card,
+.order-card, [class*="info-card"], [class*="summary-card"],
+[class*="stat-card"], [class*="metric-card"], [class*="dashboard-card"] {
+  background: #fff !important;
+  border: 1px solid var(--ts-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(57, 44, 87, .08) !important;
+}
+#shoppingSection .menu-item, #shoppingSection .menu-grid > *,
+#shoppingSection .cart-section, #shoppingSection .cart-item,
+#shoppingSection .details-card, #shoppingSection .checkout-question,
+.login-shell .auth-panel > .card, .login-shell .login-card {
+  background: #fff !important;
+  border: 1px solid var(--ts-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(57, 44, 87, .08) !important;
+}
+html, body, .login-shell, .login-layout, .main-content { background-color: var(--ts-bg) !important; }
+table tbody tr:nth-child(even) td { background-color: transparent !important; }
 
 @media (max-width: 720px) {
   .module-tabs { background: #eee7fb !important; }
   .module-tabs .sidebar-title { color: var(--ts-ink) !important; }
+}
+
+/* Give document cards a distinct warm tint on the lavender page. */
+.documentation-card, .document-type-card, .document-card,
+.document-template-card, .template-card, .document-template {
+  background: var(--ts-card) !important;
 }

@@ -848,14 +848,14 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
     <div class="top-left">
         <a
         href="{{ url_for('logout') }}"
-        class="logout-button"
+        class="logout-button logout-action"
         >
         Logout
         </a>
         {% if can_switch_workspace %}
         <a
             href="{{ url_for('workspace', tenant_id=tenant_id) }}"
-            class="logout-button"
+            class="logout-button workspace-switch-action"
         >
             Switch Workspace
         </a>
@@ -3593,7 +3593,38 @@ document.addEventListener(
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
 })();
 </script>
-<link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}?v=blue-theme-3">
+<link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}?v=lavender-unboxed-11">
+<style id="department-account-actions">
+.top-left a.logout-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin: 0 8px 0 0;
+  padding: 9px 16px !important;
+  border: 1px solid #2563eb !important;
+  border-radius: 9px !important;
+  background: #2563eb !important;
+  color: #fff !important;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none !important;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.top-left a.workspace-switch-action:hover {
+  border-color: #1d4ed8 !important;
+  background: #1d4ed8 !important;
+}
+.top-left a.logout-action {
+  border-color: #dc2626 !important;
+  background: #dc2626 !important;
+}
+.top-left a.logout-action:hover {
+  border-color: #b91c1c !important;
+  background: #b91c1c !important;
+}
+</style>
 </body>
 
 </html>
