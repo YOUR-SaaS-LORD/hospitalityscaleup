@@ -1443,6 +1443,14 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 
     <div class="sidebar-divider"></div>
 
+    <button class="sidebar-btn" type="button" title="Menu Items" aria-label="Menu Items" data-section="menu" onclick="showSection('menu', this)">
+        <span aria-hidden="true">🍽️</span><span class="nav-label">Menu Items</span>
+    </button>
+
+    <button class="sidebar-btn" type="button" title="Add Menu Item" aria-label="Add Menu Item" data-section="add-menu" onclick="showSection('add-menu', this)">
+        <span aria-hidden="true">➕</span><span class="nav-label">Add Menu Item</span>
+    </button>
+
     <button class="sidebar-btn" type="button" title="Business Logo" aria-label="Business Logo" data-section="logo" onclick="showSection('logo', this)">
         <span aria-hidden="true">🖼️</span><span class="nav-label">Business Logo</span>
     </button>
@@ -1469,14 +1477,6 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 
     <button class="sidebar-btn" type="button" title="Stock Overview" aria-label="Stock Overview" data-section="stock-overview" onclick="showSection('stock-overview', this)">
         <span aria-hidden="true">📊</span><span class="nav-label">Stock Overview</span>
-    </button>
-
-    <button class="sidebar-btn" type="button" title="Add Menu Item" aria-label="Add Menu Item" data-section="add-menu" onclick="showSection('add-menu', this)">
-        <span aria-hidden="true">➕</span><span class="nav-label">Add Menu Item</span>
-    </button>
-
-    <button class="sidebar-btn" type="button" title="Menu Items" aria-label="Menu Items" data-section="menu" onclick="showSection('menu', this)">
-        <span aria-hidden="true">🍽️</span><span class="nav-label">Menu Items</span>
     </button>
 
     <div class="sidebar-divider"></div>
@@ -1578,19 +1578,6 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
         <div class="sales-progress-empty">Add products to stock to see their sales progress here.</div>
         {% endif %}
     </section>
-
-    <div class="card">
-
-        <h3>
-            Administration
-        </h3>
-
-        <p>
-            Manage your business, operators, departments,
-            stock, menu and business documentation.
-        </p>
-
-    </div>
 
 </section>
 
@@ -5901,8 +5888,8 @@ window.addEventListener(
      const dx=e.clientX-lastX; lastX=e.clientX;
      const max=el.scrollWidth-el.clientWidth;
      if(Math.abs(dx)>0.1 && max>2){
-       // Match the requested visual direction: cursor right -> table content right.
-       el.scrollLeft=Math.max(0,Math.min(max,el.scrollLeft-dx));
+       // Moving the pointer right moves the table content left, and vice versa.
+       el.scrollLeft=Math.max(0,Math.min(max,el.scrollLeft+dx));
      }
    },{passive:true});
    document.addEventListener('pointerleave',()=>{lastX=null;lastViewport=null;},true);
@@ -5910,7 +5897,17 @@ window.addEventListener(
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
 })();
 </script>
-<link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}?v=lavender-2">
+<style id="admin-lavender-theme">
+html, body { background: #f6f2ff !important; color: #392c57 !important; }
+body { background-image: none !important; }
+.main-content { background: transparent !important; }
+.dashboard-header h1, h1, h2, h3, h4 { color: #392c57 !important; }
+.admin-section#dashboard > .card:first-child { background: linear-gradient(135deg,#f0e9fc,#e9ddff) !important; color: #392c57 !important; }
+.admin-section#dashboard > .card:first-child h2, .admin-section#dashboard > .card:first-child p { color: #392c57 !important; }
+.sales-progress-fill { background: linear-gradient(90deg,#b99bea,#7c4dce) !important; }
+.sales-progress-card, .product-progress { border-color: #e2dafa !important; }
+</style>
 </body>
 
 </html>

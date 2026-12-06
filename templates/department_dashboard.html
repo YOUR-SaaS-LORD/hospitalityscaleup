@@ -3584,8 +3584,8 @@ document.addEventListener(
      const dx=e.clientX-lastX; lastX=e.clientX;
      const max=el.scrollWidth-el.clientWidth;
      if(Math.abs(dx)>0.1 && max>2){
-       // Match the requested visual direction: cursor right -> table content right.
-       el.scrollLeft=Math.max(0,Math.min(max,el.scrollLeft-dx));
+       // Moving the pointer right moves the table content left, and vice versa.
+       el.scrollLeft=Math.max(0,Math.min(max,el.scrollLeft+dx));
      }
    },{passive:true});
    document.addEventListener('pointerleave',()=>{lastX=null;lastViewport=null;},true);
