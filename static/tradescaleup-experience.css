@@ -92,6 +92,7 @@ body:has(.module-tabs) { padding: 0 !important; }
 .admin-section#dashboard > .card:first-child p { color: var(--ts-muted) !important; }
 .admin-section#dashboard > .admin-home-logo-card, .admin-section#dashboard > .sales-progress-card { min-width: 0; margin: 0 !important; padding: 24px !important; border-radius: var(--ts-radius) !important; }
 @media (max-width: 900px) { .module-tabs { width: 212px !important; } .main-content { width: calc(100% - 212px) !important; margin-left: 212px !important; padding-right: 20px !important; padding-left: 20px !important; } .admin-section#dashboard.active { grid-template-columns: 1fr !important; } }
+
 @media (max-width: 700px) {
   .module-tabs { inset: auto 0 0 0 !important; width: 100% !important; height: 70px !important; min-height: 70px !important; max-height: 70px !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 5px !important; overflow-x: auto !important; overflow-y: hidden !important; padding: 7px 10px !important; border-top: 1px solid #263a4b !important; }
   .module-tabs::before, .module-tabs .logout, .module-tabs .sidebar-divider { display: none !important; }
@@ -120,6 +121,7 @@ body:has(.top-bar) .brand-header { width: calc(100% + 48px) !important; margin: 
 .order-actions { gap: 8px; }
 .order-actions button { min-height: 40px; }
 .order-table-wrapper { max-width: 100%; overflow-x: auto; }
+
 @media (max-width: 700px) { body:has(.top-bar) { padding: 0 12px 24px !important; } body:has(.top-bar) .brand-header { width: calc(100% + 24px) !important; margin: 0 -12px 18px !important; } .top-bar { align-items: stretch !important; } .top-left { width: 100%; } .orders-section { padding: 16px; } .section-header { align-items: stretch !important; } }
 
 /* Customer storefront: product-first browsing, a useful cart rail, and a clean checkout. */
@@ -223,7 +225,7 @@ body:has(.module-tabs) .module-tabs > button.sidebar-btn.active {
 .module-tabs { transition: transform .22s ease !important; }
 .main-content { transition: width .22s ease, margin-left .22s ease, padding .22s ease; padding-left: 72px !important; }
 #adminSidebarToggle {
-  position: fixed; z-index: 1201; top: 20px; left: 260px; display: grid; place-items: center;
+  position: fixed; z-index: 1201; top: 20px; left: 194px; display: grid; place-items: center;
   width: 42px; height: 42px; min-height: 42px; margin: 0; padding: 0;
   border: 1px solid #d9e2e8 !important; border-radius: 11px !important;
   background: #fff !important; color: #284152 !important; box-shadow: 0 3px 12px rgba(17,39,54,.1);
@@ -236,6 +238,8 @@ body.sidebar-collapsed .module-tabs { transform: translateX(calc(-100% - 12px)) 
 body.sidebar-collapsed .main-content { width: 100% !important; margin-left: 0 !important; }
 body.sidebar-collapsed #adminSidebarToggle { left: 14px; }
 #sidebarOverlay { display: none; }
+
+@media (max-width: 900px) { #adminSidebarToggle { left: 158px; } }
 @media (max-width: 700px) {
   .module-tabs { inset: 0 auto 0 0 !important; width: min(280px, 84vw) !important; height: 100vh !important; min-height: 100vh !important; max-height: 100vh !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 5px !important; overflow-x: hidden !important; overflow-y: auto !important; padding: 22px 14px !important; border-top: 0 !important; box-shadow: 14px 0 40px rgba(10,25,38,.24) !important; }
   .module-tabs::before { display: block !important; margin: 1px 10px 26px !important; }
@@ -246,6 +250,7 @@ body.sidebar-collapsed #adminSidebarToggle { left: 14px; }
   .main-content { width: 100% !important; margin: 0 !important; padding: 76px 14px 92px !important; }
   body.sidebar-collapsed .module-tabs { transform: translateX(calc(-100% - 12px)) !important; }
   body.sidebar-mobile-open #sidebarOverlay { position: fixed; z-index: 999; inset: 0; display: block; background: rgba(12,26,38,.44); }
-  #adminSidebarToggle { top: 14px; left: 14px !important; }
+  #adminSidebarToggle { top: 14px; left: calc(min(280px, 84vw) - 54px) !important; }
+  body.sidebar-collapsed #adminSidebarToggle { left: 14px !important; }
   body.sidebar-collapsed .main-content { padding-left: 14px !important; }
 }
