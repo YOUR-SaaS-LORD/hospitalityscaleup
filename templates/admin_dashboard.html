@@ -2303,7 +2303,7 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 
                     <tr>
                         <th>Name</th>
-                        <th>Password</th>
+                        <th>Access</th>
                         <th>Action</th>
                     </tr>
 
@@ -2320,7 +2320,7 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
                         </td>
 
                         <td>
-                            {{ info.get("password") }}
+                            <span class="department-password-status">Password set</span>
                         </td>
 
                         <td>
@@ -2521,8 +2521,9 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 
                         <td>
                             <button type="button" class="delete-btn"
-                                    onclick="deleteStock('{{ item.name|e }}','{{ item.batch|default('')|e }}',this)">
-                                Delete
+                                    aria-label="Delete stock batch for {{ item.display_name if item.get('display_name') else item.name }}"
+                                    onclick="deleteStock('{{ item.name|e }}','{{ item.batch|default('')|e }}')">
+                                Delete Product
                             </button>
                         </td>
 
@@ -2667,13 +2668,15 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 
                 <form
                     method="POST"
-                    action="/admin/{{ tenant_id }}/delete_menu_item/{{ name|urlencode }}">
+                    action="/admin/{{ tenant_id }}/delete_menu_item/{{ name|urlencode }}"
+                    onsubmit="return confirm('Delete this product from the customer menu?');">
 
                     <button
                         type="submit"
-                        class="delete-btn">
+                        class="delete-btn"
+                        aria-label="Delete {{ name }}">
 
-                        Delete
+                        Delete Product
 
                     </button>
 
@@ -5916,6 +5919,35 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
   .module-tabs .sidebar-btn svg, .module-tabs .logout svg { width: 15px; height: 15px; }
 }
 </style>
+<style id="admin-dashboard-polish">
+/* Dashboard home: stronger hierarchy, balanced panels, and a clear upload action. */
+.admin-section#dashboard.active { grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr) !important; gap: 20px !important; align-items: stretch !important; }
+.admin-section#dashboard > .card:first-child { grid-column: 1 / -1 !important; min-height: 190px; display: flex; flex-direction: column; justify-content: center; padding: clamp(26px, 4vw, 46px) !important; border-radius: 20px !important; background: radial-gradient(ellipse at 90% 0%, rgba(124,77,206,.11), transparent 42%), #fff !important; box-shadow: 0 12px 34px rgba(57,44,87,.08) !important; }
+.admin-section#dashboard > .card:first-child h2 { margin: 0 0 10px; font-size: clamp(27px, 3vw, 36px) !important; letter-spacing: -.035em; }
+.admin-section#dashboard > .card:first-child p { max-width: 620px; margin: 0; color: #71668d !important; font-size: 16px; }
+.admin-section#dashboard > .admin-home-logo-card { width: 100%; max-width: none; margin: 0 !important; padding: 26px !important; border-radius: 18px !important; }
+.admin-home-logo-card h3, .sales-progress-card h3 { margin: 0 0 16px; font-size: 18px; letter-spacing: -.01em; }
+.admin-home-logo-card .logo-preview { display: grid; place-items: center; width: min(100%, 300px); min-height: 150px; margin: 0 0 18px; padding: 14px; border: 1px solid #eee8f8; border-radius: 14px; background: #faf9fd; }
+.admin-home-logo-card .logo-preview img { display: block; width: 100%; max-width: 270px; max-height: 150px; object-fit: contain; border-radius: 8px; }
+.admin-home-logo-card form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.admin-home-logo-card input[type="file"] { flex: 1 1 230px; min-width: 0; min-height: 44px; padding: 7px; border: 1px solid #e2dafa; border-radius: 9px; background: #fff; }
+.admin-home-logo-card button { min-height: 44px; margin: 0; padding: 10px 17px; border-radius: 9px; box-shadow: 0 4px 10px rgba(37,99,235,.16); }
+.admin-section#dashboard > .sales-progress-card { margin: 0 !important; padding: 26px !important; border-radius: 18px !important; }
+.admin-section#dashboard .sales-progress-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.admin-section#dashboard .sales-progress-head p { margin: 0; color: #71668d; }
+.admin-section#dashboard .live-indicator { flex: 0 0 auto; padding: 6px 10px; border: 1px solid #e5ddf4; border-radius: 999px; background: #f8f5fd; font-size: 12px; font-weight: 700; }
+@media (max-width: 760px) { .admin-section#dashboard.active { grid-template-columns: minmax(0, 1fr) !important; } .admin-section#dashboard > .card:first-child { min-height: 160px; } .admin-home-logo-card form { align-items: stretch; } .admin-home-logo-card button { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) { .admin-home-logo-card button { transition: transform .15s ease, box-shadow .15s ease; } .admin-home-logo-card button:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(37,99,235,.22); } }
+/* Keep department credentials private and the action column readable. */
+#departments .table-wrapper { width: 100%; overflow-x: auto; }
+#departments table { width: 100%; min-width: 480px; table-layout: fixed; }
+#departments th:nth-child(1), #departments td:nth-child(1) { width: 28%; }
+#departments th:nth-child(2), #departments td:nth-child(2) { width: auto; }
+#departments th:nth-child(3), #departments td:nth-child(3) { width: 140px; }
+#departments td { overflow-wrap: anywhere; }
+#departments td:last-child, #departments td:last-child form { text-align: center; white-space: nowrap; }
+#departments .delete-btn { width: auto; min-width: 84px; white-space: nowrap; }
+.department-password-status { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; background: #f3effb; color: #5b4780; font-size: 13px; font-weight: 600; }</style>
 </body>
 
 </html>
