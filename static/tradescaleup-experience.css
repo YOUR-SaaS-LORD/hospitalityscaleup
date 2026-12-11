@@ -172,3 +172,50 @@ body:has(#shoppingSection) > .container { width: min(1440px, 100%) !important; m
   #shoppingSection .menu-item img { height: 125px !important; }
 }
 @media (max-width: 420px) { body:has(#shoppingSection) .brand-header, body:has(.top-bar) .brand-header { width: calc(100% + 24px) !important; } #shoppingSection .menu-grid { grid-template-columns: 1fr !important; } #shoppingSection .menu-item { display: grid; grid-template-columns: 90px minmax(0,1fr); } #shoppingSection .menu-item img { grid-row: 1 / span 5; height: 100% !important; min-height: 116px; } }
+/* Keep the admin rail quiet except for the current destination. */
+body:has(.module-tabs) .module-tabs button.sidebar-btn {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #c2d0da !important;
+  box-shadow: none !important;
+}
+body:has(.module-tabs) .module-tabs button.sidebar-btn:hover:not(.active) {
+  background: #20384a !important;
+  color: #fff !important;
+}
+body:has(.module-tabs) .module-tabs > button.sidebar-btn.active {
+  border-color: rgba(87,208,182,.2) !important;
+  background: #1e3b4b !important;
+  color: #70dec5 !important;
+}
+
+/* Zones are locations/tables; show them as a useful grid, not a bullet list. */
+#zones .card { width: 100%; }
+#zones ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+#zones li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 13px 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 12px;
+  background: #f8fafb;
+  color: var(--ts-ink);
+  font-weight: 650;
+}
+#zones li form { display: inline-flex !important; flex: 0 0 auto; margin: 0; }
+#zones li .delete-btn { min-height: 36px; margin: 0; padding: 7px 12px; border-radius: 8px !important; }
+#zones h3 { margin: 0 0 14px; padding-top: 22px; border-top: 1px solid var(--ts-line); font-size: 17px; }
+#zones .card > form { display: flex; align-items: center; gap: 10px; max-width: 620px; }
+#zones .card > form input { flex: 1 1 260px; min-width: 0; }
+@media (max-width: 520px) { #zones ul { grid-template-columns: 1fr; } #zones .card > form { align-items: stretch; flex-direction: column; } }
