@@ -7198,6 +7198,8 @@ def gateway():
     # A single sign-in form resolves the destination from the credentials.
     # Existing role-specific URLs redirect here, so users never choose a role.
     requested_tenant_id = (request.values.get("tenant_id") or request.values.get("workspace_code") or "").strip().upper()
+    requested_destination = (request.values.get("destination") or "").strip().lower()
+    management_login = requested_destination == "management"
     setup_expires = request.values.get("setup_expires", "")
     setup_signature = request.values.get("setup_signature", "")
     setup_mode = valid_workspace_setup_claim(requested_tenant_id, setup_expires, setup_signature)
@@ -7228,6 +7230,7 @@ def gateway():
             setup_mode=setup_mode,
             setup_expires=setup_expires if setup_mode else "",
             setup_signature=setup_signature if setup_mode else "",
+            destination="management" if management_login else "",
         )
 
     if request.method == "GET":
@@ -7272,6 +7275,9 @@ def gateway():
         session[f"admin_user_{tenant_id}"] = username
         return redirect(url_for("admin_dashboard", tenant_id=tenant_id))
 
+    if management_login:
+        return render_unified_login("Invalid admin username or password.")
+
     assistants = load_users(tenant_id)
     assistant = assistants.get(username) if isinstance(assistants, dict) else None
     if isinstance(assistant, dict) and verify_stored_password(assistant.get("password"), password):
@@ -7283,12 +7289,6 @@ def gateway():
         if access == "both":
             return redirect(url_for("workspace", tenant_id=tenant_id))
         if access == "department":
-            department = next((item for item in allowed_departments if item != "all"), "")
-            if department:
-                session[f"department_logged_in_{tenant_id}"] = True
-                session[f"department_name_{tenant_id}"] = department
-                session["current_department"] = department
-                return redirect(url_for("department_dashboard", tenant_id=tenant_id))
             return redirect(url_for("workspace", tenant_id=tenant_id))
         if access == "customer":
             session["role"] = "customer"
@@ -7815,7 +7815,7 @@ def admin_login(tenant_id):
     5. Tenant logo loaded directly by Business ID
     """
 
-    return redirect(url_for("gateway", tenant_id=tenant_id))
+    return redirect(url_for("gateway", tenant_id=tenant_id, destination="management"))
 
     message = ""
 

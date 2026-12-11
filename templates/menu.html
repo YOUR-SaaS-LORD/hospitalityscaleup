@@ -1713,14 +1713,26 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
              HEADER
         ====================================================== -->
 
+        <aside class="customer-sidebar" aria-label="Customer navigation">
+            <div class="customer-sidebar-brand" aria-hidden="true">T</div>
+            {% if can_switch_workspace %}
+            <a class="customer-sidebar-link" href="{{ url_for('workspace', tenant_id=tenant_id) }}" title="Workspace">⌂</a>
+            {% endif %}
+            <a class="customer-sidebar-link active" href="{{ url_for('home', tenant_id=tenant_id) }}" title="Products">▦</a>
+            <button type="button" class="customer-sidebar-link" id="sidebarCartBtn" title="Cart">▢</button>
+            <a class="customer-sidebar-link customer-sidebar-logout" href="{{ url_for('logout') }}" title="Logout">↪</a>
+        </aside>
+
         <div class="shopping-header">
 
             <h1>
-                YOU MAY START SHOPPING!
+                Select Products
             </h1>
 
+            <a class="management-link" href="{{ url_for('gateway', tenant_id=tenant_id, destination='management') }}">Management</a>
+
             <p>
-                Select a department and choose your products.
+                Select a product and proceed to checkout
             </p>
 
             {% if can_switch_workspace %}
@@ -5417,6 +5429,421 @@ body:has(#shoppingSection) > .container {
 #shoppingSection .menu-item .add-cart-btn { margin-top: auto !important; }
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-experience.css') }}?v=pro-layout-5">
+<style id="customer-reference-layout">
+body:has(#shoppingSection) {
+  min-height: 100vh;
+  padding: 22px 22px 22px 82px !important;
+  background: #f4f6f8 !important;
+}
+body:has(#shoppingSection) > .container {
+  max-width: 1520px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.customer-sidebar {
+  position: fixed;
+  z-index: 1200;
+  inset: 22px auto 22px 22px;
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 6px;
+  border: 1px solid #edf0f2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(24, 44, 54, .08);
+}
+.customer-sidebar-brand {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #087f70;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 850;
+}
+.customer-sidebar-link {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent !important;
+  color: #60717d !important;
+  text-decoration: none;
+  font-size: 16px;
+  line-height: 1;
+  box-shadow: none !important;
+}
+.customer-sidebar-link.active {
+  background: #087f70 !important;
+  color: #fff !important;
+}
+.customer-sidebar-logout {
+  margin-top: auto;
+  color: #60717d !important;
+}
+.shopping-header {
+  min-height: 64px;
+  display: grid !important;
+  grid-template-columns: 180px minmax(220px, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 12px !important;
+  padding: 10px 14px 10px 18px !important;
+  border: 1px solid #edf0f2 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 4px 16px rgba(24, 44, 54, .04) !important;
+  text-align: left !important;
+}
+.shopping-header h1 {
+  grid-column: 1;
+  margin: 0 !important;
+  color: #1b2a33 !important;
+  font-size: 17px !important;
+  font-weight: 800;
+}
+.shopping-header .management-link {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #087f70;
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.shopping-header .management-link:hover {
+  background: #06685d;
+  color: #fff !important;
+}
+.shopping-header p {
+  display: none;
+}
+.shopping-header .workspace-switch-link,
+.shopping-header .logout-link {
+  display: none !important;
+}
+.steps {
+  display: none !important;
+}
+#shoppingSection {
+  grid-template-columns: minmax(0, 1fr) 330px !important;
+  gap: 12px 16px !important;
+  align-items: start !important;
+}
+#shoppingSection .department-section {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 240px);
+  align-items: center !important;
+  gap: 12px;
+  min-height: 78px;
+  margin: 0;
+  padding: 12px 14px !important;
+  border: 1px solid #edf0f2 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 4px 16px rgba(24,44,54,.04) !important;
+}
+#shoppingSection .department-section > label {
+  display: none;
+}
+#departmentSelect {
+  position: absolute;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0;
+  pointer-events: none;
+}
+.department-tabs {
+  grid-column: 1;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+}
+.department-tab {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #eef1f2;
+  border-radius: 9px;
+  background: #fff !important;
+  color: #53636d !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.department-tab.active {
+  border-color: #087f70;
+  background: #087f70 !important;
+  color: #fff !important;
+}
+#shoppingSection #searchArea {
+  grid-column: 2;
+  display: flex !important;
+}
+#shoppingSection .search-wrapper {
+  min-width: 220px;
+  width: 100%;
+  margin: 0;
+}
+#shoppingSection .search-wrapper input {
+  min-height: 48px !important;
+  padding-left: 42px !important;
+  border: 1px solid #eef1f2 !important;
+  border-radius: 9px !important;
+  background: #f7f8f8 !important;
+  box-shadow: none !important;
+  font-size: 12px;
+}
+#shoppingSection .search-icon {
+  left: 14px;
+  color: #75868f;
+}
+#shoppingSection .search-info,
+.search-results-label,
+.all-products-label,
+.no-products {
+  display: none !important;
+}
+#menuGrid,
+#menuGridRight {
+  grid-column: 1 !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+#menuGridRight {
+  display: none !important;
+}
+#shoppingSection .menu-item {
+  min-height: 280px;
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch;
+  padding: 12px !important;
+  overflow: hidden;
+  border: 1px solid #edf0f2 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 4px 14px rgba(24,44,54,.04) !important;
+}
+#shoppingSection .menu-item img {
+  height: 170px !important;
+  width: 100% !important;
+  margin: 0 0 10px !important;
+  border-radius: 7px;
+  background: #f6f7f7;
+  object-fit: contain;
+}
+#shoppingSection .menu-item h3 {
+  margin: 0 0 8px !important;
+  color: #1b2a33 !important;
+  font-size: 14px !important;
+  line-height: 1.25;
+}
+#shoppingSection .menu-item .department-label {
+  display: none;
+}
+#shoppingSection .menu-item .valuation {
+  display: none;
+}
+#shoppingSection .menu-item .price {
+  margin: auto 0 8px !important;
+  color: #087f70 !important;
+  font-size: 18px !important;
+  font-weight: 800;
+}
+#shoppingSection .menu-item label {
+  display: none;
+}
+#shoppingSection .menu-item .item-quantity {
+  width: 78px !important;
+  min-height: 38px !important;
+  margin: 0 0 8px !important;
+  border-radius: 7px !important;
+}
+#shoppingSection .menu-item .add-cart-btn {
+  width: 100% !important;
+  min-height: 40px;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  background: #087f70 !important;
+  color: #fff !important;
+  font-size: 12px;
+}
+#shoppingSection .cart-section {
+  grid-column: 2 !important;
+  grid-row: 2 / span 10 !important;
+  position: sticky;
+  top: 22px;
+  margin: 0 !important;
+  padding: 14px !important;
+  border: 1px solid #edf0f2 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 4px 16px rgba(24,44,54,.04) !important;
+}
+#shoppingSection .cart-header {
+  padding: 0 0 10px;
+  border-bottom: 1px solid #edf0f2;
+}
+#shoppingSection .cart-header h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 !important;
+  color: #1b2a33 !important;
+  font-size: 16px !important;
+}
+#shoppingSection .cart-count {
+  display: none;
+}
+#shoppingSection .cart-item {
+  grid-template-columns: 64px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #edf0f2;
+  background: #fff;
+  box-shadow: none;
+}
+#shoppingSection .cart-item img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: #f4f6f6;
+}
+#shoppingSection .cart-item-name {
+  font-size: 12px;
+  line-height: 1.3;
+}
+#shoppingSection .cart-item-department {
+  display: none;
+}
+#shoppingSection .cart-item-total {
+  color: #087f70;
+  font-size: 12px;
+}
+#shoppingSection .cart-total {
+  margin: 12px 0 10px;
+  padding: 12px 0 0;
+  border-top: 1px solid #edf0f2;
+  color: #087f70;
+  font-size: 16px;
+  text-align: right;
+}
+#shoppingSection .finish-shopping-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 8px !important;
+  background: #087f70 !important;
+  color: #fff !important;
+  font-size: 12px;
+}
+.checkout-drawer {
+  background: rgba(24,44,54,.28) !important;
+  backdrop-filter: blur(4px);
+}
+.checkout-drawer.open .details-card {
+  border: 1px solid #edf0f2 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 60px rgba(24,44,54,.16) !important;
+}
+@media (max-width: 980px) {
+  #menuGrid,
+  #menuGridRight { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #shoppingSection { grid-template-columns: minmax(0,1fr) 280px !important; }
+}
+@media (max-width: 650px) {
+  body:has(#shoppingSection) { padding: 10px 10px 82px 10px !important; }
+  .customer-sidebar {
+    inset: auto 8px 8px 8px;
+    width: auto;
+    height: 58px;
+    flex-direction: row;
+    justify-content: space-around;
+    border-radius: 12px;
+  }
+  .customer-sidebar-brand,
+  .customer-sidebar-logout { margin: 0; }
+  .shopping-header { grid-template-columns: 1fr auto; min-height: 54px; }
+  .shopping-header h1 { grid-column: 1; }
+  .shopping-header .management-link { grid-column: 2; grid-row: 1; }
+  #shoppingSection { display: flex !important; flex-direction: column; }
+  #shoppingSection .department-section { display: flex !important; flex-direction: column; align-items: stretch; }
+  .department-tabs { width: 100%; }
+  #shoppingSection #searchArea { width: 100%; }
+  #menuGrid,
+  #menuGridRight { width: 100%; grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+  #shoppingSection .cart-section {
+    position: static;
+    width: 100%;
+    order: 20;
+  }
+  #shoppingSection .menu-item { min-height: 250px; }
+  #shoppingSection .menu-item img { height: 140px !important; }
+}
+</style>
+<script>
+(function () {
+  const select = document.getElementById("departmentSelect");
+  const section = document.querySelector("#shoppingSection .department-section");
+  if (!select || !section) return;
+
+  const tabs = document.createElement("div");
+  tabs.className = "department-tabs";
+  tabs.setAttribute("aria-label", "Product categories");
+
+  const makeTab = (label, value) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "department-tab";
+    button.textContent = label;
+    button.dataset.value = value;
+    button.addEventListener("click", () => {
+      tabs.querySelectorAll(".department-tab").forEach(tab => tab.classList.remove("active"));
+      button.classList.add("active");
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    return button;
+  };
+
+  const allTab = makeTab("All Products", "");
+  allTab.classList.add("active");
+  tabs.appendChild(allTab);
+  Array.from(select.options).slice(1).forEach(option => {
+    tabs.appendChild(makeTab(option.textContent, option.value));
+  });
+  section.insertBefore(tabs, section.firstChild);
+
+  const cartButton = document.getElementById("sidebarCartBtn");
+  cartButton?.addEventListener("click", () => {
+    document.querySelector(".cart-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+})();
+</script>
 </body>
 
 </html>
