@@ -133,7 +133,7 @@
                 <div class="card-mark" aria-hidden="true">T</div>
                 <p class="eyebrow">{{ 'Get started' if setup_mode else ('Management' if destination else 'Welcome back') }}</p>
                 <h2>{{ 'Set up your admin account' if setup_mode else ('Sign in to management' if destination else 'Sign in to continue') }}</h2>
-                <p class="login-copy">{{ 'Create the administrator account for this business.' if setup_mode else ('Enter your administrator credentials to manage this business.' if destination else 'Sign in to manage your business workspace.') }}</p>
+                <p class="login-copy">{{ 'Create the administrator account for this business.' if setup_mode else ('Enter administrator or department credentials to manage this business.' if destination else 'Sign in to manage your business workspace.') }}</p>
                 {% if tenant_name and tenant_name != "SmartService" %}<p class="tenant-name">{{ tenant_name }}</p>{% endif %}
                 {% if error or message %}<div class="error" role="alert">{{ error or message }}</div>{% endif %}
                 <form method="POST" id="gatewayForm">

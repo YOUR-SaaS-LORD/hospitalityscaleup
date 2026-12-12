@@ -7155,12 +7155,20 @@ def workspace(tenant_id):
         return redirect(url_for("gateway", tenant_id=tenant_id))
 
     all_departments = load_departments(tenant_id)
+    if not isinstance(all_departments, dict):
+        all_departments = {}
     allowed_departments = user.get("departments", [])
     if not isinstance(allowed_departments, list):
         allowed_departments = []
-    department_names = list(all_departments.keys()) if "all" in allowed_departments else [
-        name for name in allowed_departments if name in all_departments
-    ]
+    department_lookup = {
+        str(name).strip().lower(): str(name).strip().lower()
+        for name in all_departments
+    }
+    department_names = list(department_lookup.values()) if "all" in allowed_departments else list(dict.fromkeys(
+        department_lookup[name.strip().lower()]
+        for name in allowed_departments
+        if isinstance(name, str) and name.strip().lower() in department_lookup
+    ))
 
     selected_area = request.args.get("area", "")
     selected_department = request.args.get("department", "").strip().lower()
@@ -7270,9 +7278,6 @@ def gateway():
         session[f"admin_user_{tenant_id}"] = username
         return redirect(url_for("admin_dashboard", tenant_id=tenant_id))
 
-    if management_login:
-        return render_unified_login("Invalid admin username or password.")
-
     assistants = load_users(tenant_id)
     assistant = assistants.get(username) if isinstance(assistants, dict) else None
     if isinstance(assistant, dict) and verify_stored_password(assistant.get("password"), password):
@@ -7281,9 +7286,32 @@ def gateway():
             allowed_departments = []
         if not allowed_departments:
             return render_unified_login("This account has no department access. Contact your administrator.")
+        available_departments = load_departments(tenant_id)
+        if not isinstance(available_departments, dict):
+            available_departments = {}
+        department_lookup = {
+            str(name).strip().lower(): str(name).strip().lower()
+            for name in available_departments
+        }
+        if "all" in allowed_departments:
+            allowed_departments = list(department_lookup.values())
+        else:
+            allowed_departments = list(dict.fromkeys(
+                department_lookup[name.strip().lower()]
+                for name in allowed_departments
+                if isinstance(name, str) and name.strip().lower() in department_lookup
+            ))
+        if not allowed_departments:
+            return render_unified_login("This account has no active department access. Contact your administrator.")
         session.update({"tenant_id": tenant_id, "role": "department", "user_id": username})
         session["multi_access"] = False
         session["user_departments"] = allowed_departments
+        if len(allowed_departments) == 1:
+            department = allowed_departments[0]
+            session[f"department_logged_in_{tenant_id}"] = True
+            session[f"department_name_{tenant_id}"] = department
+            session["current_department"] = department
+            return redirect(url_for("department_dashboard", tenant_id=tenant_id))
         return redirect(url_for("workspace", tenant_id=tenant_id))
 
     departments = load_departments(tenant_id)
@@ -11031,8 +11059,13 @@ def cancel_order(tenant_id):
 
 @app.route("/logout")
 def logout():
+    tenant_id = session.get("tenant_id")
     session.clear()
-    return redirect(url_for("gateway"))
+    return redirect(url_for(
+        "gateway",
+        tenant_id=tenant_id or None,
+        destination="management",
+    ))
 
 
 
