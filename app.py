@@ -156,7 +156,7 @@ def load_users(tenant_id):
     if isinstance(data, list):
         return {
             user: {
-                "access": "both",
+                "access": "department",
                 "departments": ["all"]
             }
             for user in data
@@ -7154,21 +7154,16 @@ def workspace(tenant_id):
     if not isinstance(user, dict):
         return redirect(url_for("gateway", tenant_id=tenant_id))
 
-    access = str(user.get("access", "customer")).strip().lower()
-    if access not in ("customer", "department", "both"):
-        return redirect(url_for("gateway", tenant_id=tenant_id))
-
     all_departments = load_departments(tenant_id)
     allowed_departments = user.get("departments", [])
+    if not isinstance(allowed_departments, list):
+        allowed_departments = []
     department_names = list(all_departments.keys()) if "all" in allowed_departments else [
         name for name in allowed_departments if name in all_departments
     ]
 
     selected_area = request.args.get("area", "")
     selected_department = request.args.get("department", "").strip().lower()
-    if selected_area == "customer" and access in ("customer", "both"):
-        session["role"] = "customer"
-        return redirect(url_for("home", tenant_id=tenant_id))
     if selected_area == "department" and selected_department in department_names:
         session["role"] = "department"
         session[f"department_logged_in_{tenant_id}"] = True
@@ -7181,7 +7176,7 @@ def workspace(tenant_id):
         "workspace.html",
         tenant_id=tenant_id,
         tenant_name=config.get("name", "Business"),
-        access=access,
+        access="department",
         departments=department_names,
         current_logo=get_tenant_logo(tenant_id)[0],
     )
@@ -7281,18 +7276,15 @@ def gateway():
     assistants = load_users(tenant_id)
     assistant = assistants.get(username) if isinstance(assistants, dict) else None
     if isinstance(assistant, dict) and verify_stored_password(assistant.get("password"), password):
-        access = str(assistant.get("access", "customer")).lower()
-        session.update({"tenant_id": tenant_id, "role": access, "user_id": username})
-        session["multi_access"] = access == "both"
         allowed_departments = assistant.get("departments", [])
+        if not isinstance(allowed_departments, list):
+            allowed_departments = []
+        if not allowed_departments:
+            return render_unified_login("This account has no department access. Contact your administrator.")
+        session.update({"tenant_id": tenant_id, "role": "department", "user_id": username})
+        session["multi_access"] = False
         session["user_departments"] = allowed_departments
-        if access == "both":
-            return redirect(url_for("workspace", tenant_id=tenant_id))
-        if access == "department":
-            return redirect(url_for("workspace", tenant_id=tenant_id))
-        if access == "customer":
-            session["role"] = "customer"
-            return redirect(url_for("home", tenant_id=tenant_id))
+        return redirect(url_for("workspace", tenant_id=tenant_id))
 
     departments = load_departments(tenant_id)
     department = departments.get(username.lower()) if isinstance(departments, dict) else None
@@ -10445,18 +10437,32 @@ def add_user(tenant_id):
 
     password = request.form.get("password", "")
 
-    access = request.form.get("access", "customer")
-
     departments = request.form.getlist("departments")
 
     if not user_id or not password:
         return redirect(url_for("admin_dashboard", tenant_id=tenant_id))
 
+    configured_departments = load_departments(tenant_id)
+    if not isinstance(configured_departments, dict):
+        configured_departments = {}
+    if "all" in departments:
+        departments = ["all"]
+    else:
+        available_departments = {str(name).strip().lower(): name for name in configured_departments}
+        departments = list(dict.fromkeys(
+            available_departments[name.strip().lower()]
+            for name in departments
+            if name.strip().lower() in available_departments
+        ))
+    if not departments:
+        flash("Choose at least one department or All Departments before adding the operator.", "error")
+        return redirect(url_for("admin_dashboard", tenant_id=tenant_id) + "#users")
+
     users = load_users(tenant_id)
 
     users[user_id] = {
         "password": generate_password_hash(password),
-        "access": access,
+        "access": "department",
         "departments": departments
     }
 

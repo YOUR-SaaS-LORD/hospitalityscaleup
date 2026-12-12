@@ -24,20 +24,15 @@
         <h1>Choose your workspace</h1>
         <p>Signed in as an account with {{ access }} access.</p>
         <div class="choices">
-            {% if access in ['customer', 'both'] %}
-                <a class="choice" href="{{ url_for('workspace', tenant_id=tenant_id, area='customer') }}">Customer Portal</a>
-            {% endif %}
-            {% if access in ['department', 'both'] %}
-                {% if departments %}
-                    <strong>Department Dashboard</strong>
-                    <div class="department-list">
-                        {% for department in departments %}
-                            <a class="choice" href="{{ url_for('workspace', tenant_id=tenant_id, area='department', department=department) }}">{{ department|title }}</a>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p>No departments are assigned to this account yet.</p>
-                {% endif %}
+            {% if departments %}
+                <strong>Choose a department</strong>
+                <div class="department-list">
+                    {% for department in departments %}
+                        <a class="choice" href="{{ url_for('workspace', tenant_id=tenant_id, area='department', department=department) }}">{{ department|title }}</a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No departments are assigned to this account yet.</p>
             {% endif %}
         </div>
         <a class="logout" href="{{ url_for('logout') }}">Logout</a>
