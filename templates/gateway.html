@@ -140,8 +140,12 @@
                     <input type="hidden" name="setup_expires" value="{{ setup_expires }}">
                     <input type="hidden" name="setup_signature" value="{{ setup_signature }}">
                     {% endif %}
+                    {% if destination and tenant_id %}
+                    <input type="hidden" name="tenant_id" id="tenant_id" value="{{ tenant_id }}">
+                    {% else %}
                     <label for="tenant_id">Business ID</label>
                     <input type="text" name="tenant_id" id="tenant_id" placeholder="Enter your business ID" value="{{ tenant_id or '' }}" autocomplete="organization" required {% if setup_mode %}readonly{% endif %}>
+                    {% endif %}
                     <label for="username">Username</label>
                     <input type="text" name="username" id="username" placeholder="Enter your username" autocomplete="username" required>
                     <label for="password">Password</label>

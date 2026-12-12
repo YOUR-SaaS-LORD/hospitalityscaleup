@@ -1532,11 +1532,11 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
     <div class="card">
 
         <h2>
-           Welcome back
+           Welcome back, {{ admin_username or "Administrator" }}
         </h2>
 
         <p>
-            Select a module from the navigation tabs above to manage your business.
+            Managing {{ tenant_name }} (Business ID: {{ tenant_id }}). Select a module from the navigation to continue.
         </p>
 
     </div>

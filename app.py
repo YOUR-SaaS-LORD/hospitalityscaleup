@@ -8850,6 +8850,10 @@ def admin_dashboard(tenant_id):
         admin=session.get(
             f"admin_{tenant_id}"
         ),
+        admin_username=session.get(
+            f"admin_user_{tenant_id}",
+            ""
+        ),
 
         # ====================================================
         # DOCUMENTATION
