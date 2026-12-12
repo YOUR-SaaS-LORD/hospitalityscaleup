@@ -1965,7 +1965,7 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                         class="finish-shopping-btn"
                         disabled
                     >
-                        Finish Shopping →
+                        Finish Order
                     </button>
 
                 </div>
@@ -3040,8 +3040,14 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                                     '${escapeJS(department)}'
                                 )
                             "
+                            aria-label="Add to cart"
                         >
-                            Add to Cart
+                            <svg aria-hidden="true" viewBox="0 0 24 24">
+                                <path d="M3 4h2l2.2 11h10.9l2.1-8H6"/>
+                                <circle cx="9" cy="19" r="1.5"/>
+                                <circle cx="17" cy="19" r="1.5"/>
+                            </svg>
+                            <span>Add</span>
                         </button>
 
                       `;
@@ -5738,8 +5744,51 @@ body:has(#shoppingSection) > .container {
     width: 100%;
     order: 20;
   }
-  #shoppingSection .menu-item { min-height: 250px; }
-  #shoppingSection .menu-item img { height: 140px !important; }
+  #shoppingSection .menu-item { min-height: 0 !important; }
+  #shoppingSection .menu-item img { height: 84px !important; }
+}
+#shoppingSection .menu-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+#shoppingSection .menu-item {
+  min-height: 0 !important;
+  padding: 9px !important;
+  gap: 0;
+}
+#shoppingSection .menu-item img {
+  height: 96px !important;
+  margin-bottom: 8px !important;
+  object-fit: contain !important;
+}
+#shoppingSection .menu-item .price { margin: 0 0 7px !important; }
+#shoppingSection .menu-item .item-quantity {
+  width: 64px !important;
+  min-height: 34px !important;
+  margin: 0 0 7px !important;
+  padding: 5px 8px !important;
+}
+#shoppingSection .menu-item .add-cart-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100% !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 7px 8px !important;
+  font-size: 13px !important;
+}
+#shoppingSection .menu-item .add-cart-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#shoppingSection .finish-shopping-btn { font-size: 14px !important; }
+@media (min-width: 651px) {
+  #shoppingSection .menu-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important; }
+  #shoppingSection .menu-item img { height: 110px !important; }
 }
 </style>
 </body>
