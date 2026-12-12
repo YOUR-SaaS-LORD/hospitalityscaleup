@@ -5840,7 +5840,7 @@ window.addEventListener(
 </script>
 <link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}?v=lavender-unboxed-11">
 <style id="admin-lavender-theme">
-html, body { background: #f6f2ff !important; color: #392c57 !important; }
+html, body { background: #edf5f4 !important; color: #263d3b !important; }
 body { background-image: none !important; }
 .main-content { background: transparent !important; }
 .dashboard-header h1, h1, h2, h3, h4 { color: #392c57 !important; }
@@ -5931,7 +5931,7 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
 .admin-section#dashboard .sales-progress-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .admin-section#dashboard .sales-progress-head p { margin: 0; color: #71668d; }
 .admin-section#dashboard .live-indicator { flex: 0 0 auto; padding: 6px 10px; border: 1px solid #e5ddf4; border-radius: 999px; background: #f8f5fd; font-size: 12px; font-weight: 700; }
-.admin-section#business-logo.active { display: flex; justify-content: center; }
+.admin-section#business-logo.active { display: flex; justify-content: center; width: calc(100% + 78px); margin-left: -78px; }
 .business-logo-card { width: min(100%, 760px); margin: 0 auto !important; padding: clamp(22px, 4vw, 34px) !important; border-radius: 18px !important; text-align: center; }
 .business-logo-eyebrow { margin: 0 0 6px !important; color: #087f70 !important; font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
 .business-logo-card h2 { margin: 0 0 8px; }
@@ -5942,6 +5942,7 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
 .business-logo-card button { min-height: 44px; margin: 0; padding: 10px 17px; border-radius: 9px; }
 .sales-progress-card h3 { margin: 0 0 16px; font-size: 18px; letter-spacing: -.01em; }
 @media (max-width: 760px) { .admin-home-hero { min-height: 0; } .admin-hero-benefits { grid-template-columns: 1fr; } .business-logo-card form { align-items: stretch; } .business-logo-card button { width: 100%; } }
+@media (max-width: 720px) { .admin-section#business-logo.active { width: calc(100% + 50px); margin-left: -50px; } }
 @media (prefers-reduced-motion: no-preference) { .business-logo-card button { transition: transform .15s ease, box-shadow .15s ease; } .business-logo-card button:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(37,99,235,.22); } }
 /* Keep department credentials private and the action column readable. */
 #departments .table-wrapper { width: 100%; overflow-x: auto; }
