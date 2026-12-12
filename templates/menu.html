@@ -1573,10 +1573,10 @@ table.ai-table tbody tr:nth-child(even) td,
 <style id="warm-information-cards">
 /* Warm color belongs to information cards, not the page background. */
 html, body {
-  background-color: #f8e9d8 !important;
+  background-color: #c9ebfa !important;
   background-image: none !important;
 }
-body { background: #f8e9d8 !important; min-height: 100vh; }
+body { background: #c9ebfa !important; min-height: 100vh; }
 /* Common dashboard/menu information panels and summary cards */
 .info-card, .information-card, .summary-card, .stat-card, .stats-card,
 .metric-card, .dashboard-card, .order-card, .menu-card, .product-card,
@@ -1605,7 +1605,7 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 <style id="marketplace-menu-refresh">
 /* A consistent warm marketplace surface with high-contrast shopping cards. */
 :root { --market-accent: #f68b1e; --market-accent-dark: #d96f00; --market-surface: #fff; --market-border: #e7d5c2; --market-text: #2b2b2b; }
-html, body { background: #f8e9d8 !important; }
+html, body { background: #c9ebfa !important; }
 body { padding: 0; color: var(--market-text); }
 .container { width: min(1280px, 100%); margin: 0 auto; padding: 22px; background: transparent !important; box-shadow: none !important; border-radius: 0; }
 .shopping-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 20px 24px; margin: 0 0 18px; text-align: left; background: var(--market-surface); border-radius: 10px; box-shadow: 0 2px 8px rgba(92,53,21,.10); }
@@ -1806,9 +1806,10 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
 
         <form
             method="POST"
-            action="{{ url_for('place_order') }}"
+            action="{{ url_for('place_order', tenant_id=tenant_id) }}"
             id="orderForm"
         >
+            <input type="hidden" name="tenant_id" value="{{ tenant_id }}">
 
             <!-- =================================================
                  FLASH MESSAGES
@@ -5456,7 +5457,7 @@ body:has(#shoppingSection) > .container {
 body:has(#shoppingSection) {
   min-height: 100vh;
   padding: 22px !important;
-  background: #edf5f4 !important;
+  background: #c9ebfa !important;
 }
 body:has(#shoppingSection) > .container {
   max-width: 1520px !important;

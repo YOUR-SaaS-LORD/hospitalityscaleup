@@ -689,20 +689,29 @@ def save_departments(tenant_id, data):
 # PLACE ORDER
 # ============================================================
 
-@app.route("/place_order", methods=["POST"])
-def place_order():
+@app.route("/place_order", defaults={"tenant_id": None}, methods=["POST"])
+@app.route("/place_order/<tenant_id>", methods=["POST"])
+def place_order(tenant_id):
 
     # ============================================================
     # TENANT
     # ============================================================
 
-    tenant_id = session.get("tenant_id")
+    tenant_id = tenant_id or request.form.get("tenant_id") or session.get("tenant_id")
 
     if not tenant_id:
 
         return jsonify({
             "success": False,
             "error": "Tenant missing."
+        }), 400
+
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except ValueError:
+        return jsonify({
+            "success": False,
+            "error": "Invalid Business ID."
         }), 400
 
     # ============================================================
