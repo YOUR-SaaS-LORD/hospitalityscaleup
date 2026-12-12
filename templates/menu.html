@@ -1366,6 +1366,22 @@
 
         }
 
+        .operation-toast {
+            position: fixed;
+            z-index: 4000;
+            top: max(16px, env(safe-area-inset-top));
+            left: 50%;
+            width: min(92vw, 560px);
+            margin: 0;
+            padding: 14px 18px;
+            border: 1px solid #a5d6a7;
+            border-radius: 12px;
+            background: #e8f5e9;
+            color: #236b32;
+            box-shadow: 0 8px 26px rgba(24,44,54,.18);
+            transform: translateX(-50%);
+        }
+
         /* =====================================================
            FLASH
         ====================================================== */
@@ -1815,20 +1831,12 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                  FLASH MESSAGES
             ================================================== -->
 
-            {% with messages = get_flashed_messages() %}
-
-                {% if messages %}
-
-                    {% for message in messages %}
-
-                        <div class="flash-message">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">
                             {{ message }}
                         </div>
-
-                    {% endfor %}
-
-                {% endif %}
-
+                {% endfor %}
             {% endwith %}
 
             <!-- =================================================
@@ -4802,6 +4810,25 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                                     "successMessage"
                                 );
 
+                            const confirmation =
+                                "Order submitted successfully. Order: " +
+                                (data.order_id || "") +
+                                (data.location
+                                    ? ". Location: " + data.location
+                                    : "");
+                            success.textContent = confirmation;
+                            success.classList.add("show", "operation-toast");
+                            success.setAttribute("role", "status");
+                            success.setAttribute("aria-live", "polite");
+                            sessionStorage.setItem(
+                                "storefront-operation-feedback",
+                                confirmation
+                            );
+
+                            window.setTimeout(function() {
+                                window.location.reload();
+                            }, 1400);
+
                             success.innerHTML = `
 
                                 ✓ Order submitted successfully!
@@ -5915,6 +5942,23 @@ body:has(#shoppingSection) { padding-bottom: 100px !important; }
   #shoppingSection .menu-item img { height: 110px !important; }
 }
 </style>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const message = sessionStorage.getItem("storefront-operation-feedback");
+            if (!message) return;
+
+            sessionStorage.removeItem("storefront-operation-feedback");
+            const toast = document.getElementById("successMessage");
+            toast.textContent = message;
+            toast.classList.add("show", "operation-toast");
+            toast.setAttribute("role", "status");
+            toast.setAttribute("aria-live", "polite");
+            window.setTimeout(function() {
+                toast.classList.remove("show");
+            }, 5000);
+        });
+    </script>
+
 </body>
 
 </html>

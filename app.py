@@ -7204,6 +7204,23 @@ def root_redirect():
     return redirect(url_for("gateway"))
 
 
+@app.after_request
+def add_operation_feedback(response):
+    redirect_path = urllib.parse.urlsplit(response.location or "").path.lower()
+    if (
+        request.method == "POST"
+        and response.status_code in (301, 302, 303, 307, 308)
+        and not session.get("_flashes")
+        and request.endpoint != "gateway"
+        and not any(
+            path_part in redirect_path
+            for path_part in ("/gateway", "/login", "admin_login")
+        )
+    ):
+        flash("Operation completed successfully.", "success")
+    return response
+
+
 @app.route("/gateway", methods=["GET", "POST"])
 def gateway():
 

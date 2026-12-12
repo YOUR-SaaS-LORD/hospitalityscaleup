@@ -416,6 +416,16 @@ tr:hover {
     margin-bottom: 15px;
     font-weight: bold;
 }
+.flash-message.success {
+    border: 1px solid #a5d6a7;
+    background: #e8f5e9;
+    color: #236b32;
+}
+.flash-message.error {
+    border: 1px solid #ef9a9a;
+    background: #ffebee;
+    color: #c62828;
+}
 
 /* =========================================================
    LOGO
@@ -1517,20 +1527,12 @@ body { background: #c9ebfa !important; min-height: 100vh; }
 
 <!-- FLASH -->
 
-{% with messages = get_flashed_messages() %}
-
-    {% if messages %}
-
-        {% for message in messages %}
-
-            <div class="flash-message">
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
                 {{ message }}
             </div>
-
-        {% endfor %}
-
-    {% endif %}
-
+    {% endfor %}
 {% endwith %}
 
 <!-- =========================================================
@@ -4109,6 +4111,24 @@ document.addEventListener("submit", function(event) {
     }
 });
 
+function showAdminOperationFeedback() {
+    const message = sessionStorage.getItem("admin-operation-feedback");
+    if (!message) return;
+
+    sessionStorage.removeItem("admin-operation-feedback");
+    const notice = document.createElement("div");
+    notice.className = "flash-message success";
+    notice.setAttribute("role", "status");
+    notice.textContent = message;
+    const header = document.querySelector(".dashboard-header");
+    if (header) header.insertAdjacentElement("afterend", notice);
+}
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", showAdminOperationFeedback, { once: true });
+} else {
+    showAdminOperationFeedback();
+}
+
 /* =========================================================
    HASH
 ========================================================= */
@@ -4368,6 +4388,10 @@ function deleteStock(name, batch) {
 
             }
 
+            sessionStorage.setItem(
+                "admin-operation-feedback",
+                data.message || "Stock item deleted successfully."
+            );
             location.reload();
 
         });
