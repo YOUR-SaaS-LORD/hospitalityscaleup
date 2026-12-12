@@ -108,8 +108,9 @@
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
     </style>
 </head>
-<body>
+<body{% if destination %} class="management-login"{% endif %}>
     <main class="login-shell">
+        {% if not destination %}
         <section class="hero" aria-labelledby="heroTitle">
             <div class="brand" aria-label="TradeScaleUp">
                 <span class="brand-mark" aria-hidden="true">T</span>
@@ -125,6 +126,7 @@
             </ul>
             <p class="hero-note">One workspace for the work that moves your business forward.</p>
         </section>
+        {% endif %}
 
         <section class="auth-panel" aria-label="Sign in">
             <div class="card">
@@ -157,5 +159,33 @@
         </section>
     </main>
 <link rel="stylesheet" href="{{ url_for('static', filename='tradescaleup-theme.css') }}?v=lavender-unboxed-11">
+<style id="management-login-layout">
+body.management-login {
+    min-height: 100vh;
+    background: #f4f6f8 !important;
+}
+body.management-login .login-shell {
+    width: min(520px, 100%);
+    min-height: 100vh;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    padding: 24px;
+    background: transparent !important;
+}
+body.management-login .auth-panel {
+    width: 100%;
+    max-width: 460px;
+}
+body.management-login .auth-panel .card {
+    padding: clamp(26px, 6vw, 42px);
+}
+@media (max-width: 520px) {
+    body.management-login .login-shell {
+        padding: 18px;
+    }
+}
+</style>
 </body>
 </html>

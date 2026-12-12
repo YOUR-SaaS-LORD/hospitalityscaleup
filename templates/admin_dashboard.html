@@ -1465,6 +1465,10 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21V4h11v17M15 9h5v12M8 8h3M8 12h3M8 16h3M18 13v1M18 17v1M2 21h20"/></svg><span class="nav-label">Departments</span>
     </button>
 
+    <button class="sidebar-btn" type="button" title="Logo Settings" aria-label="Logo Settings" data-section="business-logo" onclick="showSection('business-logo', this)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><span class="nav-label">Logo Settings</span>
+    </button>
+
     <button class="sidebar-btn" type="button" title="Stock and Stock Overview" aria-label="Stock and Stock Overview" data-section="stock" onclick="showSection('stock', this)">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zM3 8v9l9 5 9-5V8M12 13v9"/></svg><span class="nav-label">Stock and Stock Overview</span>
     </button>
@@ -1529,31 +1533,22 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
 
 <section id="dashboard" class="admin-section active">
 
-    <div class="card">
-
-        <h2>
-           Welcome back, {{ admin_username or "Administrator" }}
-        </h2>
-
-        <p>
-            Managing {{ tenant_name }} (Business ID: {{ tenant_id }}). Select a module from the navigation to continue.
-        </p>
-
-    </div>
-
-    <div class="card admin-home-logo-card">
-        <h3>Business Logo</h3>
-        {% if current_logo %}
-        <div class="logo-preview">
-            <img src="{{ url_for('static', filename=current_logo) }}" alt="Current business logo">
+    <div class="card admin-home-hero">
+        <div class="admin-hero-brand" aria-label="TradeScaleUp">
+            <span class="admin-hero-mark" aria-hidden="true">T</span>
+            <span>
+                <strong>TradeScaleUp</strong>
+                <small>SALES · STOCK · SERVICE</small>
+            </span>
         </div>
-        {% else %}
-        <p>No logo uploaded yet.</p>
-        {% endif %}
-        <form method="POST" action="/admin/{{ tenant_id }}/upload_logo" enctype="multipart/form-data">
-            <input type="file" name="logo" accept="image/*" required>
-            <button type="submit">{{ 'Update Business Logo' if current_logo else 'Add Business Logo' }}</button>
-        </form>
+        <p class="admin-hero-eyebrow">A clearer way to run your business</p>
+        <h2>Make every sale count.</h2>
+        <p class="admin-hero-copy">Keep your products, stock, and customer orders moving together—so you can spend less time chasing updates and more time growing your business.</p>
+        <ul class="admin-hero-benefits">
+            <li><span aria-hidden="true">↗</span>See sales and product progress at a glance.</li>
+            <li><span aria-hidden="true">▤</span>Keep inventory and menu items organized.</li>
+            <li><span aria-hidden="true">✓</span>Manage orders from one simple workspace.</li>
+        </ul>
     </div>
 
     <section class="sales-progress-card" aria-labelledby="salesProgressTitle">
@@ -1590,6 +1585,25 @@ body { background: #f8e9d8 !important; min-height: 100vh; }
     </section>
 
 </section>
+
+    <section id="business-logo" class="admin-section">
+        <div class="card business-logo-card">
+            <p class="business-logo-eyebrow">Business settings</p>
+            <h2>Logo Settings</h2>
+            <p>Upload or replace the logo shown across your business workspace.</p>
+            {% if current_logo %}
+            <div class="logo-preview">
+                <img src="{{ url_for('static', filename=current_logo) }}" alt="Current business logo">
+            </div>
+            {% else %}
+            <p>No logo uploaded yet.</p>
+            {% endif %}
+            <form method="POST" action="/admin/{{ tenant_id }}/upload_logo" enctype="multipart/form-data">
+                <input type="file" name="logo" accept="image/*" required>
+                <button type="submit">{{ 'Update Business Logo' if current_logo else 'Add Business Logo' }}</button>
+            </form>
+        </div>
+    </section>
 
 <!-- =========================================================
      DOCUMENTATION STORE
@@ -5925,24 +5939,34 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
 }
 </style>
 <style id="admin-dashboard-polish">
-/* Dashboard home: stronger hierarchy, balanced panels, and a clear upload action. */
-.admin-section#dashboard.active { grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr) !important; gap: 20px !important; align-items: stretch !important; }
-.admin-section#dashboard > .card:first-child { grid-column: 1 / -1 !important; min-height: 190px; display: flex; flex-direction: column; justify-content: center; padding: clamp(26px, 4vw, 46px) !important; border-radius: 20px !important; background: radial-gradient(ellipse at 90% 0%, rgba(124,77,206,.11), transparent 42%), #fff !important; box-shadow: 0 12px 34px rgba(57,44,87,.08) !important; }
-.admin-section#dashboard > .card:first-child h2 { margin: 0 0 10px; font-size: clamp(27px, 3vw, 36px) !important; letter-spacing: -.035em; }
-.admin-section#dashboard > .card:first-child p { max-width: 620px; margin: 0; color: #71668d !important; font-size: 16px; }
-.admin-section#dashboard > .admin-home-logo-card { width: 100%; max-width: none; margin: 0 !important; padding: 26px !important; border-radius: 18px !important; }
-.admin-home-logo-card h3, .sales-progress-card h3 { margin: 0 0 16px; font-size: 18px; letter-spacing: -.01em; }
-.admin-home-logo-card .logo-preview { display: grid; place-items: center; width: min(100%, 300px); min-height: 150px; margin: 0 0 18px; padding: 14px; border: 1px solid #eee8f8; border-radius: 14px; background: #faf9fd; }
-.admin-home-logo-card .logo-preview img { display: block; width: 100%; max-width: 270px; max-height: 150px; object-fit: contain; border-radius: 8px; }
-.admin-home-logo-card form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.admin-home-logo-card input[type="file"] { flex: 1 1 230px; min-width: 0; min-height: 44px; padding: 7px; border: 1px solid #e2dafa; border-radius: 9px; background: #fff; }
-.admin-home-logo-card button { min-height: 44px; margin: 0; padding: 10px 17px; border-radius: 9px; box-shadow: 0 4px 10px rgba(37,99,235,.16); }
+/* Dashboard home: product operations overview with the app introduction. */
+.admin-section#dashboard.active { grid-template-columns: minmax(0, 1fr) !important; gap: 20px !important; align-items: stretch !important; }
+.admin-home-hero { grid-column: 1 / -1 !important; min-height: 360px; display: flex; flex-direction: column; justify-content: center; padding: clamp(26px, 4vw, 46px) !important; border-radius: 20px !important; background: radial-gradient(ellipse at 90% 0%, rgba(124,77,206,.11), transparent 42%), #fff !important; box-shadow: 0 12px 34px rgba(57,44,87,.08) !important; }
+.admin-hero-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; color: #392c57; }
+.admin-hero-mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: #f6f2ff; color: #4c2d83; font-size: 23px; font-weight: 900; }
+.admin-hero-brand strong { display: block; font-size: 17px; font-weight: 800; }
+.admin-hero-brand small { display: block; margin-top: 3px; color: #71668d; font-size: 10px; letter-spacing: .2em; }
+.admin-hero-eyebrow { margin: 0 0 12px !important; color: #2563eb !important; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.admin-home-hero h2 { margin: 0 0 12px; color: #392c57 !important; font-size: clamp(30px, 4vw, 44px) !important; letter-spacing: -.04em; }
+.admin-hero-copy { max-width: 700px; margin: 0 !important; color: #71668d !important; font-size: 16px; line-height: 1.65; }
+.admin-hero-benefits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 0; padding: 0; list-style: none; }
+.admin-hero-benefits li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 13px; border: 1px solid #e2dafa; border-radius: 12px; background: #fff; color: #392c57; font-size: 13px; line-height: 1.45; }
+.admin-hero-benefits li span { flex: 0 0 30px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #f6f2ff; color: #4c2d83; font-weight: 800; }
 .admin-section#dashboard > .sales-progress-card { margin: 0 !important; padding: 26px !important; border-radius: 18px !important; }
 .admin-section#dashboard .sales-progress-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .admin-section#dashboard .sales-progress-head p { margin: 0; color: #71668d; }
 .admin-section#dashboard .live-indicator { flex: 0 0 auto; padding: 6px 10px; border: 1px solid #e5ddf4; border-radius: 999px; background: #f8f5fd; font-size: 12px; font-weight: 700; }
-@media (max-width: 760px) { .admin-section#dashboard.active { grid-template-columns: minmax(0, 1fr) !important; } .admin-section#dashboard > .card:first-child { min-height: 160px; } .admin-home-logo-card form { align-items: stretch; } .admin-home-logo-card button { width: 100%; } }
-@media (prefers-reduced-motion: no-preference) { .admin-home-logo-card button { transition: transform .15s ease, box-shadow .15s ease; } .admin-home-logo-card button:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(37,99,235,.22); } }
+.business-logo-card { width: min(100%, 760px); margin: 0 !important; padding: clamp(22px, 4vw, 34px) !important; border-radius: 18px !important; }
+.business-logo-eyebrow { margin: 0 0 6px !important; color: #087f70 !important; font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.business-logo-card h2 { margin: 0 0 8px; }
+.business-logo-card .logo-preview { display: grid; place-items: center; width: min(100%, 360px); min-height: 160px; margin: 20px 0; padding: 14px; border: 1px solid #e2dafa; border-radius: 14px; background: #faf9fd; }
+.business-logo-card .logo-preview img { display: block; width: 100%; max-width: 300px; max-height: 160px; object-fit: contain; border-radius: 8px; }
+.business-logo-card form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.business-logo-card input[type="file"] { flex: 1 1 230px; min-width: 0; min-height: 44px; padding: 7px; border: 1px solid #e2dafa; border-radius: 9px; background: #fff; }
+.business-logo-card button { min-height: 44px; margin: 0; padding: 10px 17px; border-radius: 9px; }
+.sales-progress-card h3 { margin: 0 0 16px; font-size: 18px; letter-spacing: -.01em; }
+@media (max-width: 760px) { .admin-home-hero { min-height: 0; } .admin-hero-benefits { grid-template-columns: 1fr; } .business-logo-card form { align-items: stretch; } .business-logo-card button { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) { .business-logo-card button { transition: transform .15s ease, box-shadow .15s ease; } .business-logo-card button:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(37,99,235,.22); } }
 /* Keep department credentials private and the action column readable. */
 #departments .table-wrapper { width: 100%; overflow-x: auto; }
 #departments table { width: 100%; min-width: 480px; table-layout: fixed; }
