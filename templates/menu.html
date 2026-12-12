@@ -1787,6 +1787,7 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
             >
                 Finish Order
             </button>
+            <span id="orderActionSummary" aria-live="polite">Your cart is empty</span>
         </div>
 
         <section id="customerCancelPanel" class="card" hidden style="display:none;margin:20px auto;padding:20px;max-width:900px;text-align:left">
@@ -2986,11 +2987,18 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
             */
 
             const quantityHTML =
-                outOfStock
-
-                    ? ""
-
-                    : `
+                existing
+                    ? `
+                        <div class="item-card-cart-controls" aria-label="Cart quantity controls">
+                            <button type="button" class="quantity-btn" aria-label="Remove one" onclick="decreaseItemCard('${escapeJS(name)}','${escapeJS(department)}')">−</button>
+                            <strong>${currentQty}</strong>
+                            <button type="button" class="quantity-btn" aria-label="Add one" onclick="increaseItemCard('${escapeJS(name)}','${escapeJS(department)}')">+</button>
+                            <button type="button" class="remove-btn" onclick="removeItemCard('${escapeJS(name)}','${escapeJS(department)}')">Remove</button>
+                        </div>
+                      `
+                    : outOfStock
+                        ? ""
+                        : `
 
                         <label>
                             Quantity
@@ -3014,7 +3022,9 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
             */
 
             const buttonHTML =
-                outOfStock
+                existing
+                    ? ""
+                    : outOfStock
 
                     ? `
 
@@ -3297,6 +3307,7 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
             renderCart();
 
             updateCartData();
+            renderDepartmentProducts();
 
             showPageMessage(
                 "✓ " +
@@ -3334,6 +3345,11 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                     "finishShoppingBtn"
                 );
 
+            const orderSummary =
+                document.getElementById(
+                    "orderActionSummary"
+                );
+
             if (
                 cart.length === 0
             ) {
@@ -3351,6 +3367,9 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
 
                 cartTotal.textContent =
                     "Total: 0.00";
+
+                orderSummary.textContent =
+                    "Your cart is empty";
 
                 finishButton.disabled =
                     true;
@@ -3480,6 +3499,12 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                 "Total: " +
                 total.toFixed(2);
 
+            orderSummary.textContent =
+                itemCount +
+                (itemCount === 1 ? " item" : " items") +
+                " · Total: " +
+                total.toFixed(2);
+
             finishButton.disabled =
                 false;
 
@@ -3547,6 +3572,7 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
             renderCart();
 
             updateCartData();
+            renderDepartmentProducts();
 
         }
 
@@ -3582,6 +3608,7 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
             renderCart();
 
             updateCartData();
+            renderDepartmentProducts();
 
         }
 
@@ -3609,7 +3636,31 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
             renderCart();
 
             updateCartData();
+            renderDepartmentProducts();
 
+        }
+
+        function findCartItemIndex(itemName, department) {
+            return cart.findIndex(
+                cartItem =>
+                    cartItem.name === itemName &&
+                    cartItem.department === department
+            );
+        }
+
+        function increaseItemCard(itemName, department) {
+            const index = findCartItemIndex(itemName, department);
+            if (index !== -1) increaseCartItem(index);
+        }
+
+        function decreaseItemCard(itemName, department) {
+            const index = findCartItemIndex(itemName, department);
+            if (index !== -1) decreaseCartItem(index);
+        }
+
+        function removeItemCard(itemName, department) {
+            const index = findCartItemIndex(itemName, department);
+            if (index !== -1) removeCartItem(index);
         }
 
         /*
@@ -5786,17 +5837,21 @@ body:has(#shoppingSection) > .container {
 }
 #shoppingSection .finish-shopping-btn { font-size: 14px !important; }
 .order-action-bar {
-  position: sticky;
-  top: max(8px, env(safe-area-inset-top));
-  z-index: 1200;
-  display: flex;
-  justify-content: center;
-  width: min(100%, 520px);
-  margin: 0 auto 12px;
-  padding: 0 8px;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2500;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e4ecea;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 -6px 22px rgba(24,44,54,.10);
+  backdrop-filter: blur(12px);
 }
 .order-action-bar .finish-shopping-btn {
-  width: 100%;
+  width: min(100%, 520px);
   min-height: 48px;
   border: 0;
   border-radius: 10px !important;
@@ -5806,12 +5861,54 @@ body:has(#shoppingSection) > .container {
   font-size: 15px !important;
   font-weight: 800;
 }
+.order-action-bar #orderActionSummary {
+  color: #53636d;
+  font-size: 12px;
+  font-weight: 700;
+}
 .order-action-bar .finish-shopping-btn:disabled {
   cursor: not-allowed;
   opacity: .58;
 }
 #shoppingSection .menu-item { height: 100%; }
 #shoppingSection .menu-item .add-cart-btn { margin-top: auto !important; }
+#shoppingSection .cart-section { display: none !important; }
+#shoppingSection .item-card-cart-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+#shoppingSection .item-card-cart-controls .quantity-btn {
+  flex: 0 0 34px;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: #087f70 !important;
+  color: #fff !important;
+  font-size: 20px;
+  font-weight: 800;
+}
+#shoppingSection .item-card-cart-controls strong {
+  min-width: 22px;
+  color: #1b2a33;
+  text-align: center;
+}
+#shoppingSection .item-card-cart-controls .remove-btn {
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #fcebea !important;
+  color: #b42318 !important;
+  font-size: 11px;
+  font-weight: 700;
+}
+body:has(#shoppingSection) { padding-bottom: 100px !important; }
 @media (min-width: 651px) {
   #shoppingSection .menu-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important; }
   #shoppingSection .menu-item img { height: 110px !important; }
