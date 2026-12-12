@@ -154,6 +154,9 @@
                     <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
                     <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to TradeScaleUp' }}</button>
                 </form>
+                {% if destination == 'management' and tenant_id %}
+                <a class="customer-return-link" href="{{ url_for('home', tenant_id=tenant_id) }}">Back to customer page</a>
+                {% endif %}
                 <p class="secure-note">Your business workspace is protected by your account credentials.</p>
             </div>
         </section>
@@ -180,6 +183,19 @@ body.management-login .auth-panel {
 }
 body.management-login .auth-panel .card {
     padding: clamp(26px, 6vw, 42px);
+}
+body.management-login .customer-return-link {
+    display: block;
+    margin: 18px 0 0;
+    color: #087f70;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+body.management-login .customer-return-link:hover {
+    color: #06685d;
+    text-decoration: underline;
 }
 @media (max-width: 520px) {
     body.management-login .login-shell {

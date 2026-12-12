@@ -1311,12 +1311,13 @@ table.ai-table tbody tr:nth-child(even) td,
     overflow-x: auto;
     overflow-y: hidden;
     cursor: grab;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    touch-action: pan-y;
+    scrollbar-width: thin;
+    touch-action: auto;
     overscroll-behavior-x: contain;
 }
-.table-drag-viewport::-webkit-scrollbar { display: none; }
+.table-drag-viewport::-webkit-scrollbar { height: 8px; }
+.table-drag-viewport::-webkit-scrollbar-thumb { border-radius: 8px; background: #b7a8d7; }
+.table-drag-viewport::-webkit-scrollbar-track { background: #f0ebf8; }
 .table-drag-viewport.is-dragging { cursor: grabbing; user-select: none; }
 .table-drag-viewport > table { margin-left: 0; }
 .table-drag-viewport.is-dragging table { pointer-events: none; }
@@ -5804,23 +5805,8 @@ window.addEventListener(
      }
    }
    viewport.style.setProperty('cursor','ew-resize','important');
-   viewport.style.setProperty('touch-action','pan-y','important');
-   viewport.style.setProperty('scrollbar-width','none','important');
-   viewport.style.setProperty('-ms-overflow-style','none','important');
-   // Center once there is overflow, so the cursor can move in either direction.
-   function center(){
-     if(!viewport.isConnected) return;
-     const max=Math.max(0,viewport.scrollWidth-viewport.clientWidth);
-     if(max>2 && viewport.dataset.wsCentered!=='1'){
-       viewport.scrollLeft=Math.round(max/2); viewport.dataset.wsCentered='1';
-     }
-   }
-   requestAnimationFrame(()=>requestAnimationFrame(center));
-   // Recheck after fonts, generated content, or AI rendering changes dimensions.
-   if(window.ResizeObserver){
-     const ro=new ResizeObserver(()=>{ if(viewport.dataset.wsCentered!=='1') center(); });
-     ro.observe(viewport); ro.observe(el);
-   }
+   viewport.style.setProperty('touch-action','auto','important');
+   viewport.style.setProperty('scrollbar-width','thin','important');
  }
  function scan(root){
    if(!root) return;
@@ -5945,12 +5931,13 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
 .admin-section#dashboard .sales-progress-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .admin-section#dashboard .sales-progress-head p { margin: 0; color: #71668d; }
 .admin-section#dashboard .live-indicator { flex: 0 0 auto; padding: 6px 10px; border: 1px solid #e5ddf4; border-radius: 999px; background: #f8f5fd; font-size: 12px; font-weight: 700; }
-.business-logo-card { width: min(100%, 760px); margin: 0 !important; padding: clamp(22px, 4vw, 34px) !important; border-radius: 18px !important; }
+.admin-section#business-logo.active { display: flex; justify-content: center; }
+.business-logo-card { width: min(100%, 760px); margin: 0 auto !important; padding: clamp(22px, 4vw, 34px) !important; border-radius: 18px !important; text-align: center; }
 .business-logo-eyebrow { margin: 0 0 6px !important; color: #087f70 !important; font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
 .business-logo-card h2 { margin: 0 0 8px; }
-.business-logo-card .logo-preview { display: grid; place-items: center; width: min(100%, 360px); min-height: 160px; margin: 20px 0; padding: 14px; border: 1px solid #e2dafa; border-radius: 14px; background: #faf9fd; }
+.business-logo-card .logo-preview { display: grid; place-items: center; width: min(100%, 360px); min-height: 160px; margin: 20px auto; padding: 14px; border: 1px solid #e2dafa; border-radius: 14px; background: #faf9fd; }
 .business-logo-card .logo-preview img { display: block; width: 100%; max-width: 300px; max-height: 160px; object-fit: contain; border-radius: 8px; }
-.business-logo-card form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.business-logo-card form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 .business-logo-card input[type="file"] { flex: 1 1 230px; min-width: 0; min-height: 44px; padding: 7px; border: 1px solid #e2dafa; border-radius: 9px; background: #fff; }
 .business-logo-card button { min-height: 44px; margin: 0; padding: 10px 17px; border-radius: 9px; }
 .sales-progress-card h3 { margin: 0 0 16px; font-size: 18px; letter-spacing: -.01em; }
