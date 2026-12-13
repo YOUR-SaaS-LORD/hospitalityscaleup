@@ -40,8 +40,11 @@ the HospitalityScaleUp cloud when internet access returns.
    ```powershell
    python -c "import secrets; print(secrets.token_urlsafe(40))"
    ```
-   Run it twice. Put the first result in `HS_HUB_CUSTOMER_TOKEN` and the
-   second in `HS_HUB_DEPARTMENT_TOKEN`.
+   Run it once for the customer token and once for every department. Put the
+   first result in `HS_HUB_CUSTOMER_TOKEN`; set `HS_HUB_DEPARTMENT_TOKENS` to
+   a JSON object mapping each exact lowercase department name to its own
+   unique secret, for example `{"kitchen":"...","bar":"..."}`. Each
+   department device uses only its department's token.
 6. Put the key from the admin pairing page in `HS_HUB_CLOUD_SYNC_TOKEN`.
 7. Keep `HS_HUB_CLOUD_URL` set to the deployed HospitalityScaleUp URL and
    add that same HTTPS origin to `HS_HUB_ALLOWED_ORIGINS`.
