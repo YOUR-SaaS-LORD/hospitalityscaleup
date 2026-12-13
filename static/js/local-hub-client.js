@@ -22,6 +22,7 @@
       headers: {
         ...(options.headers || {}),
         Authorization: 'Bearer ' + config.token,
+        'X-HS-Client-Role': role,
         ...(options.body ? {'Content-Type': 'application/json'} : {})
       },
       cache: 'no-store'
@@ -83,7 +84,7 @@
           const response = await fetch(base + '/health', {cache:'no-store'});
           const health = await response.json();
           if (!response.ok || !health.success || String(health.tenant_id || '').toUpperCase() !== tenant) throw new Error('The hub is unavailable or belongs to a different business.');
-          await authFetch('/api/v1/orders?department=' + encodeURIComponent(department || 'general') + '&limit=1');
+          await authFetch('/api/v1/pairing/test');
           panel.remove();
           showNotice('Local Hub pairing verified and saved on this device.');
           if (role === 'department') loadDepartmentOrders();
