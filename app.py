@@ -29,6 +29,7 @@ import urllib.request
 import urllib.error
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
+from itsdangerous import URLSafeTimedSerializer
 from flask_socketio import SocketIO
 from psycopg.conninfo import make_conninfo
 from psycopg_pool import ConnectionPool
@@ -649,7 +650,18 @@ def local_hub_cloud_sync(tenant_id):
             data=form_data,
             headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
         ):
-            session["user_id"] = "local-hub"
+            identity_token = str(data.get("identity_token") or "")
+            if identity_token:
+                try:
+                    identity = URLSafeTimedSerializer(app.secret_key, salt="hs-local-hub-identity-v1").loads(identity_token, max_age=30 * 24 * 60 * 60)
+                except Exception:
+                    identity = {}
+            else:
+                identity = {}
+            if identity.get("tenant_id") == tenant_id and identity.get("role") == "customer" and identity.get("user_id"):
+                session["user_id"] = str(identity["user_id"])
+            else:
+                session["user_id"] = "local-hub"
             result = place_order(tenant_id)
             response = result[0] if isinstance(result, tuple) else result
             status_code = result[1] if isinstance(result, tuple) and len(result) > 1 else getattr(response, "status_code", 200)
@@ -732,7 +744,14 @@ def add_hospitality_offline_support(response):
     html = response.get_data(as_text=True)
     role = "department" if tenant_id and session.get(f"department_logged_in_{tenant_id}") else "customer"
     department = str(session.get(f"department_name_{tenant_id}", "")).strip().lower() if role == "department" else ""
-    context = {"tenant_id": tenant_id or "", "role": role, "department": department}
+    identity_token = ""
+    if tenant_id:
+        identity_token = URLSafeTimedSerializer(app.secret_key, salt="hs-local-hub-identity-v1").dumps({
+            "tenant_id": tenant_id,
+            "user_id": session.get("user_id"),
+            "role": str(session.get("role") or "customer"),
+        })
+    context = {"tenant_id": tenant_id or "", "role": role, "department": department, "identity_token": identity_token}
     injection = (
         '<link rel="manifest" href="/static/manifest.json">'
         '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';window.HS_LOCAL_HUB_CONTEXT=' + json.dumps(context) + ';</script>'
