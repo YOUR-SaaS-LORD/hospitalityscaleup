@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path
 
 from flask import Flask, jsonify, request
+from waitress import serve
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
@@ -22,10 +23,8 @@ DEPARTMENT_TOKEN = os.environ.get("HS_HUB_DEPARTMENT_TOKEN", "").strip()
 CLOUD_SYNC_TOKEN = os.environ.get("HS_HUB_CLOUD_SYNC_TOKEN", "").strip()
 CLOUD_URL = os.environ.get("HS_HUB_CLOUD_URL", "https://hospitalityscaleup.onrender.com").strip().rstrip("/")
 DB_PATH = Path(os.environ.get("HS_HUB_DB", "data/hospitalityscaleup-hub.sqlite3"))
-HOST = os.environ.get("HS_HUB_HOST", "0.0.0.0")
+HOST = os.environ.get("HS_HUB_HOST", "127.0.0.1")
 PORT = int(os.environ.get("HS_HUB_PORT", "8765"))
-TLS_CERT = os.environ.get("HS_HUB_TLS_CERT", "").strip()
-TLS_KEY = os.environ.get("HS_HUB_TLS_KEY", "").strip()
 ALLOWED_ORIGINS = {
     x.strip().rstrip("/")
     for x in os.environ.get(
@@ -284,7 +283,5 @@ def sync_pending_orders():
 if __name__ == "__main__":
     if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKEN:
         raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN and HS_HUB_DEPARTMENT_TOKEN.")
-    if not TLS_CERT or not TLS_KEY:
-        raise SystemExit("Set HS_HUB_TLS_CERT and HS_HUB_TLS_KEY to a certificate trusted by business devices.")
     threading.Thread(target=sync_pending_orders, daemon=True, name="hs-cloud-sync").start()
-    app.run(host=HOST, port=PORT, threaded=True, ssl_context=(TLS_CERT, TLS_KEY), use_reloader=False)
+    serve(app, host=HOST, port=PORT, threads=16)
