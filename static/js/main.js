@@ -1,9 +1,4 @@
-// Register Service Worker
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/static/js/sw.js')
-        .then(() => console.log('SW registered'))
-        .catch(err => console.log('SW error:', err));
-}
+// The root-scoped service worker is registered centrally by offline.js at /sw.js.
 
 // Capture GPS coordinates
 function getLocation() {
@@ -49,6 +44,6 @@ if(orderForm){
 }
 
 // Ask permission for notifications
-if(Notification.permission !== "granted"){
-    Notification.requestPermission();
+if("Notification" in window && Notification.permission === "default"){
+    Notification.requestPermission().catch(() => {});
 }
