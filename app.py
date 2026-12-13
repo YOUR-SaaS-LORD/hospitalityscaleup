@@ -819,7 +819,7 @@ def add_hospitality_offline_support(response):
         manifest_link
         + '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';window.HS_LOCAL_HUB_CONTEXT=' + json.dumps(context) + ';</script>'
         '<script defer src="/static/js/local-hub-client.js?v=1"></script>'
-        '<script defer src="/static/js/offline.js?v=3"></script>'
+        '<script defer src="/static/js/offline.js?v=4"></script>'
     )
     if "</head>" in html:
         html = html.replace("</head>", injection + "</head>", 1)
