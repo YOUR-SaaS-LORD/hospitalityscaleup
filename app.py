@@ -621,11 +621,15 @@ def local_hub_cloud_sync(tenant_id):
     expected_items = data.get("expected_items")
     if isinstance(expected_items, list):
         current_menu = normalize_menu(load_menu_items(tenant_id))
+        current_menu_lookup = {
+            str(name).strip().lower(): item
+            for name, item in current_menu.items()
+        } if isinstance(current_menu, dict) else {}
         for expected_item in expected_items:
             if not isinstance(expected_item, dict):
                 continue
             item_name = str(expected_item.get("name") or "").strip()
-            current_item = current_menu.get(item_name) if isinstance(current_menu, dict) else None
+            current_item = current_menu_lookup.get(item_name.lower())
             if not current_item:
                 return jsonify(success=False, error=f"{item_name or 'An item'} is no longer on the current menu. This offline order needs review."), 409
             current_department = str(current_item.get("department") or "general").strip().lower()
