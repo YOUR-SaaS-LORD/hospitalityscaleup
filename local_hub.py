@@ -170,6 +170,11 @@ def receive_order():
         return jsonify(success=False, error="Business workspace mismatch."), 403
     if not order_id or len(order_id) > 120:
         return jsonify(success=False, error="A valid order ID is required."), 400
+    existing_conn = db()
+    existing = existing_conn.execute("SELECT order_id FROM local_orders WHERE order_id=? AND tenant_id=?", (order_id, TENANT_ID)).fetchone()
+    existing_conn.close()
+    if existing:
+        return jsonify(success=True, duplicate=True, order_id=order_id, message="This order is already stored on the Local Hub."), 202
     if not isinstance(entries, list) or not entries or len(entries) > 100:
         return jsonify(success=False, error="Invalid offline order details."), 400
 
@@ -433,7 +438,7 @@ def sync_pending_orders():
         time.sleep(12)
 
 if __name__ == "__main__":
-    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS:
-        raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN and HS_HUB_DEPARTMENT_TOKENS (JSON mapping department names to unique secrets).")
+    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS or not CLOUD_SYNC_TOKEN:
+        raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN, HS_HUB_DEPARTMENT_TOKENS and HS_HUB_CLOUD_SYNC_TOKEN.")
     threading.Thread(target=sync_pending_orders, daemon=True, name="hs-cloud-sync").start()
     serve(app, host=HOST, port=PORT, threads=16)
