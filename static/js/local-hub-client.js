@@ -55,7 +55,7 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = 'Local Hub';
-    button.style.cssText = 'position:fixed;right:12px;top:12px;z-index:99990;border:0;border-radius:9px;padding:10px 13px;background:#123b35;color:#fff;font-weight:700;box-shadow:0 3px 12px #0002;cursor:pointer';
+    button.style.cssText = 'position:fixed;right:64px;top:12px;z-index:99990;border:0;border-radius:9px;padding:10px 13px;background:#123b35;color:#fff;font-weight:700;box-shadow:0 3px 12px #0002;cursor:pointer';
     button.addEventListener('click', () => {
       let panel = document.getElementById('hs-local-hub-settings');
       if (panel) { panel.remove(); return; }
