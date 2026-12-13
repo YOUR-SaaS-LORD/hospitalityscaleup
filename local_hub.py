@@ -58,7 +58,8 @@ def db():
             created_at REAL NOT NULL,
             updated_at REAL NOT NULL,
             department_statuses TEXT NOT NULL DEFAULT '{}',
-            synced_at REAL
+            synced_at REAL,
+            cloud_order_id TEXT
         )
     """)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(local_orders)")}
@@ -66,6 +67,8 @@ def db():
         conn.execute("ALTER TABLE local_orders ADD COLUMN department_statuses TEXT NOT NULL DEFAULT '{}'")
     if "synced_at" not in columns:
         conn.execute("ALTER TABLE local_orders ADD COLUMN synced_at REAL")
+    if "cloud_order_id" not in columns:
+        conn.execute("ALTER TABLE local_orders ADD COLUMN cloud_order_id TEXT")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS local_catalog (
             tenant_id TEXT PRIMARY KEY,
@@ -294,6 +297,7 @@ def list_orders():
             statuses = json.loads(row["department_statuses"] or "{}")
             result.append({
                 "order_id": row["order_id"],
+                "cloud_order_id": row["cloud_order_id"],
                 "department": department,
                 "order": {**preview, "items": items},
                 "status": statuses.get(department, "Pending"),
@@ -396,8 +400,8 @@ def sync_pending_orders():
                     if result.get("success"):
                         conn = db()
                         conn.execute(
-                            "UPDATE local_orders SET synced_at=?,updated_at=? WHERE order_id=? AND tenant_id=?",
-                            (time.time(), time.time(), row["order_id"], TENANT_ID),
+                            "UPDATE local_orders SET synced_at=?,updated_at=?,cloud_order_id=? WHERE order_id=? AND tenant_id=?",
+                            (time.time(), time.time(), result.get("cloud_order_id"), row["order_id"], TENANT_ID),
                         )
                         conn.commit()
                         conn.close()
