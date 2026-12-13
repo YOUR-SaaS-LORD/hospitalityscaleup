@@ -1,0 +1,6 @@
+# Replace this hostname with the private DNS name assigned to the hub.
+hospitality-hub.business.lan {
+    tls internal
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8765
+}
