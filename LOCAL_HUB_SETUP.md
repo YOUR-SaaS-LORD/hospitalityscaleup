@@ -59,11 +59,15 @@ Browsers block an ordinary HTTP Local Hub connection from the HTTPS
 HospitalityScaleUp storefront. Put Caddy in front of Waitress and use a
 business-local DNS name, for example `hospitality-hub.business.lan`.
 
-Copy `Caddyfile.example` to the Caddy configuration directory and replace
+Copy `Caddyfile.example` to `Caddyfile` in the repository folder and replace
 the example hostname. Configure the business router/local DNS so that hostname
-resolves to the hub computer's LAN IP. Caddy's `tls internal` creates a local
-certificate authority; install and trust that CA root certificate on each
-customer/staff device that must use the hub. Then browse to
+resolves to the hub computer's LAN IP. Install Caddy on Windows and run
+`run_caddy.bat` in a second terminal; keep both the Local Hub launcher and
+Caddy running. Caddy's `tls internal` creates a local certificate authority.
+On Windows, its root certificate is normally under
+`%AppData%\\Caddy\\pki\\authorities\\local\\root.crt`. Export/copy that
+root certificate and install it as a trusted CA on each customer/staff device
+that must use the hub. Then browse to
 `https://hospitality-hub.business.lan` from those devices.
 
 Do not expose port 8765 or the Caddy HTTPS listener to the public internet.
