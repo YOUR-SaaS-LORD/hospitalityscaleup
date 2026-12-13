@@ -122,9 +122,10 @@
   }));
  }
  if ('serviceWorker' in navigator) {
+  const hadControllerAtPageLoad = !!navigator.serviceWorker.controller;
   let updateNoticeShown = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-   if (updateNoticeShown) return;
+   if (!hadControllerAtPageLoad || updateNoticeShown) return;
    updateNoticeShown = true;
    pwaButton('Update ready — Reload', () => location.reload());
   });
