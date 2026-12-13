@@ -131,7 +131,7 @@
     const entries = Array.from(body.entries()).map(([k,v]) => [k, String(v)]);
     const data = await authFetch('/api/v1/orders', {
       method:'POST',
-      body:JSON.stringify({tenant_id:tenant,order_id:orderId,entries,preview})
+      body:JSON.stringify({tenant_id:tenant,order_id:orderId,entries,preview,identity_token:context.identity_token || ''})
     });
     return data;
   }
