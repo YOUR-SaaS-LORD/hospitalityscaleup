@@ -7,7 +7,7 @@
   const department = String(context.department || '').trim().toLowerCase();
   if (!tenant) return;
 
-  const key = 'hs-local-hub:' + tenant + ':' + role;
+  const key = 'hs-local-hub:' + tenant + ':' + role + (role === 'department' ? ':' + department : '');
   const readConfig = () => {
     try { return JSON.parse(localStorage.getItem(key) || '{}'); }
     catch (_) { return {}; }
@@ -162,6 +162,7 @@
     }
     orders.forEach(entry => {
       const order = entry.order || {};
+      if (entry.synced && Array.from(document.querySelectorAll('.order-card')).some(card => (card.innerText || '').includes(entry.order_id))) return;
       const card = document.createElement('article');
       card.dataset.orderId = entry.order_id;
       card.style.cssText = 'margin:10px 0;padding:12px;border:1px solid #c8ded7;border-radius:9px;background:white';
@@ -174,7 +175,7 @@
       const controls = document.createElement('div'); controls.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
       ['Preparing','Ready','Served'].forEach(status => {
         const action = document.createElement('button'); action.type='button'; action.textContent=status; action.style.cssText='padding:8px 12px;border:0;border-radius:7px;background:#087f70;color:white;font-weight:700';
-        action.disabled = entry.status === status || entry.status === 'Served';
+        action.disabled = entry.status === status || entry.status === 'Served' || entry.status === 'Cancelled';
         action.addEventListener('click', async () => {
           try {
             await authFetch('/api/v1/orders/' + encodeURIComponent(entry.order_id) + '/status', {method:'PATCH',body:JSON.stringify({department,status})});
