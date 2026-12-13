@@ -265,7 +265,11 @@ def receive_order():
         "catalog_updated_at": catalog_row["updated_at"],
         "cloud_confirmation": "pending",
     }
-    payload = {"entries": clean_entries, "preview": preview}
+    payload = {
+        "entries": clean_entries,
+        "preview": preview,
+        "identity_token": str(data.get("identity_token") or "")[:5000],
+    }
     statuses = {department: "Pending" for department in departments}
     now = time.time()
     conn = db()
@@ -393,6 +397,7 @@ def sync_pending_orders():
                     "entries": json.loads(row["payload"]).get("entries", []),
                     "department_statuses": json.loads(row["department_statuses"] or "{}"),
                     "expected_items": json.loads(row["payload"]).get("preview", {}).get("items", []),
+                    "identity_token": json.loads(row["payload"]).get("identity_token", ""),
                 }).encode("utf-8")
                 req = urllib.request.Request(
                     f"{CLOUD_URL}/api/local-hub/sync/{TENANT_ID}",
