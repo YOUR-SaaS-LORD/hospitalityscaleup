@@ -427,9 +427,14 @@ def improve_embedded_page_layout(response):
     try:
         body = response.get_data(as_text=True)
         tenant_for_manifest = (request.view_args or {}).get("tenant_id") or session.get("tenant_id")
+        can_install_business_app = bool(
+            request.endpoint == "admin_dashboard"
+            and tenant_for_manifest
+            and session.get(f"admin_{tenant_for_manifest}")
+        )
         manifest_href = (
             f"/pwa/{urllib.parse.quote(str(tenant_for_manifest), safe='')}/manifest.json"
-            if tenant_for_manifest else "/static/manifest.json"
+            if can_install_business_app else ""
         )
         enhancement = r'''<link rel="manifest" href="__PWA_MANIFEST_HREF__"><meta name="theme-color" content="#123b35"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="HospitalityScaleUp"><style id="app-fit-enhancements">
 html,body{max-width:100%;overflow-x:hidden}.table-wrapper,.table-responsive,.table-wrap,.table-container,.table-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;max-width:100%;border-collapse:collapse;table-layout:auto}th,td{box-sizing:border-box;overflow-wrap:anywhere;word-break:normal;white-space:normal;vertical-align:top;line-height:1.35;padding:8px 10px}#ai_output table,.ai-report-content table,.ai-table{width:100%!important;border-collapse:collapse!important;background:#fff!important;color:#243247!important}#ai_output table th,#ai_output table thead th,.ai-report-content table th,.ai-table th{background:#1a73e8!important;color:#fff!important;border:1px solid #b7cbe5!important;font-weight:700}#ai_output table td,.ai-report-content table td,.ai-table td{background:#fff!important;color:#243247!important;border:1px solid #d5dfeb!important}#ai_output table tbody tr:nth-child(even) td,.ai-report-content table tbody tr:nth-child(even) td,.ai-table tbody tr:nth-child(even) td{background:#eef5ff!important}#stock-overview table{min-width:900px}#stock-overview th:last-child,#stock-overview td:last-child{text-align:center;min-width:90px}.app-cancel-order{border:0;border-radius:6px;padding:8px 12px;background:#b42318;color:#fff;cursor:pointer;font-weight:600}.app-cancel-order:hover{filter:brightness(.92)}@media(max-width:900px){table{font-size:13px}th,td{padding:6px}}
@@ -801,10 +806,14 @@ def add_hospitality_offline_support(response):
             "role": str(session.get("role") or "customer"),
         })
     context = {"tenant_id": tenant_id or "", "role": role, "department": department, "identity_token": identity_token}
+    can_install_business_app = bool(
+        request.endpoint == "admin_dashboard"
+        and tenant_id
+        and session.get(f"admin_{tenant_id}")
+    )
     manifest_link = (
         '<link rel="manifest" href="/pwa/' + urllib.parse.quote(str(tenant_id), safe="") + '/manifest.json">'
-        if tenant_id else
-        '<link rel="manifest" href="/static/manifest.json">'
+        if can_install_business_app else ""
     )
     injection = (
         manifest_link
