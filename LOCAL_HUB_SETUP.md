@@ -11,6 +11,9 @@ the HospitalityScaleUp cloud when internet access returns.
 - Customer storefronts can submit orders to the Local Hub when the cloud cannot
   be reached, provided the storefront was previously opened and cached on that
   device and the device can still reach the business LAN.
+- The hub periodically downloads a tenant-specific menu snapshot from the cloud.
+  Offline orders are checked against that last synchronized menu, including
+  item names, prices and department assignment.
 - The hub persists the order locally and department devices poll their own
   department inbox over the LAN.
 - Department status changes are stored locally and queued for cloud sync.
