@@ -847,6 +847,29 @@ body { background: #c9ebfa !important; min-height: 100vh; }
 }
 </style>
 
+<style id="mobile-order-table-overflow-fix">
+/* Keep order tables anchored at the first column on phones.
+   The full table remains available by swiping horizontally inside the card. */
+html, body { max-width:100%; overflow-x:hidden; }
+.order-card, .order-table-wrapper { min-width:0; max-width:100%; }
+.order-table-wrapper {
+  display:block; width:100%; overflow-x:auto;
+  overflow-y:hidden; -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain; scrollbar-width:thin;
+}
+.order-table-wrapper .ws-cursor-move-viewport {
+  width:100% !important; max-width:100% !important;
+  min-width:0 !important; overflow-x:auto !important;
+  overflow-y:hidden !important;
+}
+@media (max-width:700px) {
+  .order-table-wrapper table { min-width:850px; }
+  .order-table-wrapper th, .order-table-wrapper td {
+    white-space:normal; overflow-wrap:anywhere;
+  }
+  .order-card { overflow:hidden; }
+}
+</style>
 </head>
 
 <body>
@@ -3569,7 +3592,7 @@ document.addEventListener(
      if(!viewport.isConnected) return;
      const max=Math.max(0,viewport.scrollWidth-viewport.clientWidth);
      if(max>2 && viewport.dataset.wsCentered!=='1'){
-       viewport.scrollLeft=Math.round(max/2); viewport.dataset.wsCentered='1';
+       viewport.scrollLeft=0; viewport.dataset.wsCentered='1';
      }
    }
    requestAnimationFrame(()=>requestAnimationFrame(center));
