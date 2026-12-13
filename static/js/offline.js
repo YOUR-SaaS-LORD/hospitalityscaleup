@@ -79,4 +79,55 @@
  });
  if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});
  window.HospitalityOffline={sync,queueForm};
+
+ // Cross-platform PWA installation and safe, user-controlled updates.
+ let installPrompt = null;
+ function pwaButton(label, action) {
+  let button = document.getElementById('hs-pwa-action');
+  if (!button) {
+   button = document.createElement('button');
+   button.id = 'hs-pwa-action';
+   button.type = 'button';
+   button.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:100001;padding:12px 16px;border:0;border-radius:999px;background:#123b35;color:#fff;font-weight:700;box-shadow:0 5px 18px #0003;cursor:pointer';
+   document.body.appendChild(button);
+  }
+  button.textContent = label;
+  button.onclick = action;
+  button.hidden = false;
+ }
+ function isInstalledPWA() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+ }
+ window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  if (!isInstalledPWA()) pwaButton('Install HospitalityScaleUp', async () => {
+   if (!installPrompt) return;
+   installPrompt.prompt();
+   await installPrompt.userChoice;
+   installPrompt = null;
+   const button = document.getElementById('hs-pwa-action');
+   if (button) button.hidden = true;
+  });
+ });
+ window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  const button = document.getElementById('hs-pwa-action');
+  if (button) button.hidden = true;
+  message('HospitalityScaleUp is installed on this device.');
+ });
+ if (!isInstalledPWA() && /iPad|iPhone|iPod/.test(navigator.userAgent)) {
+  document.addEventListener('DOMContentLoaded', () => pwaButton('How to install', () => {
+   message('Tap the Share button in Safari, then choose “Add to Home Screen”.');
+  }));
+ }
+ if ('serviceWorker' in navigator) {
+  let updateNoticeShown = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+   if (updateNoticeShown) return;
+   updateNoticeShown = true;
+   pwaButton('Update ready — Reload', () => location.reload());
+  });
+ }
+
 })();
