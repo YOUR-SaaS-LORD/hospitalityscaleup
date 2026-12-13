@@ -801,9 +801,14 @@ def add_hospitality_offline_support(response):
             "role": str(session.get("role") or "customer"),
         })
     context = {"tenant_id": tenant_id or "", "role": role, "department": department, "identity_token": identity_token}
-    injection = (
+    manifest_link = (
+        '<link rel="manifest" href="/pwa/' + urllib.parse.quote(str(tenant_id), safe="") + '/manifest.json">'
+        if tenant_id else
         '<link rel="manifest" href="/static/manifest.json">'
-        '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';window.HS_LOCAL_HUB_CONTEXT=' + json.dumps(context) + ';</script>'
+    )
+    injection = (
+        manifest_link
+        + '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';window.HS_LOCAL_HUB_CONTEXT=' + json.dumps(context) + ';</script>'
         '<script defer src="/static/js/local-hub-client.js?v=1"></script>'
         '<script defer src="/static/js/offline.js?v=2"></script>'
     )
