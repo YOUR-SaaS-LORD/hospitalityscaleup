@@ -615,6 +615,29 @@ def local_hub_cloud_sync(tenant_id):
         form_data[key] = value
     form_data["tenant_id"] = tenant_id
     form_data["_offline_event_id"] = event_id
+
+    # Refuse silent price or department changes between the hub's cached
+    # catalog and the current cloud catalog. Stock is checked by place_order.
+    expected_items = data.get("expected_items")
+    if isinstance(expected_items, list):
+        current_menu = normalize_menu(load_menu_items(tenant_id))
+        for expected_item in expected_items:
+            if not isinstance(expected_item, dict):
+                continue
+            item_name = str(expected_item.get("name") or "").strip()
+            current_item = current_menu.get(item_name) if isinstance(current_menu, dict) else None
+            if not current_item:
+                return jsonify(success=False, error=f"{item_name or 'An item'} is no longer on the current menu. This offline order needs review."), 409
+            current_department = str(current_item.get("department") or "general").strip().lower()
+            expected_department = str(expected_item.get("department") or "general").strip().lower()
+            try:
+                current_price = float(current_item.get("price", 0) or 0)
+                expected_price = float(expected_item.get("price", 0) or 0)
+            except (TypeError, ValueError):
+                return jsonify(success=False, error=f"The price for {item_name} could not be verified. This offline order needs review."), 409
+            if current_department != expected_department or abs(current_price - expected_price) > 0.0001:
+                return jsonify(success=False, error=f"The menu or price for {item_name} changed while this order was offline. This order needs business review."), 409
+
     try:
         with app.test_request_context(
             path=f"/place_order/{tenant_id}",
