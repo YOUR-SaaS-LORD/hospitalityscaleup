@@ -169,6 +169,7 @@
       card.style.cssText = 'margin:10px 0;padding:12px;border:1px solid #c8ded7;border-radius:9px;background:white';
       const heading = document.createElement('strong'); heading.textContent = 'Order ' + entry.order_id;
       const state = document.createElement('span'); state.textContent = ' · ' + entry.status + (entry.synced ? ' · Cloud synced' : ' · Waiting for cloud');
+      if (entry.sync_error) { const syncError=document.createElement('p'); syncError.textContent='Cloud sync needs attention: ' + entry.sync_error; syncError.style.cssText='color:#9b2c2c;font-size:12px;font-weight:600'; card.appendChild(syncError); }
       const customer = document.createElement('p'); customer.textContent = 'Customer: ' + safeText(order.customer_name) + ' · Contact: ' + safeText(order.contacts);
       const location = document.createElement('p'); location.textContent = order.order_type === 'delivery' ? 'Delivery: ' + safeText(order.delivery_point) : 'Zone: ' + safeText(order.zone);
       const items = document.createElement('ul');
