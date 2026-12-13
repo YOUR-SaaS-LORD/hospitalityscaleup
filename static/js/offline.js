@@ -57,14 +57,14 @@
      const accepted=await window.HospitalityLocalHub.submitForm(form);
      if(accepted){
       message('Order received by the business Local Hub. Departments on the business network can see it now; cloud confirmation will follow when internet returns.');
-      form.reset();if(window.cart)window.cart=[];return;
+      form.reset();if(window.HS_CLEAR_CART)window.HS_CLEAR_CART();return;
      }
     }catch(hubError){message('Local Hub unavailable. Saving this order on this device until a connection is available.');}
    }
    await put({id,scope:scope(),url:form.action||('/place_order/'+encodeURIComponent(tenant)),entries,createdAt:new Date().toISOString()});
    message('Order saved on this device only. It has NOT reached the business because the Local Hub is unavailable. It will synchronize when internet returns.');
    form.reset();
-   if(window.cart)window.cart=[];
+   if(window.HS_CLEAR_CART)window.HS_CLEAR_CART();
    registerBackgroundSync();
   }catch(e){message('Could not save order offline: '+e.message+' Your entries have been kept.')}
  },true);
