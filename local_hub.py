@@ -105,7 +105,7 @@ def cors(response):
         response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Vary"] = "Origin"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS"
-        response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+        response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-HS-Client-Role"
         response.headers["Access-Control-Max-Age"] = "600"
         response.headers["Access-Control-Allow-Private-Network"] = "true"
     response.headers["Cache-Control"] = "no-store"
@@ -226,7 +226,7 @@ def update_order_status(order_id):
         statuses = json.loads(row["department_statuses"] or "{}")
         statuses[department] = status
         conn.execute(
-            "UPDATE local_orders SET department_statuses=?,updated_at=? WHERE order_id=? AND tenant_id=?",
+            "UPDATE local_orders SET department_statuses=?,updated_at=?,synced_at=NULL WHERE order_id=? AND tenant_id=?",
             (json.dumps(statuses), time.time(), order_id, TENANT_ID),
         )
         conn.commit()
