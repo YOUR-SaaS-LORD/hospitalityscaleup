@@ -559,6 +559,36 @@ def local_hub_pairing(tenant_id):
     return render_template("local_hub_pairing.html", tenant_id=tenant_id, sync_token=config.get("sync_token", ""))
 
 
+@app.route("/api/local-hub/catalog/<tenant_id>", methods=["GET"])
+def local_hub_catalog(tenant_id):
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return jsonify(success=False, error="Invalid Business ID."), 400
+    config = load_json("local_hub_config.json", tenant_id, {})
+    expected = str(config.get("sync_token", "")) if isinstance(config, dict) else ""
+    supplied = request.headers.get("X-HS-Local-Hub-Token", "")
+    if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+        return jsonify(success=False, error="Local Hub authentication failed."), 401
+    menu = normalize_menu(load_menu_items(tenant_id))
+    if not isinstance(menu, dict):
+        return jsonify(success=False, error="Business menu is unavailable."), 503
+    catalog = []
+    for name, item in menu.items():
+        if not isinstance(item, dict):
+            continue
+        try:
+            price = float(item.get("price", 0) or 0)
+        except (ValueError, TypeError):
+            price = 0.0
+        catalog.append({
+            "name": str(name),
+            "price": price,
+            "department": str(item.get("department") or "general").strip().lower() or "general",
+        })
+    return jsonify(success=True, tenant_id=tenant_id, menu=catalog, updated_at=datetime.utcnow().isoformat() + "Z"), 200
+
+
 @app.route("/api/local-hub/sync/<tenant_id>", methods=["POST"])
 def local_hub_cloud_sync(tenant_id):
     try:
