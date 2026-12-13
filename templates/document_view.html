@@ -311,6 +311,68 @@ tr:nth-child(even) {
 
 }
 
+
+/* Keep saved receipt contents aligned inside the document viewer.
+   These rules also repair receipts created before this mobile fix. */
+.receipt-document-inner,
+.receipt-document-inner * {
+    box-sizing: border-box;
+}
+.receipt-document-inner {
+    min-width: 0;
+    overflow: hidden;
+}
+.receipt-document-inner table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse;
+}
+.receipt-document-inner th,
+.receipt-document-inner td {
+    min-width: 0;
+    padding: 8px 6px !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    vertical-align: top;
+}
+.receipt-document-inner .summary {
+    width: 100% !important;
+    max-width: 350px !important;
+    margin: 22px 0 0 auto !important;
+}
+.receipt-document-inner .summary-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) !important;
+    align-items: start;
+    gap: 12px;
+    width: 100%;
+}
+.receipt-document-inner .summary-row > strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.receipt-document-inner .summary-row > strong:last-child {
+    text-align: right;
+}
+@media (max-width: 700px) {
+    .receipt-document-inner {
+        padding: 14px !important;
+    }
+    .receipt-document-inner table {
+        font-size: 12px;
+    }
+    .receipt-document-inner th,
+    .receipt-document-inner td {
+        padding: 7px 4px !important;
+        font-size: 12px !important;
+    }
+    .receipt-document-inner .summary {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+}
+
 /* =========================================================
    RECEIPT
 ========================================================= */
