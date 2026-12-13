@@ -912,14 +912,16 @@ def place_order(tenant_id):
     offline_event_id = request.form.get("_offline_event_id", "").strip()
     if offline_event_id:
         existing_orders = load_orders(tenant_id)
-        if isinstance(existing_orders, list) and any(
-            isinstance(existing, dict)
+        existing_order = next((
+            existing for existing in existing_orders
+            if isinstance(existing, dict)
             and existing.get("_offline_event_id") == offline_event_id
-            for existing in existing_orders
-        ):
+        ), None) if isinstance(existing_orders, list) else None
+        if existing_order:
             return jsonify({
                 "success": True,
                 "duplicate": True,
+                "order_id": existing_order.get("order_id"),
                 "message": "This offline order was already synchronized.",
             }), 200
 
