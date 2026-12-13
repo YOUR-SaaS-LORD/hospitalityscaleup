@@ -59,7 +59,8 @@ def db():
             updated_at REAL NOT NULL,
             department_statuses TEXT NOT NULL DEFAULT '{}',
             synced_at REAL,
-            cloud_order_id TEXT
+            cloud_order_id TEXT,
+            last_sync_error TEXT
         )
     """)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(local_orders)")}
@@ -69,6 +70,8 @@ def db():
         conn.execute("ALTER TABLE local_orders ADD COLUMN synced_at REAL")
     if "cloud_order_id" not in columns:
         conn.execute("ALTER TABLE local_orders ADD COLUMN cloud_order_id TEXT")
+    if "last_sync_error" not in columns:
+        conn.execute("ALTER TABLE local_orders ADD COLUMN last_sync_error TEXT")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS local_catalog (
             tenant_id TEXT PRIMARY KEY,
@@ -302,6 +305,7 @@ def list_orders():
                 "order": {**preview, "items": items},
                 "status": statuses.get(department, "Pending"),
                 "synced": row["synced_at"] is not None,
+                "sync_error": row["last_sync_error"],
                 "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
             })
@@ -330,7 +334,7 @@ def update_order_status(order_id):
         statuses = json.loads(row["department_statuses"] or "{}")
         statuses[department] = status
         conn.execute(
-            "UPDATE local_orders SET department_statuses=?,updated_at=?,synced_at=NULL WHERE order_id=? AND tenant_id=?",
+            "UPDATE local_orders SET department_statuses=?,updated_at=?,synced_at=NULL,last_sync_error=NULL WHERE order_id=? AND tenant_id=?",
             (json.dumps(statuses), time.time(), order_id, TENANT_ID),
         )
         conn.commit()
@@ -401,11 +405,26 @@ def sync_pending_orders():
                     if result.get("success"):
                         conn = db()
                         conn.execute(
-                            "UPDATE local_orders SET synced_at=?,updated_at=?,cloud_order_id=? WHERE order_id=? AND tenant_id=?",
+                            "UPDATE local_orders SET synced_at=?,updated_at=?,cloud_order_id=?,last_sync_error=NULL WHERE order_id=? AND tenant_id=?",
                             (time.time(), time.time(), result.get("cloud_order_id"), row["order_id"], TENANT_ID),
                         )
                         conn.commit()
                         conn.close()
+                except urllib.error.HTTPError as exc:
+                    try:
+                        detail = json.loads(exc.read().decode("utf-8")).get("error", f"Cloud returned HTTP {exc.code}.")
+                    except Exception:
+                        detail = f"Cloud returned HTTP {exc.code}."
+                    conn = db()
+                    conn.execute(
+                        "UPDATE local_orders SET last_sync_error=?,updated_at=? WHERE order_id=? AND tenant_id=?",
+                        (str(detail)[:500], time.time(), row["order_id"], TENANT_ID),
+                    )
+                    conn.commit()
+                    conn.close()
+                    if exc.code in (400, 409, 422):
+                        continue
+                    break
                 except (urllib.error.URLError, TimeoutError, ValueError, OSError):
                     # Keep the order locally and retry on the next cycle.
                     break
