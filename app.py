@@ -5369,12 +5369,17 @@ def ai_report():
 
         else:
             normalized_date = None
+            # Accept ordinal day suffixes ("12th April") and flexible commas/spaces.
+            # Numeric slash dates use day/month/year, matching the app's Uganda locale.
+            raw_period = period.strip().lower()
+            raw_period = re.sub(r"\\b(\\d{1,2})(st|nd|rd|th)\\b", r"\\1", raw_period)
+            raw_period = re.sub(r"\\s*,\\s*", ", ", raw_period)
+            raw_period = re.sub(r"\\s+", " ", raw_period).strip(" ,")
             date_formats = (
-                "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%m/%d/%Y",
+                "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y",
                 "%d.%m.%Y", "%d %B %Y", "%d %b %Y",
                 "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y"
             )
-            raw_period = period.strip()
             for date_format in date_formats:
                 try:
                     normalized_date = datetime.strptime(raw_period, date_format).date()
