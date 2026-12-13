@@ -527,6 +527,84 @@ def healthz():
     return jsonify(status="ok", database="website-managed"), 200
 
 
+@app.route("/sw.js")
+def hospitality_service_worker():
+    response = send_from_directory(
+        os.path.join(app.root_path, "static", "js"),
+        "sw.js",
+        mimetype="application/javascript",
+    )
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+@app.route("/offline/scope")
+def hospitality_offline_scope():
+    tenant_id = session.get("tenant_id") or request.args.get("tenant_id")
+    if not tenant_id:
+        tenant_id = (request.view_args or {}).get("tenant_id")
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return jsonify(success=False, error="Business workspace unavailable."), 401
+    guest_id = session.get("hs_offline_guest_id")
+    if not guest_id:
+        guest_id = str(uuid4())
+        session["hs_offline_guest_id"] = guest_id
+    identity = session.get("user_id") or guest_id
+    scope = ":".join((
+        tenant_id,
+        str(identity),
+        str(session.get("role") or "customer"),
+        str(session.get("current_department") or ""),
+    ))
+    return jsonify(success=True, scope=scope, tenant_id=tenant_id)
+
+
+@app.after_request
+def add_hospitality_offline_support(response):
+    if request.path == "/logout" and response.status_code < 400:
+        response.headers["Clear-Site-Data"] = '"cache"'
+    if response.mimetype != "text/html" or response.direct_passthrough:
+        return response
+    try:
+        tenant_id = session.get("tenant_id") or (request.view_args or {}).get("tenant_id")
+        tenant_id = _validate_tenant_id(tenant_id) if tenant_id else None
+    except (ValueError, TypeError):
+        tenant_id = None
+    if tenant_id:
+        guest_id = session.get("hs_offline_guest_id")
+        if not guest_id:
+            guest_id = str(uuid4())
+            session["hs_offline_guest_id"] = guest_id
+        identity = session.get("user_id") or guest_id
+        scope = ":".join((
+            tenant_id,
+            str(identity),
+            str(session.get("role") or "customer"),
+            str(session.get("current_department") or ""),
+        ))
+        response.headers["X-HS-Offline-Cache"] = "private"
+        response.headers["Vary"] = "Cookie"
+    else:
+        scope = ""
+    html = response.get_data(as_text=True)
+    injection = (
+        '<link rel="manifest" href="/static/manifest.json">'
+        '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';</script>'
+        '<script defer src="/static/js/offline.js?v=1"></script>'
+    )
+    if "</head>" in html:
+        html = html.replace("</head>", injection + "</head>", 1)
+    elif "</body>" in html:
+        html = html.replace("</body>", injection + "</body>", 1)
+    else:
+        return response
+    response.set_data(html)
+    return response
+
+
 # ============================================================
 # TENANT FILES
 # ============================================================
@@ -713,6 +791,20 @@ def place_order(tenant_id):
             "success": False,
             "error": "Invalid Business ID."
         }), 400
+
+    offline_event_id = request.form.get("_offline_event_id", "").strip()
+    if offline_event_id:
+        existing_orders = load_orders(tenant_id)
+        if isinstance(existing_orders, list) and any(
+            isinstance(existing, dict)
+            and existing.get("_offline_event_id") == offline_event_id
+            for existing in existing_orders
+        ):
+            return jsonify({
+                "success": True,
+                "duplicate": True,
+                "message": "This offline order was already synchronized.",
+            }), 200
 
     # ============================================================
     # USER
@@ -1619,6 +1711,9 @@ def place_order(tenant_id):
 
         "order_id":
             str(uuid4()),
+
+        "_offline_event_id":
+            offline_event_id or None,
 
         # ========================================================
         # CUSTOMER / USER
