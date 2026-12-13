@@ -23,6 +23,7 @@
         ...(options.headers || {}),
         Authorization: 'Bearer ' + config.token,
         'X-HS-Client-Role': role,
+        ...(role === 'department' ? {'X-HS-Department': department} : {}),
         ...(options.body ? {'Content-Type': 'application/json'} : {})
       },
       cache: 'no-store'
