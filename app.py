@@ -22,6 +22,7 @@ import numpy as np
 import time
 import hashlib
 import hmac
+import secrets
 import threading
 import io
 import urllib.request
@@ -539,6 +540,88 @@ def hospitality_service_worker():
     return response
 
 
+@app.route("/admin/<tenant_id>/local-hub", methods=["GET", "POST"])
+def local_hub_pairing(tenant_id):
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return "Invalid Business ID", 400
+    if not session.get(f"admin_{tenant_id}"):
+        return redirect(url_for("admin_login", tenant_id=tenant_id))
+    config = load_json("local_hub_config.json", tenant_id, {})
+    if not isinstance(config, dict):
+        config = {}
+    if request.method == "POST":
+        config["sync_token"] = secrets.token_urlsafe(48)
+        config["updated_at"] = datetime.utcnow().isoformat() + "Z"
+        save_json(config, "local_hub_config.json", tenant_id)
+        flash("A new Local Hub cloud-sync key has been generated. Update the hub computer's configuration.", "success")
+    return render_template("local_hub_pairing.html", tenant_id=tenant_id, sync_token=config.get("sync_token", ""))
+
+
+@app.route("/api/local-hub/sync/<tenant_id>", methods=["POST"])
+def local_hub_cloud_sync(tenant_id):
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return jsonify(success=False, error="Invalid Business ID."), 400
+    config = load_json("local_hub_config.json", tenant_id, {})
+    expected = str(config.get("sync_token", "")) if isinstance(config, dict) else ""
+    supplied = request.headers.get("X-HS-Local-Hub-Token", "")
+    if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+        return jsonify(success=False, error="Local Hub authentication failed."), 401
+    data = request.get_json(silent=True) or {}
+    entries = data.get("entries")
+    event_id = str(data.get("order_id") or "").strip()
+    if not isinstance(entries, list) or not event_id or len(entries) > 100:
+        return jsonify(success=False, error="Invalid queued order payload."), 400
+    form_data = {}
+    for pair in entries:
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            return jsonify(success=False, error="Invalid order form fields."), 400
+        key, value = str(pair[0]), str(pair[1])
+        if len(key) > 100 or len(value) > 20000:
+            return jsonify(success=False, error="Order field is too large."), 413
+        form_data[key] = value
+    form_data["tenant_id"] = tenant_id
+    form_data["_offline_event_id"] = event_id
+    try:
+        with app.test_request_context(
+            path=f"/place_order/{tenant_id}",
+            method="POST",
+            data=form_data,
+            headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
+        ):
+            session["user_id"] = "local-hub"
+            result = place_order(tenant_id)
+            response = result[0] if isinstance(result, tuple) else result
+            status_code = result[1] if isinstance(result, tuple) and len(result) > 1 else getattr(response, "status_code", 200)
+            response_data = response.get_json(silent=True) if hasattr(response, "get_json") else None
+    except Exception:
+        app.logger.exception("Local Hub cloud synchronization failed for tenant %s", tenant_id)
+        return jsonify(success=False, error="Cloud could not process this order. It remains queued on the Local Hub."), 503
+    if status_code >= 400 or not isinstance(response_data, dict) or not response_data.get("success"):
+        return jsonify(success=False, error=(response_data or {}).get("error", "Cloud rejected the queued order.")), max(400, status_code)
+    local_statuses = data.get("department_statuses", {})
+    if isinstance(local_statuses, dict) and local_statuses:
+        orders = load_orders(tenant_id)
+        changed = False
+        for order in orders if isinstance(orders, list) else []:
+            if isinstance(order, dict) and order.get("_offline_event_id") == event_id:
+                statuses = order.get("department_statuses")
+                if not isinstance(statuses, dict):
+                    statuses = {}
+                for department, status in local_statuses.items():
+                    department = str(department).strip().lower()
+                    if department in statuses and status in {"Pending", "Preparing", "Ready", "Served", "Cancelled"}:
+                        statuses[department] = status
+                        changed = True
+                order["department_statuses"] = statuses
+        if changed:
+            save_orders(tenant_id, orders)
+    return jsonify(success=True, order_id=event_id, cloud_order_id=response_data.get("order_id"), duplicate=bool(response_data.get("duplicate"))), 200
+
+
 @app.route("/offline/scope")
 def hospitality_offline_scope():
     tenant_id = session.get("tenant_id") or request.args.get("tenant_id")
@@ -590,10 +673,14 @@ def add_hospitality_offline_support(response):
     else:
         scope = ""
     html = response.get_data(as_text=True)
+    role = "department" if tenant_id and session.get(f"department_logged_in_{tenant_id}") else "customer"
+    department = str(session.get(f"department_name_{tenant_id}", "")).strip().lower() if role == "department" else ""
+    context = {"tenant_id": tenant_id or "", "role": role, "department": department}
     injection = (
         '<link rel="manifest" href="/static/manifest.json">'
-        '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';</script>'
-        '<script defer src="/static/js/offline.js?v=1"></script>'
+        '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';window.HS_LOCAL_HUB_CONTEXT=' + json.dumps(context) + ';</script>'
+        '<script defer src="/static/js/local-hub-client.js?v=1"></script>'
+        '<script defer src="/static/js/offline.js?v=2"></script>'
     )
     if "</head>" in html:
         html = html.replace("</head>", injection + "</head>", 1)
