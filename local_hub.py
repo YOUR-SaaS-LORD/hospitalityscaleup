@@ -66,6 +66,13 @@ def db():
         conn.execute("ALTER TABLE local_orders ADD COLUMN department_statuses TEXT NOT NULL DEFAULT '{}'")
     if "synced_at" not in columns:
         conn.execute("ALTER TABLE local_orders ADD COLUMN synced_at REAL")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS local_catalog (
+            tenant_id TEXT PRIMARY KEY,
+            payload TEXT NOT NULL,
+            updated_at REAL NOT NULL
+        )
+    """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_local_orders_tenant_created ON local_orders(tenant_id, created_at)")
     return conn
 
@@ -83,8 +90,8 @@ def authorized(role):
 
 @app.before_request
 def guard():
-    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS:
-        return jsonify(success=False, error="Local Hub is not fully configured."), 503
+    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS or not CLOUD_SYNC_TOKEN:
+        return jsonify(success=False, error="Local Hub is not fully configured or cloud-paired."), 503
     if request.method == "OPTIONS":
         return ("", 204)
     if request.path == "/health":
@@ -127,7 +134,7 @@ def pairing_test():
 
 @app.get("/health")
 def health():
-    configured = bool(TENANT_ID and CUSTOMER_TOKEN and DEPARTMENT_TOKENS)
+    configured = bool(TENANT_ID and CUSTOMER_TOKEN and DEPARTMENT_TOKENS and CLOUD_SYNC_TOKEN)
     return jsonify(
         success=configured,
         service="HospitalityScaleUp Local Hub",
@@ -141,15 +148,16 @@ def receive_order():
     data = request.get_json(silent=True) or {}
     tenant = str(data.get("tenant_id") or "").strip().upper()
     order_id = str(data.get("order_id") or "").strip()
-    preview = data.get("preview")
     entries = data.get("entries")
     if tenant != TENANT_ID:
         return jsonify(success=False, error="Business workspace mismatch."), 403
     if not order_id or len(order_id) > 120:
         return jsonify(success=False, error="A valid order ID is required."), 400
-    if not isinstance(preview, dict) or not isinstance(entries, list) or not entries or len(entries) > 100:
+    if not isinstance(entries, list) or not entries or len(entries) > 100:
         return jsonify(success=False, error="Invalid offline order details."), 400
+
     clean_entries = []
+    form_fields = {}
     for pair in entries:
         if not isinstance(pair, list) or len(pair) != 2:
             return jsonify(success=False, error="Invalid order form fields."), 400
@@ -157,15 +165,84 @@ def receive_order():
         if len(key) > 100 or len(value) > 20000:
             return jsonify(success=False, error="Order field is too large."), 413
         clean_entries.append([key, value])
-    items = preview.get("items")
-    if not isinstance(items, list) or not items:
+        form_fields[key] = value
+
+    try:
+        cart = json.loads(form_fields.get("cart_data", ""))
+    except (TypeError, ValueError):
+        return jsonify(success=False, error="Order cart data is invalid."), 400
+    if not isinstance(cart, list) or not cart:
         return jsonify(success=False, error="The order has no items."), 400
-    departments = sorted({
-        str(item.get("department") or "general").strip().lower()
-        for item in items if isinstance(item, dict)
-    })
-    if not departments:
-        return jsonify(success=False, error="No departments were found for this order."), 400
+    customer_name = form_fields.get("customer_name", "").strip()
+    contacts = form_fields.get("contacts", "").strip()
+    order_type = form_fields.get("order_type", "").strip().lower()
+    zone = form_fields.get("zone", "").strip()
+    delivery_point = form_fields.get("delivery_point", "").strip()
+    if not customer_name or not contacts:
+        return jsonify(success=False, error="Customer name and contact are required."), 400
+    if order_type not in {"on_premises", "delivery"}:
+        return jsonify(success=False, error="Select on-premises or delivery."), 400
+    if (order_type == "on_premises" and not zone) or (order_type == "delivery" and not delivery_point):
+        return jsonify(success=False, error="The order location is incomplete."), 400
+
+    conn = db()
+    try:
+        catalog_row = conn.execute("SELECT payload,updated_at FROM local_catalog WHERE tenant_id=?", (TENANT_ID,)).fetchone()
+    finally:
+        conn.close()
+    if not catalog_row:
+        return jsonify(success=False, error="The Local Hub has not downloaded this business menu yet. Connect it to the internet and retry."), 503
+    if time.time() - float(catalog_row["updated_at"]) > 7 * 24 * 60 * 60:
+        return jsonify(success=False, error="The Local Hub menu snapshot is too old. Reconnect the hub to refresh it."), 503
+    catalog_data = json.loads(catalog_row["payload"])
+    menu = {
+        str(item.get("name", "")).strip().lower(): item
+        for item in catalog_data.get("menu", [])
+        if isinstance(item, dict) and item.get("name")
+    }
+
+    trusted_items = []
+    for cart_item in cart:
+        if not isinstance(cart_item, dict):
+            continue
+        name = str(cart_item.get("name") or "").strip()
+        if not name:
+            continue
+        menu_item = menu.get(name.lower())
+        if not menu_item:
+            return jsonify(success=False, error=f"{name} is not in the last synchronized business menu.", item_name=name), 409
+        try:
+            qty = int(cart_item.get("qty", 1))
+            price = float(menu_item.get("price", 0) or 0)
+        except (TypeError, ValueError):
+            return jsonify(success=False, error=f"Invalid quantity for {name}."), 400
+        if qty < 1 or price < 0:
+            return jsonify(success=False, error=f"Invalid quantity or price for {name}."), 400
+        actual_department = str(menu_item.get("department") or "general").strip().lower() or "general"
+        requested_department = str(cart_item.get("department") or actual_department).strip().lower()
+        if requested_department != actual_department:
+            return jsonify(success=False, error=f"Invalid department for {name}."), 400
+        trusted_items.append({
+            "name": str(menu_item.get("name") or name),
+            "department": actual_department,
+            "qty": qty,
+            "price": price,
+        })
+    if not trusted_items:
+        return jsonify(success=False, error="The order has no valid menu items."), 400
+
+    departments = sorted({item["department"] for item in trusted_items})
+    preview = {
+        "customer_name": customer_name,
+        "contacts": contacts,
+        "order_type": order_type,
+        "zone": zone if order_type == "on_premises" else "",
+        "delivery_point": delivery_point if order_type == "delivery" else "",
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
+        "items": trusted_items,
+        "catalog_updated_at": catalog_row["updated_at"],
+        "cloud_confirmation": "pending",
+    }
     payload = {"entries": clean_entries, "preview": preview}
     statuses = {department: "Pending" for department in departments}
     now = time.time()
@@ -247,11 +324,39 @@ def update_order_status(order_id):
         conn.close()
 
 
-def sync_pending_orders():
+def refresh_catalog():
     if not CLOUD_SYNC_TOKEN:
-        return
+        return False
+    req = urllib.request.Request(
+        f"{CLOUD_URL}/api/local-hub/catalog/{TENANT_ID}",
+        headers={"Accept": "application/json", "X-HS-Local-Hub-Token": CLOUD_SYNC_TOKEN},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            catalog = json.loads(response.read().decode("utf-8"))
+        if not catalog.get("success") or catalog.get("tenant_id") != TENANT_ID or not isinstance(catalog.get("menu"), list):
+            return False
+        conn = db()
+        conn.execute(
+            "INSERT INTO local_catalog(tenant_id,payload,updated_at) VALUES(?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at",
+            (TENANT_ID, json.dumps(catalog, ensure_ascii=False), time.time()),
+        )
+        conn.commit()
+        conn.close()
+        app.logger.info("Refreshed Local Hub menu snapshot for %s", TENANT_ID)
+        return True
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        return False
+
+
+def sync_pending_orders():
+    last_catalog_refresh = 0
     while True:
         try:
+            if time.time() - last_catalog_refresh >= 60:
+                refresh_catalog()
+                last_catalog_refresh = time.time()
             conn = db()
             rows = conn.execute(
                 "SELECT order_id,payload,department_statuses FROM local_orders WHERE tenant_id=? AND synced_at IS NULL ORDER BY created_at LIMIT 20",
@@ -291,7 +396,6 @@ def sync_pending_orders():
         except Exception:
             app.logger.exception("Local Hub synchronization cycle failed")
         time.sleep(12)
-
 
 if __name__ == "__main__":
     if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS:
