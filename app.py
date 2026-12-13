@@ -620,7 +620,12 @@ def local_hub_cloud_sync(tenant_id):
     # Refuse silent price or department changes between the hub's cached
     # catalog and the current cloud catalog. Stock is checked by place_order.
     expected_items = data.get("expected_items")
-    if isinstance(expected_items, list):
+    existing_orders = load_orders(tenant_id)
+    already_synced = isinstance(existing_orders, list) and any(
+        isinstance(existing, dict) and existing.get("_offline_event_id") == event_id
+        for existing in existing_orders
+    )
+    if isinstance(expected_items, list) and not already_synced:
         current_menu = normalize_menu(load_menu_items(tenant_id))
         current_menu_lookup = {
             str(name).strip().lower(): item
