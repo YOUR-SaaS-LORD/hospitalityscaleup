@@ -135,11 +135,22 @@ def pairing_test():
 @app.get("/health")
 def health():
     configured = bool(TENANT_ID and CUSTOMER_TOKEN and DEPARTMENT_TOKENS and CLOUD_SYNC_TOKEN)
+    catalog_ready = False
+    catalog_updated_at = None
+    if configured:
+        conn = db()
+        row = conn.execute("SELECT updated_at FROM local_catalog WHERE tenant_id=?", (TENANT_ID,)).fetchone()
+        conn.close()
+        if row:
+            catalog_ready = True
+            catalog_updated_at = row["updated_at"]
     return jsonify(
         success=configured,
         service="HospitalityScaleUp Local Hub",
         tenant_id=TENANT_ID,
         cloud_sync_configured=bool(CLOUD_SYNC_TOKEN),
+        catalog_ready=catalog_ready,
+        catalog_updated_at=catalog_updated_at,
     ), (200 if configured else 503)
 
 
