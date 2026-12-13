@@ -82,24 +82,6 @@
 
  // Cross-platform PWA installation and safe, user-controlled updates.
  let installPrompt = null;
- function pwaButton(label, action) {
-  let button = document.getElementById('hs-pwa-action');
-  if (!button) {
-   button = document.createElement('button');
-   button.id = 'hs-pwa-action';
-   button.type = 'button';
-   button.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:100001;padding:12px 16px;border:0;border-radius:999px;background:#123b35;color:#fff;font-weight:700;box-shadow:0 5px 18px #0003;cursor:pointer';
-   document.body.appendChild(button);
-  }
-  if (button.dataset.sidebarInstall === '1') {
-   button.title = label;
-   button.setAttribute('aria-label', label);
-  } else {
-   button.textContent = label;
-  }
-  button.onclick = action;
-  button.hidden = false;
- }
  function isInstalledPWA() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
  }
@@ -139,14 +121,5 @@
   if (sidebarInstallButton) sidebarInstallButton.hidden = true;
   message('This business app is installed on this device.');
  });
- if ('serviceWorker' in navigator) {
-  const hadControllerAtPageLoad = !!navigator.serviceWorker.controller;
-  let updateNoticeShown = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-   if (!hadControllerAtPageLoad || updateNoticeShown) return;
-   updateNoticeShown = true;
-   pwaButton('Update ready — Reload', () => location.reload());
-  });
- }
 
 })();
