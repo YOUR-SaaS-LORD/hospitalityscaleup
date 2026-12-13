@@ -4597,6 +4597,11 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                         return true;
                     };
 
+                    const queueOnThisDevice = async () => {
+                        if (!window.HospitalityOffline || !window.HospitalityOffline.queueForm) return false;
+                        return await window.HospitalityOffline.queueForm(this);
+                    };
+
                     try {
 
                         /*
@@ -4766,6 +4771,11 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                                 } catch (hubError) {
                                     console.warn("Local Hub fallback failed:", hubError);
                                 }
+                                try {
+                                    if (await queueOnThisDevice()) return;
+                                } catch (queueError) {
+                                    console.warn("Device offline queue failed:", queueError);
+                                }
                             }
 
                             showPageError(
@@ -4928,6 +4938,12 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                             if (await completeAtLocalHub()) return;
                         } catch (hubError) {
                             console.warn("Local Hub fallback failed:", hubError);
+                        }
+
+                        try {
+                            if (await queueOnThisDevice()) return;
+                        } catch (queueError) {
+                            console.warn("Device offline queue failed:", queueError);
                         }
 
                         showPageError(
