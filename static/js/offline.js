@@ -91,7 +91,12 @@
    button.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:100001;padding:12px 16px;border:0;border-radius:999px;background:#123b35;color:#fff;font-weight:700;box-shadow:0 5px 18px #0003;cursor:pointer';
    document.body.appendChild(button);
   }
-  button.textContent = label;
+  if (button.dataset.sidebarInstall === '1') {
+   button.title = label;
+   button.setAttribute('aria-label', label);
+  } else {
+   button.textContent = label;
+  }
   button.onclick = action;
   button.hidden = false;
  }
@@ -101,8 +106,8 @@
  window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
-  if (!isInstalledPWA()) pwaButton('Install HospitalityScaleUp', async () => {
-   if (!installPrompt) return;
+  if (!isInstalledPWA()) pwaButton('Install App', async () => {
+   if (!installPrompt) { message('Use your browser menu and choose Install App or Add to Home Screen.'); return; }
    installPrompt.prompt();
    await installPrompt.userChoice;
    installPrompt = null;
@@ -114,7 +119,7 @@
   installPrompt = null;
   const button = document.getElementById('hs-pwa-action');
   if (button) button.hidden = true;
-  message('HospitalityScaleUp is installed on this device.');
+  message('This business app is installed on this device.');
  });
  if (!isInstalledPWA() && /iPad|iPhone|iPod/.test(navigator.userAgent)) {
   document.addEventListener('DOMContentLoaded', () => pwaButton('How to install', () => {
