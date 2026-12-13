@@ -13,3 +13,7 @@ static/tenants/
 uploads/
 .venv/
 node_modules/
+
+# Local Hub credentials and runtime data
+local_hub.env
+local_hub-data/
