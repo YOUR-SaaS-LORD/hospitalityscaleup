@@ -4374,6 +4374,13 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
 
         updateOrderTypeUI();
 
+        // Shared reset hook for the device-only and Local Hub offline queues.
+        window.HS_CLEAR_CART = function() {
+            cart = [];
+            updateCartData();
+            renderCart();
+        };
+
         /*
         ============================================================
         SUBMIT ORDER
