@@ -41,17 +41,24 @@
   if(!remaining)message('All saved orders are synchronized.');
  }
  async function registerBackgroundSync(){try{const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('hospitality-orders')}catch(_){}}
- document.addEventListener('submit',async event=>{
-  const form=event.target;if(!form||form.id!=='orderForm')return;
-  if(navigator.onLine)return;
-  event.preventDefault();event.stopImmediatePropagation();
+ async function queueForm(form){
   const tenant=form.querySelector('[name="tenant_id"]')?.value||new URL(form.action,location.href).pathname.split('/').filter(Boolean).pop();
   const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
   const body=new FormData(form);body.set('tenant_id',tenant);body.set('_offline_event_id',id);
   const entries=Array.from(body.entries());
-  if(entries.some(x=>typeof x[1]!=='string')){message('This order contains an attachment and must be submitted while online.');return}
+  if(entries.some(x=>typeof x[1]!=='string')){message('This order contains an attachment and must be submitted while online.');return false}
+  if(!scope())throw new Error('Business workspace is not identified.');
+  await put({id,scope:scope(),url:form.action||('/place_order/'+encodeURIComponent(tenant)),entries,createdAt:new Date().toISOString()});
+  message('Order saved on this device only. It has NOT reached the business. It will synchronize when internet returns.');
+  form.reset();
+  if(window.HS_CLEAR_CART)window.HS_CLEAR_CART();
+  registerBackgroundSync();
+  return true;
+ }
+ document.addEventListener('submit',async event=>{
+  const form=event.target;if(!form||form.id!=='orderForm'||navigator.onLine)return;
+  event.preventDefault();event.stopImmediatePropagation();
   try{
-   if(!scope())throw new Error('Business workspace is not identified.');
    if(window.HospitalityLocalHub && window.HospitalityLocalHub.isPaired()){
     try{
      const accepted=await window.HospitalityLocalHub.submitForm(form);
@@ -61,11 +68,7 @@
      }
     }catch(hubError){message('Local Hub unavailable. Saving this order on this device until a connection is available.');}
    }
-   await put({id,scope:scope(),url:form.action||('/place_order/'+encodeURIComponent(tenant)),entries,createdAt:new Date().toISOString()});
-   message('Order saved on this device only. It has NOT reached the business because the Local Hub is unavailable. It will synchronize when internet returns.');
-   form.reset();
-   if(window.HS_CLEAR_CART)window.HS_CLEAR_CART();
-   registerBackgroundSync();
+   await queueForm(form);
   }catch(e){message('Could not save order offline: '+e.message+' Your entries have been kept.')}
  },true);
  window.addEventListener('online',sync);
@@ -75,5 +78,5 @@
   if(navigator.onLine)sync();
  });
  if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});
- window.HospitalityOffline={sync};
+ window.HospitalityOffline={sync,queueForm};
 })();
