@@ -5377,7 +5377,7 @@ def ai_report():
             raw_period = re.sub(r"\\s+", " ", raw_period).strip(" ,")
             date_formats = (
                 "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y",
-                "%d.%m.%Y", "%d %B %Y", "%d %b %Y",
+                "%d.%m.%Y", "%d %B %Y", "%d %b %Y", "%d %B, %Y", "%d %b, %Y",
                 "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y"
             )
             for date_format in date_formats:
