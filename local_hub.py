@@ -383,6 +383,7 @@ def sync_pending_orders():
                     "order_id": row["order_id"],
                     "entries": json.loads(row["payload"]).get("entries", []),
                     "department_statuses": json.loads(row["department_statuses"] or "{}"),
+                    "expected_items": json.loads(row["payload"]).get("preview", {}).get("items", []),
                 }).encode("utf-8")
                 req = urllib.request.Request(
                     f"{CLOUD_URL}/api/local-hub/sync/{TENANT_ID}",
