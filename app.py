@@ -8063,9 +8063,15 @@ def admin_dashboard(tenant_id):
 
     stock_items = cleaned_stock_items
 
-    # Overall inventory capital totals across every item and batch.
-    total_start_capital = round(sum(float(item.get("start_capital", 0) or 0) for item in stock_items), 2)
-    total_remaining_capital = round(sum(float(item.get("remaining_capital", 0) or 0) for item in stock_items), 2)
+    # Capital summaries include only active batches (batches with remaining items).
+    # Fully depleted batches remain in stock history/table rows, but are excluded
+    # from both the original-start and remaining-capital dashboard totals.
+    active_stock_batches = [
+        item for item in stock_items
+        if float(item.get("remaining_qty", 0) or 0) > 0
+    ]
+    total_start_capital = round(sum(float(item.get("start_capital", 0) or 0) for item in active_stock_batches), 2)
+    total_remaining_capital = round(sum(float(item.get("remaining_capital", 0) or 0) for item in active_stock_batches), 2)
 
     # ========================================================
     # DEPARTMENTS
@@ -8528,8 +8534,8 @@ def admin_dashboard(tenant_id):
         stock_items=stock_items,
         total_start_capital=total_start_capital,
         total_remaining_capital=total_remaining_capital,
-        stock_start_capital=round(sum(float(x.get("start_capital", 0) or 0) for x in stock_items), 2),
-        stock_remaining_capital=round(sum(float(x.get("remaining_capital", 0) or 0) for x in stock_items), 2),
+        stock_start_capital=round(sum(float(x.get("start_capital", 0) or 0) for x in active_stock_batches), 2),
+        stock_remaining_capital=round(sum(float(x.get("remaining_capital", 0) or 0) for x in active_stock_batches), 2),
 
         # ====================================================
         # USERS
