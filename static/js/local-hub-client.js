@@ -85,6 +85,7 @@
           const response = await fetch(base + '/health', {cache:'no-store'});
           const health = await response.json();
           if (!response.ok || !health.success || String(health.tenant_id || '').toUpperCase() !== tenant) throw new Error('The hub is unavailable or belongs to a different business.');
+          if (!health.catalog_ready) throw new Error('The Local Hub has not downloaded this business menu yet. Keep it online briefly, then retry pairing.');
           await authFetch('/api/v1/pairing/test');
           panel.remove();
           showNotice('Local Hub pairing verified and saved on this device.');
