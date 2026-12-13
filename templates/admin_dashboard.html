@@ -6026,6 +6026,69 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
   });
 })();
 </script>
+
+<style id="admin-logo-mobile-alignment-fix">
+/* Keep Logo Settings inside the available dashboard viewport on phones. */
+.admin-section#business-logo.active {
+  box-sizing: border-box !important;
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  padding: 0 !important;
+}
+.admin-section#business-logo,
+.admin-section#business-logo * {
+  box-sizing: border-box;
+}
+.business-logo-card {
+  width: 100% !important;
+  max-width: 760px !important;
+  min-width: 0 !important;
+  margin: 0 auto !important;
+}
+.business-logo-card p {
+  overflow-wrap: anywhere;
+}
+.business-logo-card .logo-preview {
+  width: 100% !important;
+  max-width: 360px !important;
+  min-width: 0 !important;
+}
+.business-logo-card .logo-preview img {
+  max-width: 100% !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+.business-logo-card form,
+.business-logo-card input[type="file"] {
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+@media (max-width: 720px) {
+  .admin-section#business-logo.active {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+  .business-logo-card {
+    padding: 20px 16px !important;
+  }
+  .business-logo-card form {
+    width: 100% !important;
+    align-items: stretch !important;
+  }
+  .business-logo-card input[type="file"] {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    font-size: 14px;
+  }
+  .business-logo-card button {
+    width: 100% !important;
+  }
+}
+</style>
+
 </body>
 
 </html>
