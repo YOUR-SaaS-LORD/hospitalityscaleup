@@ -103,11 +103,9 @@
  function isInstalledPWA() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
  }
- // Keep the sidebar control useful even in browsers without an automatic install prompt.
+ // Installation is available only from the Admin Management sidebar.
+ // Never inject an Install App button into the customer-facing menu page.
  const sidebarInstallButton = document.getElementById('hs-pwa-action');
- if (sidebarInstallButton && !isInstalledPWA()) {
-  sidebarInstallButton.onclick = () => message('Use your browser menu and choose Install App or Add to Home Screen.');
- }
  const tenantManifestLink = document.querySelector('link[rel="manifest"]');
  const appleAppTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
  if (tenantManifestLink && appleAppTitle) {
@@ -119,29 +117,28 @@
     }
    }).catch(() => {});
  }
+ if (sidebarInstallButton && !isInstalledPWA()) {
+  sidebarInstallButton.onclick = async () => {
+   if (installPrompt) {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+   } else if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+    message('In Safari, tap Share, then choose “Add to Home Screen”.');
+   } else {
+    message('Open your browser menu and choose Install App or Add to Home Screen.');
+   }
+  };
+ }
  window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
-  if (!isInstalledPWA()) pwaButton('Install App', async () => {
-   if (!installPrompt) { message('Use your browser menu and choose Install App or Add to Home Screen.'); return; }
-   installPrompt.prompt();
-   await installPrompt.userChoice;
-   installPrompt = null;
-   const button = document.getElementById('hs-pwa-action');
-   if (button) button.hidden = true;
-  });
  });
  window.addEventListener('appinstalled', () => {
   installPrompt = null;
-  const button = document.getElementById('hs-pwa-action');
-  if (button) button.hidden = true;
+  if (sidebarInstallButton) sidebarInstallButton.hidden = true;
   message('This business app is installed on this device.');
  });
- if (!isInstalledPWA() && /iPad|iPhone|iPod/.test(navigator.userAgent)) {
-  document.addEventListener('DOMContentLoaded', () => pwaButton('How to install', () => {
-   message('Tap the Share button in Safari, then choose “Add to Home Screen”.');
-  }));
- }
  if ('serviceWorker' in navigator) {
   const hadControllerAtPageLoad = !!navigator.serviceWorker.controller;
   let updateNoticeShown = false;
