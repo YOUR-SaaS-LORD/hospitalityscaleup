@@ -1,15 +1,16 @@
 {
   "name": "HospitalityScaleUp",
   "short_name": "Hospitality",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#123b35",
-  "description": "Hospitality operations, orders and service.",
+  "theme_color": "#25345b",
+  "description": "Digital menus, orders and hospitality operations.",
   "icons": [
     {
-      "src": "/static/icons/hospitality-icon.svg",
+      "src": "/static/icons/hospitalityscaleup-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
