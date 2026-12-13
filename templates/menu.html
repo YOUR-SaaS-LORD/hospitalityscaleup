@@ -4572,6 +4572,24 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                     submitButton.textContent =
                         "Submitting Order...";
 
+                    const completeAtLocalHub = async () => {
+                        if (!window.HospitalityLocalHub || !window.HospitalityLocalHub.isPaired()) return false;
+                        const accepted = await window.HospitalityLocalHub.submitForm(this);
+                        if (!accepted) return false;
+                        cart = [];
+                        updateCartData();
+                        renderCart();
+                        document.getElementById("detailsSection").style.display = "none";
+                        document.getElementById("shoppingSection").style.display = "none";
+                        const success = document.getElementById("successMessage");
+                        success.textContent = "Order received by the business Local Hub. Departments on the local network can see it now. Cloud synchronization will complete when internet returns. Order: " + (accepted.order_id || "");
+                        success.classList.add("show", "operation-toast");
+                        success.setAttribute("role", "status");
+                        success.setAttribute("aria-live", "polite");
+                        success.scrollIntoView({behavior:"smooth",block:"center"});
+                        return true;
+                    };
+
                     try {
 
                         /*
@@ -4735,6 +4753,14 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                             !response.ok
                         ) {
 
+                            if (response.status >= 500) {
+                                try {
+                                    if (await completeAtLocalHub()) return;
+                                } catch (hubError) {
+                                    console.warn("Local Hub fallback failed:", hubError);
+                                }
+                            }
+
                             showPageError(
 
                                 data &&
@@ -4891,8 +4917,14 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                             error
                         );
 
+                        try {
+                            if (await completeAtLocalHub()) return;
+                        } catch (hubError) {
+                            console.warn("Local Hub fallback failed:", hubError);
+                        }
+
                         showPageError(
-                            "Could not connect to the server. Please try again."
+                            "Could not connect to the cloud or the business Local Hub. Your order has not been submitted. Please retry when a connection is available."
                         );
 
                     }
