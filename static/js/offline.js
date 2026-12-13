@@ -108,6 +108,17 @@
  if (sidebarInstallButton && !isInstalledPWA()) {
   sidebarInstallButton.onclick = () => message('Use your browser menu and choose Install App or Add to Home Screen.');
  }
+ const tenantManifestLink = document.querySelector('link[rel="manifest"]');
+ const appleAppTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+ if (tenantManifestLink && appleAppTitle) {
+  fetch(tenantManifestLink.href, {cache: 'no-store'})
+   .then(response => response.ok ? response.json() : null)
+   .then(manifest => {
+    if (manifest && (manifest.short_name || manifest.name)) {
+     appleAppTitle.content = manifest.short_name || manifest.name;
+    }
+   }).catch(() => {});
+ }
  window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
