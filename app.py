@@ -243,7 +243,7 @@ def website_workspace_config(tenant_id):
     api_base = os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "").strip().rstrip("/")
     api_key = os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "").strip()
     if not api_base or not api_key:
-        raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the TradeScaleUp service settings.")
+        raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the HospitalityScaleUp service settings.")
     parsed = urllib.parse.urlsplit(api_base)
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "website", "host.docker.internal"}):
         raise WebsiteWorkspaceError("The Website API must use HTTPS outside local development.")
@@ -256,11 +256,11 @@ def website_workspace_config(tenant_id):
             config = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            raise WebsiteWorkspaceError("That Business ID has no workspace for TradeScaleUp in YourSaaSLord Website.") from exc
+            raise WebsiteWorkspaceError("That Business ID has no workspace for HospitalityScaleUp in YourSaaSLord Website.") from exc
         if exc.code == 401:
-            raise WebsiteWorkspaceError("TradeScaleUp could not authenticate with YourSaaSLord. The Website API key in TradeScaleUp must match the Website workspace API key.") from exc
+            raise WebsiteWorkspaceError("HospitalityScaleUp could not authenticate with YourSaaSLord. The Website API key in TradeScaleUp must match the Website workspace API key.") from exc
         if exc.code == 403:
-            raise WebsiteWorkspaceError("YourSaaSLord denied access to this workspace. Confirm it is active and its database is verified for TradeScaleUp.") from exc
+            raise WebsiteWorkspaceError("YourSaaSLord denied access to this workspace. Confirm it is active and its database is verified for HospitalityScaleUp.") from exc
         raise WebsiteWorkspaceError("YourSaaSLord could not provide this workspace connection.") from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise WebsiteWorkspaceError("The YourSaaSLord workspace connection service is unavailable. Check the Website API URL and try again.") from exc
@@ -1992,7 +1992,7 @@ def place_order(tenant_id):
 def _validate_store_key(filename):
     key = str(filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not key or key in {".", ".."} or len(key) > 200:
-        raise ValueError("Invalid TradeScaleUp data key")
+        raise ValueError("Invalid HospitalityScaleUp data key")
     return key
 
 
@@ -7244,7 +7244,7 @@ def gateway():
             except WebsiteWorkspaceError as exc:
                 error = error or str(exc)
             except Exception:
-                app.logger.exception("TradeScaleUp could not connect to the Website-managed workspace database.")
+                app.logger.exception("HospitalityScaleUp could not connect to the Website-managed workspace database.")
                 error = error or "The workspace database could not be reached. Check its connection settings in YourSaaSLord Website."
         return render_template(
             "gateway.html",
@@ -7283,7 +7283,7 @@ def gateway():
     except WebsiteWorkspaceError as exc:
         return render_unified_login(str(exc))
     except Exception:
-        app.logger.exception("TradeScaleUp could not initialize the Website-managed workspace database.")
+        app.logger.exception("HospitalityScaleUp could not initialize the Website-managed workspace database.")
         return render_unified_login("The workspace database could not be reached. Check its connection settings in YourSaaSLord Website.")
 
     # Only a signed launch from the Website can create the first administrator.
