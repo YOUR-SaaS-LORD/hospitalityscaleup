@@ -258,7 +258,7 @@ def website_workspace_config(tenant_id):
         if exc.code == 404:
             raise WebsiteWorkspaceError("That Business ID has no workspace for HospitalityScaleUp in YourSaaSLord Website.") from exc
         if exc.code == 401:
-            raise WebsiteWorkspaceError("HospitalityScaleUp could not authenticate with YourSaaSLord. The Website API key in TradeScaleUp must match the Website workspace API key.") from exc
+            raise WebsiteWorkspaceError("HospitalityScaleUp could not authenticate with YourSaaSLord. The Website API key in HospitalityScaleUp must match the Website workspace API key.") from exc
         if exc.code == 403:
             raise WebsiteWorkspaceError("YourSaaSLord denied access to this workspace. Confirm it is active and its database is verified for HospitalityScaleUp.") from exc
         raise WebsiteWorkspaceError("YourSaaSLord could not provide this workspace connection.") from exc
