@@ -2548,23 +2548,25 @@ body { background: #c9ebfa !important; min-height: 100vh; }
 
         </div>
 
-        {# Calculate totals directly from the same rows rendered in Stock Overview.
-           This avoids showing 0.00 when a route/context omits aggregate variables. #}
+        {# Capital totals count only active batches that still have stock remaining.
+           Fully depleted batches stay visible in stock history but are excluded here. #}
         {% set capital_totals = namespace(start=0.0, remaining=0.0) %}
         {% for stock_item in stock_items %}
             {% set qty_start = stock_item.initial_quantity|default(stock_item.start_quantity|default(0), true)|float %}
             {% set qty_remaining = stock_item.remaining_qty|default(stock_item.remaining_quantity|default(0), true)|float %}
             {% set buy_price = stock_item.buying_price|default(0, true)|float %}
-            {% set capital_totals.start = capital_totals.start + (qty_start * buy_price) %}
-            {% set capital_totals.remaining = capital_totals.remaining + (qty_remaining * buy_price) %}
+            {% if qty_remaining > 0 %}
+                {% set capital_totals.start = capital_totals.start + (qty_start * buy_price) %}
+                {% set capital_totals.remaining = capital_totals.remaining + (qty_remaining * buy_price) %}
+            {% endif %}
         {% endfor %}
         <div class="stock-capital-summary" style="display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;">
             <div style="flex:1;min-width:220px;padding:16px;border:1px solid #d5dfeb;border-radius:8px;background:#eef5ff;">
-                <strong>Total Start Capital (all items &amp; batches)</strong>
+                <strong>Total Start Capital (active batches)</strong>
                 <div id="total-start-capital" data-value="{{ '%.2f'|format(capital_totals.start) }}" style="font-size:1.25rem;font-weight:700;margin-top:6px;">{{ '%.2f'|format(capital_totals.start) }}</div>
             </div>
             <div style="flex:1;min-width:220px;padding:16px;border:1px solid #b9dfc4;border-radius:8px;background:#edf8f0;">
-                <strong>Total Remaining Capital (all items &amp; batches)</strong>
+                <strong>Total Remaining Capital (active batches)</strong>
                 <div id="total-remaining-capital" data-value="{{ '%.2f'|format(capital_totals.remaining) }}" style="font-size:1.25rem;font-weight:700;margin-top:6px;">{{ '%.2f'|format(capital_totals.remaining) }}</div>
             </div>
         </div>
