@@ -83,7 +83,11 @@ def guard():
         return ("", 204)
     if request.path == "/health":
         return None
-    if request.path == "/api/v1/orders":
+    if request.path == "/api/v1/pairing/test":
+        role = request.headers.get("X-HS-Client-Role", "")
+        if role not in {"customer", "department"}:
+            return jsonify(success=False, error="Invalid client role."), 400
+    elif request.path == "/api/v1/orders":
         role = "customer" if request.method == "POST" else "department"
     elif request.path.startswith("/api/v1/orders/") and request.method == "PATCH":
         role = "department"
@@ -106,6 +110,11 @@ def cors(response):
         response.headers["Access-Control-Allow-Private-Network"] = "true"
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.get("/api/v1/pairing/test")
+def pairing_test():
+    return jsonify(success=True, tenant_id=TENANT_ID)
 
 
 @app.get("/health")
