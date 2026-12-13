@@ -19,7 +19,14 @@ app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 TENANT_ID = os.environ.get("HS_HUB_TENANT_ID", "").strip().upper()
 CUSTOMER_TOKEN = os.environ.get("HS_HUB_CUSTOMER_TOKEN", "").strip()
-DEPARTMENT_TOKEN = os.environ.get("HS_HUB_DEPARTMENT_TOKEN", "").strip()
+try:
+    DEPARTMENT_TOKENS = {
+        str(name).strip().lower(): str(token).strip()
+        for name, token in json.loads(os.environ.get("HS_HUB_DEPARTMENT_TOKENS", "{}")).items()
+        if str(name).strip() and str(token).strip()
+    }
+except (TypeError, ValueError, json.JSONDecodeError):
+    DEPARTMENT_TOKENS = {}
 CLOUD_SYNC_TOKEN = os.environ.get("HS_HUB_CLOUD_SYNC_TOKEN", "").strip()
 CLOUD_URL = os.environ.get("HS_HUB_CLOUD_URL", "https://hospitalityscaleup.onrender.com").strip().rstrip("/")
 DB_PATH = Path(os.environ.get("HS_HUB_DB", "data/hospitalityscaleup-hub.sqlite3"))
@@ -63,20 +70,20 @@ def db():
     return conn
 
 
-def token_for(role):
-    return CUSTOMER_TOKEN if role == "customer" else DEPARTMENT_TOKEN
-
-
 def authorized(role):
-    expected_token = token_for(role)
     supplied = request.headers.get("Authorization", "")
+    if role == "customer":
+        expected_token = CUSTOMER_TOKEN
+    else:
+        department = request.headers.get("X-HS-Department", "").strip().lower()
+        expected_token = DEPARTMENT_TOKENS.get(department, "")
     expected = "Bearer " + expected_token
     return bool(expected_token and hmac.compare_digest(supplied, expected))
 
 
 @app.before_request
 def guard():
-    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKEN:
+    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS:
         return jsonify(success=False, error="Local Hub is not fully configured."), 503
     if request.method == "OPTIONS":
         return ("", 204)
@@ -86,6 +93,8 @@ def guard():
         role = request.headers.get("X-HS-Client-Role", "")
         if role not in {"customer", "department"}:
             return jsonify(success=False, error="Invalid client role."), 400
+        if role == "department" and not request.headers.get("X-HS-Department", "").strip():
+            return jsonify(success=False, error="Department identity is required."), 400
     elif request.path == "/api/v1/orders":
         role = "customer" if request.method == "POST" else "department"
     elif request.path.startswith("/api/v1/orders/") and request.method == "PATCH":
@@ -104,7 +113,7 @@ def cors(response):
         response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Vary"] = "Origin"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS"
-        response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-HS-Client-Role"
+        response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-HS-Client-Role, X-HS-Department"
         response.headers["Access-Control-Max-Age"] = "600"
         response.headers["Access-Control-Allow-Private-Network"] = "true"
     response.headers["Cache-Control"] = "no-store"
@@ -118,7 +127,7 @@ def pairing_test():
 
 @app.get("/health")
 def health():
-    configured = bool(TENANT_ID and CUSTOMER_TOKEN and DEPARTMENT_TOKEN)
+    configured = bool(TENANT_ID and CUSTOMER_TOKEN and DEPARTMENT_TOKENS)
     return jsonify(
         success=configured,
         service="HospitalityScaleUp Local Hub",
@@ -179,6 +188,8 @@ def list_orders():
     department = str(request.args.get("department") or "").strip().lower()
     if not department:
         return jsonify(success=False, error="Department is required."), 400
+    if department != request.headers.get("X-HS-Department", "").strip().lower():
+        return jsonify(success=False, error="Department access mismatch."), 403
     conn = db()
     try:
         rows = conn.execute(
@@ -214,6 +225,8 @@ def update_order_status(order_id):
     status = str(data.get("status") or "").strip()
     if status not in ALLOWED_STATUSES or not department:
         return jsonify(success=False, error="A valid status and department are required."), 400
+    if department != request.headers.get("X-HS-Department", "").strip().lower():
+        return jsonify(success=False, error="Department access mismatch."), 403
     conn = db()
     try:
         row = conn.execute(
@@ -281,7 +294,7 @@ def sync_pending_orders():
 
 
 if __name__ == "__main__":
-    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKEN:
-        raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN and HS_HUB_DEPARTMENT_TOKEN.")
+    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS:
+        raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN and HS_HUB_DEPARTMENT_TOKENS (JSON mapping department names to unique secrets).")
     threading.Thread(target=sync_pending_orders, daemon=True, name="hs-cloud-sync").start()
     serve(app, host=HOST, port=PORT, threads=16)
