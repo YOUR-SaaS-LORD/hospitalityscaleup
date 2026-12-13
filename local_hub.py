@@ -88,15 +88,15 @@ def receive_order():
     payload = json.dumps(data["order"], ensure_ascii=False, separators=(",", ":"))
     conn = db()
     try:
-        conn.execute(
+        inserted = conn.execute(
             """INSERT INTO local_orders(order_id,tenant_id,department,payload,status,created_at,updated_at)
                VALUES(?,?,?,?,?,?,?)
                ON CONFLICT(order_id) DO NOTHING""",
             (order_id, TENANT_ID, department, payload, "Pending", now, now),
-        )
+        ).rowcount
         row = conn.execute("SELECT order_id,status FROM local_orders WHERE order_id=?", (order_id,)).fetchone()
         conn.commit()
-        return jsonify(success=True, duplicate=(row["created_at"] if "created_at" in row.keys() else False), order_id=order_id, status=row["status"]), 202
+        return jsonify(success=True, duplicate=(inserted == 0), order_id=order_id, status=row["status"]), 202
     finally:
         conn.close()
 
@@ -105,7 +105,10 @@ def receive_order():
 def list_orders():
     department = str(request.args.get("department") or "").strip().lower()
     status = str(request.args.get("status") or "").strip()
-    limit = min(max(int(request.args.get("limit", "100")), 1), 500)
+    try:
+        limit = min(max(int(request.args.get("limit", "100")), 1), 500)
+    except (TypeError, ValueError):
+        limit = 100
     conn = db()
     try:
         sql = "SELECT order_id,department,payload,status,created_at,updated_at FROM local_orders WHERE tenant_id=?"
