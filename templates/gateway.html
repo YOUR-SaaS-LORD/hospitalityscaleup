@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b1220">
-    <title>TradeScaleUp — Sign in</title>
+    <title>HospitalityScaleUp — Sign in</title>
     <style>
         :root {
             color-scheme: light;
@@ -112,25 +112,25 @@
     <main class="login-shell">
         {% if not destination %}
         <section class="hero" aria-labelledby="heroTitle">
-            <div class="brand" aria-label="TradeScaleUp">
-                <span class="brand-mark" aria-hidden="true">T</span>
-                <span><span class="brand-name">TradeScaleUp</span><span class="brand-caption">SALES · STOCK · SERVICE</span></span>
+            <div class="brand" aria-label="HospitalityScaleUp">
+                <span class="brand-mark" aria-hidden="true">H</span>
+                <span><span class="brand-name">HospitalityScaleUp</span><span class="brand-caption">HOSPITALITY · SERVICE · OPERATIONS</span></span>
             </div>
-            <p class="eyebrow">A clearer way to run your business</p>
-            <h1 id="heroTitle">Make every sale count.</h1>
-            <p class="hero-copy">Keep your products, stock, and customer orders moving together—so you can spend less time chasing updates and more time growing your business.</p>
+            <p class="eyebrow">A clearer way to run your hospitality business</p>
+            <h1 id="heroTitle">Make every guest experience count.</h1>
+            <p class="hero-copy">Keep your rooms, menus, stock, orders and service moving together—so your team can focus on creating excellent guest experiences.</p>
             <ul class="benefits">
-                <li><span class="benefit-icon" aria-hidden="true">↗</span><span>See sales and product progress at a glance.</span></li>
-                <li><span class="benefit-icon" aria-hidden="true">▤</span><span>Keep inventory and menu items organized.</span></li>
-                <li><span class="benefit-icon" aria-hidden="true">✓</span><span>Manage orders from one simple workspace.</span></li>
+                <li><span class="benefit-icon" aria-hidden="true">↗</span><span>See sales and service performance at a glance.</span></li>
+                <li><span class="benefit-icon" aria-hidden="true">▤</span><span>Keep inventory, menus and supplies organized.</span></li>
+                <li><span class="benefit-icon" aria-hidden="true">✓</span><span>Manage hospitality operations from one simple workspace.</span></li>
             </ul>
-            <p class="hero-note">One workspace for the work that moves your business forward.</p>
+            <p class="hero-note">One workspace for the work that keeps your hospitality business moving.</p>
         </section>
         {% endif %}
 
         <section class="auth-panel" aria-label="Sign in">
             <div class="card">
-                <div class="card-mark" aria-hidden="true">T</div>
+                <div class="card-mark" aria-hidden="true">H</div>
                 <p class="eyebrow">{{ 'Get started' if setup_mode else ('Management' if destination else 'Welcome back') }}</p>
                 <h2>{{ 'Set up your admin account' if setup_mode else ('Sign in to management' if destination else 'Sign in to continue') }}</h2>
                 <p class="login-copy">{{ 'Create the administrator account for this business.' if setup_mode else ('Enter administrator or department credentials to manage this business.' if destination else 'Sign in to manage your business workspace.') }}</p>
@@ -152,7 +152,7 @@
                     <input type="text" name="username" id="username" placeholder="Enter your username" autocomplete="username" required>
                     <label for="password">Password</label>
                     <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
-                    <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to TradeScaleUp' }}</button>
+                    <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to HospitalityScaleUp' }}</button>
                 </form>
                 {% if destination == 'management' and tenant_id %}
                 <a class="customer-return-link" href="{{ url_for('home', tenant_id=tenant_id) }}">Back to customer page</a>
