@@ -113,6 +113,9 @@
   };
  }
  window.addEventListener('beforeinstallprompt', event => {
+  // Only expose installation from the authenticated admin sidebar.
+  // Customer-facing menu pages must not show an install prompt or button.
+  if (!sidebarInstallButton) return;
   event.preventDefault();
   installPrompt = event;
  });
