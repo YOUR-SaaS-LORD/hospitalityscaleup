@@ -163,7 +163,7 @@
     }
     orders.forEach(entry => {
       const order = entry.order || {};
-      if (entry.synced && Array.from(document.querySelectorAll('.order-card')).some(card => (card.innerText || '').includes(entry.order_id))) return;
+      if (entry.synced && entry.cloud_order_id && Array.from(document.querySelectorAll('.order-card')).some(card => (card.innerText || '').includes(entry.cloud_order_id))) return;
       const card = document.createElement('article');
       card.dataset.orderId = entry.order_id;
       card.style.cssText = 'margin:10px 0;padding:12px;border:1px solid #c8ded7;border-radius:9px;background:white';
