@@ -1,18 +1,15 @@
-"""HospitalityScaleUp LAN Local Hub.
-
-Run this service on a computer connected to the business LAN. It provides a
-tenant-isolated, durable local order inbox for browser clients and department
-screens. HTTPS is supported through a locally trusted certificate.
-"""
+"""HospitalityScaleUp Local Hub: tenant-isolated LAN order intake and cloud relay."""
 from __future__ import annotations
 
 import hmac
 import json
 import os
 import sqlite3
+import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
-from uuid import uuid4
 
 from flask import Flask, jsonify, request
 
@@ -20,17 +17,28 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 TENANT_ID = os.environ.get("HS_HUB_TENANT_ID", "").strip().upper()
-TOKEN = os.environ.get("HS_HUB_TOKEN", "").strip()
+CUSTOMER_TOKEN = os.environ.get("HS_HUB_CUSTOMER_TOKEN", "").strip()
+DEPARTMENT_TOKEN = os.environ.get("HS_HUB_DEPARTMENT_TOKEN", "").strip()
+CLOUD_SYNC_TOKEN = os.environ.get("HS_HUB_CLOUD_SYNC_TOKEN", "").strip()
+CLOUD_URL = os.environ.get("HS_HUB_CLOUD_URL", "https://hospitalityscaleup.onrender.com").strip().rstrip("/")
 DB_PATH = Path(os.environ.get("HS_HUB_DB", "data/hospitalityscaleup-hub.sqlite3"))
 HOST = os.environ.get("HS_HUB_HOST", "0.0.0.0")
 PORT = int(os.environ.get("HS_HUB_PORT", "8765"))
 TLS_CERT = os.environ.get("HS_HUB_TLS_CERT", "").strip()
 TLS_KEY = os.environ.get("HS_HUB_TLS_KEY", "").strip()
+ALLOWED_ORIGINS = {
+    x.strip().rstrip("/")
+    for x in os.environ.get(
+        "HS_HUB_ALLOWED_ORIGINS",
+        "https://hospitalityscaleup.onrender.com"
+    ).split(",") if x.strip()
+}
+ALLOWED_STATUSES = {"Pending", "Preparing", "Ready", "Served", "Cancelled"}
 
 
 def db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=15)
+    conn = sqlite3.connect(DB_PATH, timeout=20)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
@@ -42,33 +50,73 @@ def db():
             payload TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'Pending',
             created_at REAL NOT NULL,
-            updated_at REAL NOT NULL
+            updated_at REAL NOT NULL,
+            department_statuses TEXT NOT NULL DEFAULT '{}',
+            synced_at REAL
         )
     """)
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_local_orders_department ON local_orders(tenant_id, department, status, created_at)")
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(local_orders)")}
+    if "department_statuses" not in columns:
+        conn.execute("ALTER TABLE local_orders ADD COLUMN department_statuses TEXT NOT NULL DEFAULT '{}'")
+    if "synced_at" not in columns:
+        conn.execute("ALTER TABLE local_orders ADD COLUMN synced_at REAL")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_local_orders_tenant_created ON local_orders(tenant_id, created_at)")
     return conn
 
 
-def authorized():
+def token_for(role):
+    return CUSTOMER_TOKEN if role == "customer" else DEPARTMENT_TOKEN
+
+
+def authorized(role):
+    expected_token = token_for(role)
     supplied = request.headers.get("Authorization", "")
-    expected = "Bearer " + TOKEN
-    return bool(TOKEN and hmac.compare_digest(supplied, expected))
+    expected = "Bearer " + expected_token
+    return bool(expected_token and hmac.compare_digest(supplied, expected))
 
 
 @app.before_request
-def require_configuration_and_auth():
-    if not TENANT_ID or not TOKEN:
-        return jsonify(success=False, error="Local Hub is not configured."), 503
+def guard():
+    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKEN:
+        return jsonify(success=False, error="Local Hub is not fully configured."), 503
+    if request.method == "OPTIONS":
+        return ("", 204)
     if request.path == "/health":
         return None
-    if not authorized():
+    if request.path == "/api/v1/orders":
+        role = "customer" if request.method == "POST" else "department"
+    elif request.path.startswith("/api/v1/orders/") and request.method == "PATCH":
+        role = "department"
+    else:
+        return jsonify(success=False, error="Unknown Local Hub endpoint."), 404
+    if not authorized(role):
         return jsonify(success=False, error="Unauthorized Local Hub client."), 401
     return None
 
 
+@app.after_request
+def cors(response):
+    origin = request.headers.get("Origin", "").rstrip("/")
+    if origin and origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Vary"] = "Origin"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+        response.headers["Access-Control-Max-Age"] = "600"
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get("/health")
 def health():
-    return jsonify(success=True, service="HospitalityScaleUp Local Hub", tenant_id=TENANT_ID)
+    configured = bool(TENANT_ID and CUSTOMER_TOKEN and DEPARTMENT_TOKEN)
+    return jsonify(
+        success=configured,
+        service="HospitalityScaleUp Local Hub",
+        tenant_id=TENANT_ID,
+        cloud_sync_configured=bool(CLOUD_SYNC_TOKEN),
+    ), (200 if configured else 503)
 
 
 @app.post("/api/v1/orders")
@@ -76,27 +124,44 @@ def receive_order():
     data = request.get_json(silent=True) or {}
     tenant = str(data.get("tenant_id") or "").strip().upper()
     order_id = str(data.get("order_id") or "").strip()
-    department = str(data.get("department") or "").strip().lower()
+    preview = data.get("preview")
+    entries = data.get("entries")
     if tenant != TENANT_ID:
         return jsonify(success=False, error="Business workspace mismatch."), 403
     if not order_id or len(order_id) > 120:
         return jsonify(success=False, error="A valid order ID is required."), 400
-    if not isinstance(data.get("order"), dict):
-        return jsonify(success=False, error="Order details are required."), 400
-
+    if not isinstance(preview, dict) or not isinstance(entries, list) or not entries or len(entries) > 100:
+        return jsonify(success=False, error="Invalid offline order details."), 400
+    clean_entries = []
+    for pair in entries:
+        if not isinstance(pair, list) or len(pair) != 2:
+            return jsonify(success=False, error="Invalid order form fields."), 400
+        key, value = str(pair[0]), str(pair[1])
+        if len(key) > 100 or len(value) > 20000:
+            return jsonify(success=False, error="Order field is too large."), 413
+        clean_entries.append([key, value])
+    items = preview.get("items")
+    if not isinstance(items, list) or not items:
+        return jsonify(success=False, error="The order has no items."), 400
+    departments = sorted({
+        str(item.get("department") or "general").strip().lower()
+        for item in items if isinstance(item, dict)
+    })
+    if not departments:
+        return jsonify(success=False, error="No departments were found for this order."), 400
+    payload = {"entries": clean_entries, "preview": preview}
+    statuses = {department: "Pending" for department in departments}
     now = time.time()
-    payload = json.dumps(data["order"], ensure_ascii=False, separators=(",", ":"))
     conn = db()
     try:
         inserted = conn.execute(
-            """INSERT INTO local_orders(order_id,tenant_id,department,payload,status,created_at,updated_at)
-               VALUES(?,?,?,?,?,?,?)
+            """INSERT INTO local_orders(order_id,tenant_id,department,payload,status,created_at,updated_at,department_statuses)
+               VALUES(?,?,?,?,?,?,?,?)
                ON CONFLICT(order_id) DO NOTHING""",
-            (order_id, TENANT_ID, department, payload, "Pending", now, now),
+            (order_id, TENANT_ID, ",".join(departments), json.dumps(payload, ensure_ascii=False), "Pending", now, now, json.dumps(statuses)),
         ).rowcount
-        row = conn.execute("SELECT order_id,status FROM local_orders WHERE order_id=?", (order_id,)).fetchone()
         conn.commit()
-        return jsonify(success=True, duplicate=(inserted == 0), order_id=order_id, status=row["status"]), 202
+        return jsonify(success=True, duplicate=(inserted == 0), order_id=order_id, message="Order is stored on the business Local Hub. Cloud confirmation is pending."), 202
     finally:
         conn.close()
 
@@ -104,29 +169,32 @@ def receive_order():
 @app.get("/api/v1/orders")
 def list_orders():
     department = str(request.args.get("department") or "").strip().lower()
-    status = str(request.args.get("status") or "").strip()
-    try:
-        limit = min(max(int(request.args.get("limit", "100")), 1), 500)
-    except (TypeError, ValueError):
-        limit = 100
+    if not department:
+        return jsonify(success=False, error="Department is required."), 400
     conn = db()
     try:
-        sql = "SELECT order_id,department,payload,status,created_at,updated_at FROM local_orders WHERE tenant_id=?"
-        args = [TENANT_ID]
-        if department:
-            sql += " AND department=?"
-            args.append(department)
-        if status:
-            sql += " AND status=?"
-            args.append(status)
-        sql += " ORDER BY created_at ASC LIMIT ?"
-        args.append(limit)
-        rows = conn.execute(sql, args).fetchall()
-        return jsonify(success=True, orders=[{
-            "order_id": r["order_id"], "department": r["department"],
-            "order": json.loads(r["payload"]), "status": r["status"],
-            "created_at": r["created_at"], "updated_at": r["updated_at"]
-        } for r in rows])
+        rows = conn.execute(
+            "SELECT * FROM local_orders WHERE tenant_id=? ORDER BY created_at DESC LIMIT 500",
+            (TENANT_ID,),
+        ).fetchall()
+        result = []
+        for row in rows:
+            payload = json.loads(row["payload"])
+            preview = payload.get("preview", {})
+            items = [x for x in preview.get("items", []) if isinstance(x, dict) and str(x.get("department") or "general").strip().lower() == department]
+            if not items:
+                continue
+            statuses = json.loads(row["department_statuses"] or "{}")
+            result.append({
+                "order_id": row["order_id"],
+                "department": department,
+                "order": {**preview, "items": items},
+                "status": statuses.get(department, "Pending"),
+                "synced": row["synced_at"] is not None,
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            })
+        return jsonify(success=True, orders=result)
     finally:
         conn.close()
 
@@ -134,26 +202,80 @@ def list_orders():
 @app.patch("/api/v1/orders/<order_id>/status")
 def update_order_status(order_id):
     data = request.get_json(silent=True) or {}
-    status = str(data.get("status") or "").strip()
     department = str(data.get("department") or "").strip().lower()
-    allowed = {"Pending", "Preparing", "Ready", "Served", "Cancelled"}
-    if status not in allowed or not department:
+    status = str(data.get("status") or "").strip()
+    if status not in ALLOWED_STATUSES or not department:
         return jsonify(success=False, error="A valid status and department are required."), 400
     conn = db()
     try:
-        cur = conn.execute(
-            "UPDATE local_orders SET status=?,updated_at=? WHERE order_id=? AND tenant_id=? AND department=?",
-            (status, time.time(), order_id, TENANT_ID, department),
+        row = conn.execute(
+            "SELECT department_statuses,department FROM local_orders WHERE order_id=? AND tenant_id=?",
+            (order_id, TENANT_ID),
+        ).fetchone()
+        if not row or department not in [x for x in row["department"].split(",") if x]:
+            return jsonify(success=False, error="Order not found for this department."), 404
+        statuses = json.loads(row["department_statuses"] or "{}")
+        statuses[department] = status
+        conn.execute(
+            "UPDATE local_orders SET department_statuses=?,updated_at=? WHERE order_id=? AND tenant_id=?",
+            (json.dumps(statuses), time.time(), order_id, TENANT_ID),
         )
         conn.commit()
-        if not cur.rowcount:
-            return jsonify(success=False, error="Order not found for this department."), 404
         return jsonify(success=True, order_id=order_id, status=status)
     finally:
         conn.close()
 
 
+def sync_pending_orders():
+    if not CLOUD_SYNC_TOKEN:
+        return
+    while True:
+        try:
+            conn = db()
+            rows = conn.execute(
+                "SELECT order_id,payload,department_statuses FROM local_orders WHERE tenant_id=? AND synced_at IS NULL ORDER BY created_at LIMIT 20",
+                (TENANT_ID,),
+            ).fetchall()
+            conn.close()
+            for row in rows:
+                body = json.dumps({
+                    "order_id": row["order_id"],
+                    "entries": json.loads(row["payload"]).get("entries", []),
+                    "department_statuses": json.loads(row["department_statuses"] or "{}"),
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    f"{CLOUD_URL}/api/local-hub/sync/{TENANT_ID}",
+                    data=body,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-HS-Local-Hub-Token": CLOUD_SYNC_TOKEN,
+                    },
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=15) as response:
+                        result = json.loads(response.read().decode("utf-8"))
+                    if result.get("success"):
+                        conn = db()
+                        conn.execute(
+                            "UPDATE local_orders SET synced_at=?,updated_at=? WHERE order_id=? AND tenant_id=?",
+                            (time.time(), time.time(), row["order_id"], TENANT_ID),
+                        )
+                        conn.commit()
+                        conn.close()
+                except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+                    # Keep the order locally and retry on the next cycle.
+                    break
+        except Exception:
+            app.logger.exception("Local Hub synchronization cycle failed")
+        time.sleep(12)
+
+
 if __name__ == "__main__":
+    if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKEN:
+        raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN and HS_HUB_DEPARTMENT_TOKEN.")
     if not TLS_CERT or not TLS_KEY:
-        raise SystemExit("Configure HS_HUB_TLS_CERT and HS_HUB_TLS_KEY with a certificate trusted by the business devices.")
-    app.run(host=HOST, port=PORT, threaded=True, ssl_context=(TLS_CERT, TLS_KEY))
+        raise SystemExit("Set HS_HUB_TLS_CERT and HS_HUB_TLS_KEY to a certificate trusted by business devices.")
+    threading.Thread(target=sync_pending_orders, daemon=True, name="hs-cloud-sync").start()
+    app.run(host=HOST, port=PORT, threaded=True, ssl_context=(TLS_CERT, TLS_KEY), use_reloader=False)
