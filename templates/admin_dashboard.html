@@ -1494,6 +1494,8 @@ body { background: #c9ebfa !important; min-height: 100vh; }
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v5H4zM4 10h16v5H4zM4 16h16v4H4zM7 6.5h.01M7 12.5h.01M7 18h.01"/></svg><span class="nav-label">Documentation Store</span>
     </button>
 
+    <a class="sidebar-btn" href="{{ url_for('local_hub_pairing', tenant_id=tenant_id) }}" title="Local Hub" aria-label="Local Hub"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 10h10M7 13h5"/></svg><span class="nav-label">Local Hub</span></a>
+
     <a href="{{ url_for('logout') }}" class="logout" title="Logout" aria-label="Logout"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4m4-4H9"/></svg></a>
 </nav>
 <button id="adminSidebarToggle" type="button" aria-controls="adminNavigation" aria-expanded="true" aria-label="Hide navigation" title="Hide navigation">
