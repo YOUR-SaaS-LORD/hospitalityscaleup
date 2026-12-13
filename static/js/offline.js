@@ -103,6 +103,11 @@
  function isInstalledPWA() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
  }
+ // Keep the sidebar control useful even in browsers without an automatic install prompt.
+ const sidebarInstallButton = document.getElementById('hs-pwa-action');
+ if (sidebarInstallButton && !isInstalledPWA()) {
+  sidebarInstallButton.onclick = () => message('Use your browser menu and choose Install App or Add to Home Screen.');
+ }
  window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
