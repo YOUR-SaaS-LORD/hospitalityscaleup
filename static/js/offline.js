@@ -22,7 +22,7 @@
   tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)};
  }));
  const scope=()=>window.HS_OFFLINE_SCOPE||'';
- const message=(txt)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:sticky;top:0;z-index:99999;padding:10px 14px;background:#fff3cd;color:#664d03;text-align:center;font-weight:600';document.body.prepend(el)}el.textContent=txt};
+ let messageTimer=null;\n const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};\n const isAuthenticatedDashboard=()=>/^\\/admin\\/[^/]+\\/dashboard\\/?$/.test(location.pathname);
  async function sync(){
   if(!navigator.onLine||!scope())return;
   let items;try{items=await getAll()}catch(_){message('Offline storage is unavailable on this device.');return}
@@ -38,7 +38,7 @@
    }catch(_){message('Offline order saved on this device. It will synchronize when internet returns.');return}
   }
   const remaining=(await getAll().catch(()=>[])).filter(x=>x.scope===scope()).length;
-  if(!remaining)message('All saved orders are synchronized.');
+  if(!remaining&&syncedCount>0)message('All saved orders are synchronized.');
  }
  async function registerBackgroundSync(){try{const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('hospitality-orders')}catch(_){}}
  async function queueForm(form){
