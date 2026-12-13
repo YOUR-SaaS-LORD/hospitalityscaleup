@@ -548,13 +548,15 @@ def tenant_pwa_manifest(tenant_id):
     if not business_name:
         business_name = "HospitalityScaleUp"
 
+    business_path = urllib.parse.quote(tenant_id, safe="")
+    business_url = request.url_root.rstrip("/") + "/" + business_path
     manifest = {
-        "id": f"/pwa/{urllib.parse.quote(tenant_id, safe='')}",
+        "id": "/" + business_path,
         "name": business_name,
         "short_name": business_name[:18],
         "description": f"Digital menu and ordering for {business_name}.",
-        "start_url": f"/{urllib.parse.quote(tenant_id, safe='')}?source=installed-app",
-        "scope": "/",
+        "start_url": business_url,
+        "scope": business_url,
         "display": "standalone",
         "background_color": "#ffffff",
         "theme_color": "#25345b",
