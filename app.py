@@ -426,7 +426,7 @@ def improve_embedded_page_layout(response):
         return response
     try:
         body = response.get_data(as_text=True)
-        tenant_for_manifest = (request.view_args or {}).get("tenant_id")
+        tenant_for_manifest = (request.view_args or {}).get("tenant_id") or session.get("tenant_id")
         manifest_href = (
             f"/pwa/{urllib.parse.quote(str(tenant_for_manifest), safe='')}/manifest.json"
             if tenant_for_manifest else "/static/manifest.json"
