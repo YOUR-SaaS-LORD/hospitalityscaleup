@@ -853,14 +853,16 @@ body { background: #c9ebfa !important; min-height: 100vh; }
 html, body { max-width:100%; overflow-x:hidden; }
 .order-card, .order-table-wrapper { min-width:0; max-width:100%; }
 .order-table-wrapper {
-  display:block; width:100%; overflow-x:auto;
-  overflow-y:hidden; -webkit-overflow-scrolling:touch;
-  overscroll-behavior-x:contain; scrollbar-width:thin;
+  display:block; width:100%; max-width:100%; min-width:0;
+  overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y;
+  scrollbar-width:auto;
 }
-.order-table-wrapper .ws-cursor-move-viewport {
-  width:100% !important; max-width:100% !important;
-  min-width:0 !important; overflow-x:auto !important;
-  overflow-y:hidden !important;
+.order-table-wrapper::-webkit-scrollbar { height:8px; }
+.order-table-wrapper::-webkit-scrollbar-thumb {
+  background:#8a9bad; border-radius:8px;
 }
 @media (max-width:700px) {
   .order-table-wrapper table { min-width:850px; }
@@ -3563,6 +3565,10 @@ document.addEventListener(
  }
  function setup(el){
    if(!el || processed.has(el) || !el.parentElement) return;
+   // Order tables already have their own native horizontal-scroll wrapper.
+   // Do not wrap them in the generic cursor-drag viewport, which disables
+   // horizontal touch gestures on mobile.
+   if(el.closest && el.closest('.order-table-wrapper')) return;
    processed.add(el);
    const ai=isAI(el);
    let viewport=getViewport(el);
