@@ -276,6 +276,19 @@ def website_workspace_config(tenant_id):
     return config
 
 
+def workspace_feature_enabled(tenant_id, feature_code):
+    """Return the central plan permission for one product-defined feature code."""
+    config = website_workspace_config(tenant_id)
+    if config.get("subscription", {}).get("active") is not True:
+        return False
+    return str(feature_code or "").strip().lower() in set((config.get("entitlements") or {}).get("feature_codes") or [])
+
+
+def workspace_desktop_install_enabled(tenant_id):
+    config = website_workspace_config(tenant_id)
+    return config.get("subscription", {}).get("active") is True and bool((config.get("entitlements") or {}).get("desktop_install"))
+
+
 def _database_pool(tenant_id):
     tenant = _validate_tenant_id(tenant_id)
     config = website_workspace_config(tenant)
