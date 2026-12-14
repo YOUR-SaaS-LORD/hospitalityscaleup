@@ -230,7 +230,7 @@ def valid_workspace_setup_claim(tenant_id, expires, signature):
     except (TypeError, ValueError):
         return False
     now = int(time.time())
-    if expiry < now or expiry > now + 900:
+    if expiry < now or expiry > now + 7 * 24 * 60 * 60:
         return False
     payload = f"{str(tenant_id).strip().upper()}:{expiry}".encode()
     expected = hmac.new(api_key.encode(), payload, digestmod="sha256").hexdigest()
