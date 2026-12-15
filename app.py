@@ -339,7 +339,13 @@ def enforce_workspace_plan_features():
     if not tenant_id:
         return "Business workspace unavailable.", 403
     try:
-        allowed = workspace_feature_enabled(tenant_id, required_feature)
+        if request.endpoint == "hospitality_service_worker":
+            allowed = (
+                workspace_feature_enabled(tenant_id, "offline_mode")
+                or workspace_desktop_install_enabled(tenant_id)
+            )
+        else:
+            allowed = workspace_feature_enabled(tenant_id, required_feature)
     except (WebsiteWorkspaceError, ValueError, TypeError):
         allowed = False
     if not allowed:
