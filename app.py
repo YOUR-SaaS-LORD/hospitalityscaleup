@@ -9985,6 +9985,11 @@ def update_payment(tenant_id):
             # ====================================================
 
             item["paid"] = amount_paid
+            item["payment_status"] = (
+                "Paid" if amount_paid >= line_total and line_total > 0
+                else "Partially Paid" if amount_paid > 0
+                else "Unpaid"
+            )
 
             # ====================================================
             # PROCESS NEW PAYMENT
@@ -11028,10 +11033,50 @@ def cancel_order(tenant_id):
         # Reverse the exact revenue allocations recorded when payments
         # were applied. This is more reliable than deriving revenue from
         # quantity or the current paid balance at cancellation time.
+        # The confirmed payment amount is the source of truth. Support
+        # legacy field names as well as the current per-item `paid` field.
+        paid_value = ordered_item.get(
+            "paid",
+            ordered_item.get(
+                "amount_paid",
+                ordered_item.get(
+                    "paid_amount",
+                    ordered_item.get("payment_amount", 0)
+                )
+            )
+        )
         try:
-            item_paid = max(0.0, float(ordered_item.get("paid", 0) or 0))
+            item_paid = max(0.0, float(paid_value or 0))
         except (ValueError, TypeError):
             item_paid = 0.0
+
+        # Some older/imported orders record confirmation as a status without
+        # persisting the numeric paid field. A confirmed-paid item represents
+        # its full line total and must still reverse that revenue on cancellation.
+        item_payment = ordered_item.get("payment", {})
+        order_payment = target.get("payment", {})
+        item_payment_status = str(
+            ordered_item.get("payment_status")
+            or (item_payment.get("status", "") if isinstance(item_payment, dict) else "")
+        ).strip().lower()
+        order_payment_status = str(
+            target.get("payment_status")
+            or (order_payment.get("status", "") if isinstance(order_payment, dict) else "")
+        ).strip().lower()
+        if item_paid <= 0 and (
+            item_payment_status in {"paid", "fully paid", "confirmed", "confirmed paid"}
+            or order_payment_status in {"paid", "fully paid", "confirmed", "confirmed paid"}
+        ):
+            try:
+                item_paid = max(
+                    0.0,
+                    float(ordered_item.get("line_total") or (
+                        float(ordered_item.get("qty", 0) or 0)
+                        * float(ordered_item.get("price", 0) or 0)
+                    ))
+                )
+            except (ValueError, TypeError):
+                item_paid = 0.0
 
         allocations = ordered_item.get("revenue_allocations") or []
         reversed_amount = 0.0
