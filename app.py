@@ -920,8 +920,8 @@ def add_hospitality_offline_support(response):
     script_tags = ""
     if offline_enabled:
         script_tags += '<script defer src="/static/js/local-hub-client.js?v=2"></script>'
-    if offline_enabled or desktop_enabled:
-        script_tags += '<script defer src="/static/js/offline.js?v=5"></script>'
+    if offline_enabled or desktop_enabled or request.endpoint == "admin_dashboard":
+        script_tags += '<script defer src="/static/js/offline.js?v=6"></script>'
     elif tenant_id:
         script_tags += '<script>(function(){if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(registrations){registrations.forEach(function(registration){registration.unregister();});});if("caches" in window)caches.keys().then(function(keys){keys.filter(function(key){return key.indexOf("hospitality-shell-")===0;}).forEach(function(key){caches.delete(key);});});})();</script>'
     injection = (
