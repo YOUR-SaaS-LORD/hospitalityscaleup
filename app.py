@@ -304,8 +304,14 @@ def workspace_feature_enabled(tenant_id, feature_code):
 
 
 def workspace_desktop_install_enabled(tenant_id):
-    config = website_workspace_config(tenant_id)
-    return config.get("subscription", {}).get("active") is True and bool((config.get("entitlements") or {}).get("desktop_install"))
+    """PWA installation is a standard app capability, never a plan entitlement.
+
+    Keep this helper for compatibility with existing route/template wiring,
+    but do not couple installation, tenant manifests, or service-worker setup
+    to a subscription flag. Optional offline and other premium modules remain
+    independently gated by their own feature entitlements.
+    """
+    return True
 
 
 def workspace_feature_flags(tenant_id):
