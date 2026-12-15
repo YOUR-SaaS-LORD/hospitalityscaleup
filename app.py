@@ -222,7 +222,7 @@ class WebsiteWorkspaceError(RuntimeError):
 
 
 def valid_workspace_setup_claim(tenant_id, expires, signature):
-    api_key = os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "").strip()
+    api_key = (os.environ.get("HOSPITALITYSCALEUP_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
     if not api_key or not tenant_id or not expires or not signature:
         return False
     try:
@@ -239,17 +239,17 @@ def valid_workspace_setup_claim(tenant_id, expires, signature):
 
 def website_workspace_config(tenant_id):
     tenant = _validate_tenant_id(tenant_id)
-    cache = getattr(g, "tradescaleup_workspace_configs", {}) if has_request_context() else {}
+    cache = getattr(g, "hospitalityscaleup_workspace_configs", {}) if has_request_context() else {}
     if tenant in cache:
         return cache[tenant]
-    api_base = os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "").strip().rstrip("/")
-    api_key = os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "").strip()
+    api_base = (os.environ.get("HOSPITALITYSCALEUP_WEBSITE_API_URL") or os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "")).strip().rstrip("/")
+    api_key = (os.environ.get("HOSPITALITYSCALEUP_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
     if not api_base or not api_key:
         raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the HospitalityScaleUp service settings.")
     parsed = urllib.parse.urlsplit(api_base)
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "website", "host.docker.internal"}):
         raise WebsiteWorkspaceError("The Website API must use HTTPS outside local development.")
-    product_slug = os.environ.get("TRADESCALEUP_PRODUCT_SLUG", "tradescaleup").strip().lower()
+    product_slug = (os.environ.get("HOSPITALITYSCALEUP_PRODUCT_SLUG") or os.environ.get("TRADESCALEUP_PRODUCT_SLUG") or "hospitalityscaleup").strip().lower()
     endpoint = (api_base + "/api/platform/products/" + urllib.parse.quote(product_slug, safe="")
                 + "/workspaces/" + urllib.parse.quote(tenant, safe="") + "/connection")
     req = urllib.request.Request(endpoint, headers={"Authorization": "Bearer " + api_key, "Accept": "application/json"})
@@ -272,7 +272,7 @@ def website_workspace_config(tenant_id):
         raise WebsiteWorkspaceError("YourSaaSLord returned an incomplete database connection for this workspace.")
     if has_request_context():
         cache[tenant] = config
-        g.tradescaleup_workspace_configs = cache
+        g.hospitalityscaleup_workspace_configs = cache
     return config
 
 
