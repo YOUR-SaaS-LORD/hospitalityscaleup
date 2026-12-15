@@ -59,6 +59,13 @@ def get_stock_status(item):
 
 
 
+def _same_stock_batch_number(left, right):
+    """Compare persisted batch identifiers consistently across JSON type changes."""
+    if left is None or right is None:
+        return left is right
+    return str(left).strip().casefold() == str(right).strip().casefold()
+
+
 def deduct_stock(stock, item_name, qty_sold, unit_price):
 
     batches = [
@@ -10997,7 +11004,7 @@ def cancel_order(tenant_id):
                 except (ValueError, TypeError):
                     qty = 0.0
                 batch_no = usage.get("batch")
-                match = next((b for b in stock if not b.get("deleted", False) and str(b.get("name", "")).strip().lower() == item_name and b.get("batch", 1) == batch_no), None)
+                match = next((b for b in stock if not b.get("deleted", False) and str(b.get("name", "")).strip().lower() == item_name and _same_stock_batch_number(b.get("batch", 1), batch_no)), None)
                 if match is not None:
                     match["remaining_qty"] = float(match.get("remaining_qty", 0) or 0) + qty
                 else:
@@ -11030,7 +11037,7 @@ def cancel_order(tenant_id):
                     if used_qty <= 0:
                         continue
                     batch_no = usage.get("batch")
-                    match = next((b for b in stock if str(b.get("name", "")).strip().lower() == item_name and b.get("batch", 1) == batch_no), None)
+                    match = next((b for b in stock if str(b.get("name", "")).strip().lower() == item_name and _same_stock_batch_number(b.get("batch", 1), batch_no)), None)
                     if match is None:
                         continue
                     try:
