@@ -10285,6 +10285,15 @@ def update_payment(tenant_id):
                             allocated
                         )
 
+                        # Keep the exact revenue-to-batch allocation on the
+                        # order item so cancellation can reverse this payment
+                        # without estimating from current stock quantities.
+                        revenue_allocations = item.setdefault("revenue_allocations", [])
+                        revenue_allocations.append({
+                            "batch": batch_number,
+                            "amount": allocated
+                        })
+
                     save_stock_items(
                         tenant_id,
                         stock
@@ -11016,22 +11025,45 @@ def cancel_order(tenant_id):
                 qty_to_restore = float(ordered_item.get("qty", 0) or 0)
             except (ValueError, TypeError):
                 qty_to_restore = 0.0
-        # Reverse this order item's recorded payments from the same stock
-        # batches. Revenue is stored on batches as "actual", independently of
-        # the orders list, so deleting an order alone leaves stale revenue.
+        # Reverse the exact revenue allocations recorded when payments
+        # were applied. This is more reliable than deriving revenue from
+        # quantity or the current paid balance at cancellation time.
         try:
-            item_paid = float(ordered_item.get("paid", 0) or 0)
+            item_paid = max(0.0, float(ordered_item.get("paid", 0) or 0))
         except (ValueError, TypeError):
             item_paid = 0.0
-        if item_paid > 0:
+
+        allocations = ordered_item.get("revenue_allocations") or []
+        reversed_amount = 0.0
+        if allocations:
+            for allocation in allocations:
+                try:
+                    amount = max(0.0, float(allocation.get("amount", 0) or 0))
+                except (ValueError, TypeError):
+                    amount = 0.0
+                if amount <= 0:
+                    continue
+                batch_no = allocation.get("batch")
+                match = next((b for b in stock if str(b.get("name", "")).strip().lower() == item_name and _same_stock_batch_number(b.get("batch", 1), batch_no)), None)
+                if match is None:
+                    continue
+                try:
+                    current_actual = max(0.0, float(match.get("actual", 0) or 0))
+                except (ValueError, TypeError):
+                    current_actual = 0.0
+                reversal = min(current_actual, amount)
+                match["actual"] = max(0.0, current_actual - reversal)
+                reversed_amount += reversal
+
+        # Legacy orders predate revenue_allocations. Use their recorded batch
+        # usage to apportion the paid amount where possible.
+        elif item_paid > 0 and usages:
             total_used_qty = 0.0
             for usage in usages:
                 try:
                     total_used_qty += max(0.0, float(usage.get("qty", 0) or 0))
                 except (ValueError, TypeError):
                     continue
-
-            reversed_amount = 0.0
             if total_used_qty > 0:
                 for usage in usages:
                     try:
@@ -11052,29 +11084,29 @@ def cancel_order(tenant_id):
                     match["actual"] = max(0.0, current_actual - reversal)
                     reversed_amount += reversal
 
-            # Older orders may not contain batch_usage. Only use the
-            # product-level fallback when no batch allocation was recorded;
-            # never spread a shortfall from a valid allocation onto unrelated
-            # sales of the same product.
-            if total_used_qty <= 0:
-                revenue_batches = []
-                for batch in stock:
-                    if str(batch.get("name", "")).strip().lower() != item_name:
-                        continue
-                    try:
-                        batch_actual = max(0.0, float(batch.get("actual", 0) or 0))
-                    except (ValueError, TypeError):
-                        batch_actual = 0.0
-                    if batch_actual > 0:
-                        revenue_batches.append((batch, batch_actual))
-                total_product_actual = sum(amount for _, amount in revenue_batches)
-                if total_product_actual > 0:
-                    remaining_reversal = min(item_paid, total_product_actual)
-                    for index, (batch, batch_actual) in enumerate(revenue_batches):
-                        share = (remaining_reversal if index == len(revenue_batches) - 1
-                                 else remaining_reversal * batch_actual / total_product_actual)
-                        reversal = min(batch_actual, share)
-                        batch["actual"] = max(0.0, batch_actual - reversal)
+        # If a legacy batch reference is missing, reverse any remaining amount
+        # from the same product's recorded actual revenue. This also covers
+        # paid items whose batch-usage metadata was not saved.
+        remaining_reversal = max(0.0, item_paid - reversed_amount)
+        if remaining_reversal > 0:
+            revenue_batches = []
+            for batch in stock:
+                if str(batch.get("name", "")).strip().lower() != item_name:
+                    continue
+                try:
+                    batch_actual = max(0.0, float(batch.get("actual", 0) or 0))
+                except (ValueError, TypeError):
+                    batch_actual = 0.0
+                if batch_actual > 0:
+                    revenue_batches.append((batch, batch_actual))
+            total_product_actual = sum(amount for _, amount in revenue_batches)
+            if total_product_actual > 0:
+                remaining_reversal = min(remaining_reversal, total_product_actual)
+                for index, (batch, batch_actual) in enumerate(revenue_batches):
+                    share = (remaining_reversal if index == len(revenue_batches) - 1
+                             else remaining_reversal * batch_actual / total_product_actual)
+                    reversal = min(batch_actual, share)
+                    batch["actual"] = max(0.0, batch_actual - reversal)
 
         if qty_to_restore > 0:
             batches = sorted([b for b in stock if not b.get("deleted", False) and str(b.get("name", "")).strip().lower() == item_name], key=lambda b: b.get("batch", 1))
