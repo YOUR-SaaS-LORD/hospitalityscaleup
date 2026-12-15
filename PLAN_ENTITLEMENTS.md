@@ -1,31 +1,33 @@
 # HospitalityScaleUp plan entitlements
 
-HospitalityScaleUp reads each workspace's current plan from the YOUR SaaS LORD product connection API. The app does not infer permissions from a plan name. It uses the returned `entitlements.feature_codes` and `entitlements.desktop_install`.
+The YOUR SaaS LORD website is the source of truth for plan assignments. In the website product editor, the administrator lists the capabilities HospitalityScaleUp offers, then selects the included capabilities separately on each subscription plan. Each selection is saved in that workspace's `entitlements.feature_codes` and delivered through the authenticated product connection API.
 
-## Feature codes configured in YOUR SaaS LORD
+HospitalityScaleUp does not infer permissions from a plan name and does not contain a table assigning features to Standard, Premium, or any other plan. The app checks the exact feature code configured by the website administrator. The small set of identifiers referenced by HospitalityScaleUp corresponds to its own gated modules and server endpoints; it does not determine which plan receives them.
 
-The product editor converts feature labels into lowercase underscore codes. Use these labels/codes in the HospitalityScaleUp product feature catalogue:
+## HospitalityScaleUp capability identifiers
 
-| Website feature label | Generated code | App behaviour when included |
+Use these exact feature labels in the website product feature catalogue so the website generates the identifiers the app uses:
+
+| Website feature label | Generated identifier | What the app protects |
 |---|---|---|
-| Advanced Reports | `advanced_reports` | Shows the AI Reports module and permits the `/ai_report` endpoint. |
-| Offline Mode | `offline_mode` | Enables offline order queueing/cache/synchronization and Local Hub pairing/API. |
-| Backup and Restore | `backup_and_restore` | Shows Backup and Restore and permits workspace backup downloads and restore uploads. |
+| Advanced Reports | `advanced_reports` | AI Reports navigation and the `/ai_report` endpoint. |
+| Offline Mode | `offline_mode` | Offline queueing, synchronization, Local Hub, and offline scope endpoints. |
+| Backup and Restore | `backup_and_restore` | Backup and Restore navigation, download, and restore endpoints. |
 
-For compatibility, the app also recognises the aliases `ai_reports`, `offline_orders`, `backup_restore`, and related legacy spellings.
+The website administrator chooses which of these capabilities each plan includes. Changing a plan's selections on the website changes the entitlement values supplied for workspaces assigned that plan; HospitalityScaleUp does not assign features based on the plan's display name.
 
 ## Desktop installation
 
-The separate **Desktop installation included** plan toggle controls `entitlements.desktop_install`. When false, the app omits the Install App control and manifest link and denies the tenant PWA manifest endpoint. When true, the authenticated business administrator sees the Install App control. The browser still decides whether installation is available on that device.
+The website's separate **Desktop installation included** plan toggle controls `entitlements.desktop_install`. When false, the app omits the Install App control and tenant PWA manifest. When true, the authenticated business administrator can see the Install App control. The browser still decides whether installation is available on that device.
 
 ## Core workspace features
 
-The standard workspace modules remain available as the product's core functionality: Home, Menu and ordering, Business Operators, Zones, Departments, Logo Settings, Stock, Documentation, and Documentation Store. Optional modules listed above are controlled by the plan.
+The standard workspace modules remain the product's core functionality: Home, Menu and ordering, Business Operators, Zones, Departments, Logo Settings, Stock, Documentation, and Documentation Store. The optional capabilities above are controlled by the website plan selections.
 
 ## Enforcement
 
-- The website connection response must report `subscription.active: true`; otherwise the app denies workspace access.
-- Optional module controls are omitted from the admin navigation when their feature is not included.
-- The matching server endpoints independently check the entitlement, so hiding a button is not the security boundary.
+- The website connection response must report `subscription.active: true`; otherwise workspace access is denied.
+- Optional module controls are omitted from the admin navigation when the website entitlement is not included.
+- Matching server endpoints independently check the same entitlement; hiding a button is not the security boundary.
 - If the website connection cannot be verified, optional features fail closed.
 - Backup files include the tenant's JSON records and uploaded assets. Restore accepts only a backup for the same Business ID and replaces that workspace's stored records and assets.
