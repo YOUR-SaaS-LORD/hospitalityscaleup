@@ -11007,6 +11007,39 @@ def cancel_order(tenant_id):
                 qty_to_restore = float(ordered_item.get("qty", 0) or 0)
             except (ValueError, TypeError):
                 qty_to_restore = 0.0
+        # Reverse this order item's recorded payments from the same stock
+        # batches. Revenue is stored on batches as "actual", independently of
+        # the orders list, so deleting an order alone leaves stale revenue.
+        try:
+            item_paid = float(ordered_item.get("paid", 0) or 0)
+        except (ValueError, TypeError):
+            item_paid = 0.0
+        if item_paid > 0 and usages:
+            total_used_qty = 0.0
+            for usage in usages:
+                try:
+                    total_used_qty += max(0.0, float(usage.get("qty", 0) or 0))
+                except (ValueError, TypeError):
+                    continue
+            if total_used_qty > 0:
+                for usage in usages:
+                    try:
+                        used_qty = max(0.0, float(usage.get("qty", 0) or 0))
+                    except (ValueError, TypeError):
+                        used_qty = 0.0
+                    if used_qty <= 0:
+                        continue
+                    batch_no = usage.get("batch")
+                    match = next((b for b in stock if str(b.get("name", "")).strip().lower() == item_name and b.get("batch", 1) == batch_no), None)
+                    if match is None:
+                        continue
+                    try:
+                        current_actual = float(match.get("actual", 0) or 0)
+                    except (ValueError, TypeError):
+                        current_actual = 0.0
+                    reversal = item_paid * (used_qty / total_used_qty)
+                    match["actual"] = max(0.0, current_actual - reversal)
+
         if qty_to_restore > 0:
             batches = sorted([b for b in stock if not b.get("deleted", False) and str(b.get("name", "")).strip().lower() == item_name], key=lambda b: b.get("batch", 1))
             for batch in batches:
