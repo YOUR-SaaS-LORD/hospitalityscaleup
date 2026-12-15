@@ -924,6 +924,8 @@ def add_hospitality_offline_support(response):
         script_tags += '<script defer src="/static/js/local-hub-client.js?v=2"></script>'
     if offline_enabled or desktop_enabled:
         script_tags += '<script defer src="/static/js/offline.js?v=5"></script>'
+    elif tenant_id:
+        script_tags += '<script>(function(){if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(registrations){registrations.forEach(function(registration){registration.unregister();});});if("caches" in window)caches.keys().then(function(keys){keys.filter(function(key){return key.indexOf("hospitality-shell-")===0;}).forEach(function(key){caches.delete(key);});});})();</script>'
     injection = (
         manifest_link
         + '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';window.HS_LOCAL_HUB_CONTEXT=' + json.dumps(context) + ';window.HS_PLAN_FEATURES=' + json.dumps(plan_context) + ';</script>'
@@ -9080,6 +9082,9 @@ def backup_restore(tenant_id):
     uploaded = request.files.get("backup_file")
     if not uploaded or not uploaded.filename:
         flash("Choose a HospitalityScaleUp backup file first.", "error")
+        return redirect(url_for("admin_dashboard", tenant_id=tenant_id) + "#backup-and-restore")
+    if request.content_length and request.content_length > 26 * 1024 * 1024:
+        flash("Backup files must be 25 MB or smaller.", "error")
         return redirect(url_for("admin_dashboard", tenant_id=tenant_id) + "#backup-and-restore")
     raw = uploaded.read(25 * 1024 * 1024 + 1)
     if len(raw) > 25 * 1024 * 1024:
