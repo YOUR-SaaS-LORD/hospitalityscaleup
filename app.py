@@ -331,7 +331,6 @@ PLAN_GATED_ENDPOINTS = {
     "local_hub_cloud_sync": "offline_mode",
     "hospitality_offline_scope": "offline_mode",
     "hospitality_service_worker": "offline_mode",
-    "tenant_pwa_manifest": "desktop_install",
     "backup_download": "backup_and_restore",
     "backup_restore": "backup_and_restore",
 }
