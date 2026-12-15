@@ -22,7 +22,12 @@
   tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)};
  }));
  const scope=()=>window.HS_OFFLINE_SCOPE||'';
- let messageTimer=null;\n const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};\n const isAuthenticatedDashboard=()=>/^\\/admin\\/[^/]+\\/dashboard\\/?$/.test(location.pathname);
+ let messageTimer=null;
+ const planFeatures=window.HS_PLAN_FEATURES||{};
+ const offlineAllowed=planFeatures.offline_mode===true;
+ const desktopAllowed=planFeatures.desktop_install===true;
+ const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
+ const isAuthenticatedDashboard=()=>/^\\/admin\\/[^/]+\\/dashboard\\/?$/.test(location.pathname);
  async function sync(){
   if(!navigator.onLine||!scope())return;
   let items;try{items=await getAll()}catch(_){message('Offline storage is unavailable on this device.');return}
@@ -55,6 +60,7 @@
   registerBackgroundSync();
   return true;
  }
+ if(offlineAllowed){
  document.addEventListener('submit',async event=>{
   const form=event.target;if(!form||form.id!=='orderForm'||navigator.onLine)return;
   event.preventDefault();event.stopImmediatePropagation();
@@ -79,6 +85,8 @@
  });
  if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});
  window.HospitalityOffline={sync,queueForm};
+ }
+ if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});});}
 
  // Cross-platform PWA installation and safe, user-controlled updates.
  let installPrompt = null;
@@ -87,7 +95,7 @@
  }
  // Installation is available only from the Admin Management sidebar.
  // Never inject an Install App button into the customer-facing menu page.
- const sidebarInstallButton = document.getElementById('hs-pwa-action');
+ const sidebarInstallButton = desktopAllowed ? document.getElementById('hs-pwa-action') : null;
  const tenantManifestLink = document.querySelector('link[rel="manifest"]');
  const appleAppTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
  if (tenantManifestLink && appleAppTitle) {
@@ -112,7 +120,7 @@
    }
   };
  }
- window.addEventListener('beforeinstallprompt', event => {
+ if(desktopAllowed) window.addEventListener('beforeinstallprompt', event => {
   // Only expose installation from the authenticated admin sidebar.
   // Customer-facing menu pages must not show an install prompt or button.
   if (!sidebarInstallButton) return;
