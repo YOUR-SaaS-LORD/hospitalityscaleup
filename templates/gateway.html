@@ -76,6 +76,16 @@
         }
         input:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
         input[readonly] { background: #eef3f7; color: #56677c; }
+        .password-field { position: relative; width: 100%; }
+        .password-field input { padding-right: 52px; }
+        .password-toggle {
+            position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+            display: grid; place-items: center; width: 38px; height: 38px; padding: 7px;
+            border: 0; border-radius: 8px; color: #536579; background: transparent; cursor: pointer;
+        }
+        .password-toggle:hover { color: var(--accent); background: #eef5f8; }
+        .password-toggle svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .submit-button {
             min-height: 52px; margin-top: 17px; padding: 13px 18px; border: 0; border-radius: 11px;
             color: #04201f; background: var(--accent); font: inherit; font-weight: 800; cursor: pointer;
@@ -107,6 +117,20 @@
         }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
     </style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".password-toggle").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const input = document.getElementById(button.getAttribute("aria-controls"));
+            if (!input) return;
+            const reveal = input.type === "password";
+            input.type = reveal ? "text" : "password";
+            button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+            button.setAttribute("aria-pressed", reveal ? "true" : "false");
+        });
+    });
+});
+</script>
 </head>
 <body{% if destination %} class="management-login"{% endif %}>
     <main class="login-shell">
@@ -151,7 +175,12 @@
                     <label for="username">Username</label>
                     <input type="text" name="username" id="username" placeholder="Enter your username" autocomplete="username" required>
                     <label for="password">Password</label>
-                    <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+                    <div class="password-field">
+                        <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                     <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to HospitalityScaleUp' }}</button>
                 </form>
                 {% if destination == 'management' and tenant_id %}
