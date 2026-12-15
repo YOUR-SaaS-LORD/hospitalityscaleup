@@ -27,7 +27,7 @@
  const offlineAllowed=planFeatures.offline_mode===true;
  const desktopAllowed=planFeatures.desktop_install===true;
  const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
- const isAuthenticatedDashboard=()=>/^\\/admin\\/[^/]+\\/dashboard\\/?$/.test(location.pathname);
+ const isAuthenticatedDashboard=()=>/^\/admin\/[^/]+\/dashboard\/?$/.test(location.pathname);
  async function sync(){
   if(!navigator.onLine||!scope())return;
   let items;try{items=await getAll()}catch(_){message('Offline storage is unavailable on this device.');return}
