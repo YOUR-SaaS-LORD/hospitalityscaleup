@@ -25,7 +25,7 @@
  let messageTimer=null;
  const planFeatures=window.HS_PLAN_FEATURES||{};
  const offlineAllowed=planFeatures.offline_mode===true;
- const desktopAllowed=planFeatures.desktop_install===true;
+ const desktopAllowed=true; // PWA installation is available to every workspace; not a subscription feature.
  const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
  const isAuthenticatedDashboard=()=>/^\/admin\/[^/]+\/dashboard\/?$/.test(location.pathname);
  async function sync(){
@@ -109,10 +109,6 @@
  }
  if (sidebarInstallButton && !isInstalledPWA()) {
   sidebarInstallButton.onclick = async () => {
-   if (!desktopAllowed) {
-    message('Desktop installation is not enabled for this workspace plan. The button is visible, but installation remains restricted.');
-    return;
-   }
    if (installPrompt) {
     installPrompt.prompt();
     await installPrompt.userChoice;
@@ -120,11 +116,11 @@
    } else if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
     message('In Safari, tap Share, then choose “Add to Home Screen”.');
    } else {
-    message('Open your browser menu and choose Install App or Add to Home Screen.');
+    message('Your browser has not made its direct installation prompt available yet. Open this app in a supported browser (for example, Chrome) and try again.');
    }
   };
  }
- if(desktopAllowed) window.addEventListener('beforeinstallprompt', event => {
+ window.addEventListener('beforeinstallprompt', event => {
   // Only expose installation from the authenticated admin sidebar.
   // Customer-facing menu pages must not show an install prompt or button.
   if (!sidebarInstallButton) return;
