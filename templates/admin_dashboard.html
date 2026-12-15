@@ -6163,6 +6163,33 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
   try{await navigator.clipboard.writeText(menuUrl);copy.textContent='Link Copied';}
   catch(_){urlText.textContent=menuUrl+' (Select and copy this link)';}
  });
+ download.addEventListener('click',async()=>{
+  const originalLabel=download.textContent;
+  download.disabled=true;
+  download.textContent='Preparing QR Code…';
+  try{
+   const response=await fetch(image.src,{mode:'cors',cache:'no-store'});
+   if(!response.ok)throw new Error('QR image request failed');
+   const blob=await response.blob();
+   if(!blob.type.includes('image'))throw new Error('QR service did not return an image');
+   const objectUrl=URL.createObjectURL(blob);
+   const link=document.createElement('a');
+   link.href=objectUrl;
+   link.download='hospitalityscaleup-menu-{{ tenant_id|e }}.png';
+   document.body.appendChild(link);
+   link.click();
+   link.remove();
+   setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+   download.textContent='QR Code Downloaded';
+  }catch(error){
+   urlText.textContent='Automatic download failed. The QR image is opening separately so you can save it to your device.';
+   window.open(image.src,'_blank','noopener');
+   download.textContent='Open QR Image';
+  }finally{
+   download.disabled=false;
+   setTimeout(()=>{download.textContent=originalLabel;},2500);
+  }
+ });
 })();
 </script>
 
