@@ -26,6 +26,7 @@
  const planFeatures=window.HS_PLAN_FEATURES||{};
  const offlineAllowed=planFeatures.offline_mode===true;
  const desktopAllowed=true; // PWA installation is available to every workspace; not a subscription feature.
+ const publishOfflineEntitlement=registration=>{const worker=registration&&(registration.active||registration.waiting||registration.installing);if(worker)worker.postMessage({type:'HS_OFFLINE_ENTITLEMENT',enabled:offlineAllowed});};
  const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
  const isAuthenticatedDashboard=()=>/^\/admin\/[^/]+\/dashboard\/?$/.test(location.pathname);
  async function sync(){
@@ -78,15 +79,19 @@
   }catch(e){message('Could not save order offline: '+e.message+' Your entries have been kept.')}
  },true);
  window.addEventListener('online',sync);
+ window.addEventListener('offline',()=>{
+  if(!offlineAllowed)message('Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000);
+  else message('Offline Mode is included, but the connection is unavailable. If this page was not saved for offline use, it may not open until you reconnect.',12000);
+ });
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').then(registerBackgroundSync).catch(()=>message('Offline page support could not start.'));
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine)sync();
  });
- if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});
+ if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});navigator.serviceWorker.ready.then(publishOfflineEntitlement).catch(()=>{});}
  window.HospitalityOffline={sync,queueForm};
  }
- if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});});}
+ if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').then(publishOfflineEntitlement).catch(()=>{});});}
 
  // Cross-platform PWA installation and safe, user-controlled updates.
  let installPrompt = null;
