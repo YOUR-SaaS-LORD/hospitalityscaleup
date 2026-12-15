@@ -95,7 +95,7 @@
  }
  // Installation is available only from the Admin Management sidebar.
  // Never inject an Install App button into the customer-facing menu page.
- const sidebarInstallButton = desktopAllowed ? document.getElementById('hs-pwa-action') : null;
+ const sidebarInstallButton = document.getElementById('hs-pwa-action');
  const tenantManifestLink = document.querySelector('link[rel="manifest"]');
  const appleAppTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
  if (tenantManifestLink && appleAppTitle) {
@@ -109,6 +109,10 @@
  }
  if (sidebarInstallButton && !isInstalledPWA()) {
   sidebarInstallButton.onclick = async () => {
+   if (!desktopAllowed) {
+    message('Desktop installation is not enabled for this workspace plan. The button is visible, but installation remains restricted.');
+    return;
+   }
    if (installPrompt) {
     installPrompt.prompt();
     await installPrompt.userChoice;
