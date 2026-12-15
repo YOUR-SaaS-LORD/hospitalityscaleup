@@ -11052,11 +11052,11 @@ def cancel_order(tenant_id):
                     match["actual"] = max(0.0, current_actual - reversal)
                     reversed_amount += reversal
 
-            # Older orders may not contain batch_usage. In that case, reverse
-            # the payment from this product's recorded actual revenue instead
-            # of silently leaving the cancelled order's revenue behind.
-            remaining_reversal = max(0.0, item_paid - reversed_amount)
-            if remaining_reversal > 0:
+            # Older orders may not contain batch_usage. Only use the
+            # product-level fallback when no batch allocation was recorded;
+            # never spread a shortfall from a valid allocation onto unrelated
+            # sales of the same product.
+            if total_used_qty <= 0:
                 revenue_batches = []
                 for batch in stock:
                     if str(batch.get("name", "")).strip().lower() != item_name:
@@ -11069,6 +11069,7 @@ def cancel_order(tenant_id):
                         revenue_batches.append((batch, batch_actual))
                 total_product_actual = sum(amount for _, amount in revenue_batches)
                 if total_product_actual > 0:
+                    remaining_reversal = min(item_paid, total_product_actual)
                     for index, (batch, batch_actual) in enumerate(revenue_batches):
                         share = (remaining_reversal if index == len(revenue_batches) - 1
                                  else remaining_reversal * batch_actual / total_product_actual)
