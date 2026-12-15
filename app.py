@@ -10230,10 +10230,7 @@ def update_payment(tenant_id):
 
                                     and
 
-                                    b.get(
-                                        "batch"
-                                    )
-                                    == batch_number
+                                    _same_stock_batch_number(b.get("batch", 1), batch_number)
 
                                 )
                             ),
