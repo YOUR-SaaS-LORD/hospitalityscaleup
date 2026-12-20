@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v10';
+const CACHE='hospitality-shell-v11';
 const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
 const DB='hospitalityscaleup-offline',STORE='orders',VERSION=1;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(STATIC.map(async u=>{try{await c.add(u)}catch(_){}}));await self.skipWaiting()})()));
@@ -41,6 +41,14 @@ async function offlineFallback(cache){
 }
 self.addEventListener('fetch',event=>{
  const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin!==self.location.origin)return;
- if(req.mode==='navigate')event.respondWith((async()=>{try{const res=await fetch(req);const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'){const c=await caches.open(CACHE);await c.put(req,res.clone())}return res}catch(_){const c=await caches.open(CACHE);return await c.match(req,{ignoreSearch:true})||await c.match('/'+url.pathname.split('/').filter(Boolean)[0],{ignoreSearch:true})||await offlineFallback(c)}})());
+ if(req.mode==='navigate')event.respondWith((async()=>{try{const res=await fetch(req);const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'){const c=await caches.open(CACHE);await c.put(req,res.clone())}return res}catch(networkError){
+  // Android browsers can report a transient navigation failure while still online.
+  // Retry against the network before considering any cached offline response.
+  if(self.navigator.onLine){
+   try{return await fetch(req,{cache:'reload'})}catch(retryError){throw retryError}
+  }
+  const c=await caches.open(CACHE);
+  return await c.match(req,{ignoreSearch:true})||await c.match('/'+url.pathname.split('/').filter(Boolean)[0],{ignoreSearch:true})||await offlineFallback(c)
+ }})());
  if(url.pathname.startsWith('/static/'))event.respondWith((async()=>{const c=await caches.open(CACHE),hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;const res=await fetch(req);if(res.ok)await c.put(req,res.clone());return res})());
 });
