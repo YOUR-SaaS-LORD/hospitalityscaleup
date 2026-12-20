@@ -274,8 +274,6 @@ def website_workspace_config(tenant_id):
         raise WebsiteWorkspaceError("YourSaaSLord could not provide this workspace connection.") from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise WebsiteWorkspaceError("The YourSaaSLord workspace connection service is unavailable. Check the Website API URL and try again.") from exc
-    if config.get("subscription", {}).get("active") is not True:
-        raise WebsiteWorkspaceError("This HospitalityScaleUp workspace is not active. Contact YOUR SaaS LORD to restore access.")
     if any(not config.get(key) for key in ("db_host", "db_name", "db_user", "db_password")):
         raise WebsiteWorkspaceError("YourSaaSLord returned an incomplete database connection for this workspace.")
     if has_request_context():
@@ -290,17 +288,9 @@ def _normalize_feature_code(value):
 
 
 def workspace_feature_enabled(tenant_id, feature_code):
-    """Check the exact feature permission selected for this plan in the YOURSaaSLORD website."""
-    config = website_workspace_config(tenant_id)
-    if config.get("subscription", {}).get("active") is not True:
-        return False
-    requested = _normalize_feature_code(feature_code)
-    supplied = {
-        _normalize_feature_code(code)
-        for code in ((config.get("entitlements") or {}).get("feature_codes") or [])
-    }
-    supplied.discard("")
-    return bool(requested and requested in supplied)
+    """All HospitalityScaleUp modules are enabled; retain tenant connection checks."""
+    website_workspace_config(tenant_id)  # Verify this tenant and its database connection.
+    return True
 
 
 def workspace_desktop_install_enabled(tenant_id):
@@ -852,8 +842,6 @@ def hospitality_offline_scope():
         tenant_id = _validate_tenant_id(tenant_id)
     except (ValueError, TypeError):
         return jsonify(success=False, error="Business workspace unavailable."), 401
-    if not workspace_feature_enabled(tenant_id, "offline_mode"):
-        return jsonify(success=False, error="Offline Mode is not included in this workspace plan."), 403
     guest_id = session.get("hs_offline_guest_id")
     if not guest_id:
         guest_id = str(uuid4())
