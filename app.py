@@ -325,7 +325,6 @@ def workspace_feature_flags(tenant_id):
 
 
 PLAN_GATED_ENDPOINTS = {
-    "ai_report": "advanced_reports",
     "local_hub_pairing": "offline_mode",
     "local_hub_catalog": "offline_mode",
     "local_hub_cloud_sync": "offline_mode",
