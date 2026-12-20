@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v12';
+const CACHE='hospitality-shell-v13';
 const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
 const DB='hospitalityscaleup-offline',STORE='orders',VERSION=1;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(STATIC.map(async u=>{try{await c.add(u)}catch(_){}}));await self.skipWaiting()})()));
@@ -25,20 +25,6 @@ self.addEventListener('message',event=>{
  if(data.type!=='HS_OFFLINE_ENTITLEMENT')return;
  event.waitUntil(caches.open(CACHE).then(cache=>cache.put(ENTITLEMENT_KEY,new Response(data.enabled?'enabled':'disabled',{headers:{'Content-Type':'text/plain'}}))));
 });
-async function offlineFallback(cache){
- const state=await cache.match(ENTITLEMENT_KEY);
- const value=state?await state.text():'unknown';
- let heading='Offline service unavailable';
- let detail='The app could not verify Offline Mode access or load a saved page. Reconnect and try again. Your saved orders remain on this device.';
- if(value==='disabled'){
-  heading='Offline Mode is not included';
-  detail='Offline access is not included in this workspace plan. Reconnect to continue using the app. App installation is still available.';
- }else if(value==='enabled'){
-  heading='Offline page could not be loaded';
-  detail='Offline Mode is included in this workspace, but this page is not available in the saved offline pages or the offline service failed. Reconnect and try again. Saved orders will synchronize when the connection returns.';
- }
- return new Response('<!doctype html><meta name="viewport" content="width=device-width"><title>'+heading+'</title><main style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px"><h2>'+heading+'</h2><p>'+detail+'</p></main>',{headers:{'Content-Type':'text/html'},status:503});
-}
 self.addEventListener('fetch',event=>{
  const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin!==self.location.origin)return;
  if(req.mode==='navigate'){
@@ -52,7 +38,11 @@ self.addEventListener('fetch',event=>{
    try{return await fetch(req,{cache:'reload'})}catch(retryError){throw retryError}
   }
   const c=await caches.open(CACHE);
-  return await c.match(req,{ignoreSearch:true})||await c.match('/'+url.pathname.split('/').filter(Boolean)[0],{ignoreSearch:true})||await offlineFallback(c)
+  const savedPage=await c.match(req,{ignoreSearch:true})||await c.match('/'+url.pathname.split('/').filter(Boolean)[0],{ignoreSearch:true});
+  if(savedPage)return savedPage;
+  // Do not replace an unavailable page with a misleading custom offline screen.
+  // Let the browser report that this page cannot currently be reached.
+  throw networkError
  }})());
  }
  if(url.pathname.startsWith('/static/'))event.respondWith((async()=>{const c=await caches.open(CACHE),hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;const res=await fetch(req);if(res.ok)await c.put(req,res.clone());return res})());
