@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v32';
-const PAGE_CACHE_PREFIX='hospitality-pages-v2-';
+const CACHE='hospitality-shell-v33';
+const PAGE_CACHE_PREFIX='hospitality-pages-';
 const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
@@ -25,9 +25,6 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  unlockedManagementScope='';managementUnlockExpires=0;
  for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);
  for(const k of await caches.keys())if(k.startsWith('hospitality-offline-meta-')&&k!==META_CACHE)await caches.delete(k);
- // Discard legacy cached HTML pages from the previous page-cache generation.
- // Orders and offline authorization data live separately and are not removed.
- for(const k of await caches.keys())if(k.startsWith('hospitality-pages-')&&!k.startsWith(PAGE_CACHE_PREFIX))await caches.delete(k);
  await self.clients.claim();
 })()));
 let unlockedManagementScope='';let managementUnlockExpires=0;
@@ -133,7 +130,7 @@ self.addEventListener('fetch',event=>{
       }      await clearUnlockedManagement();
       const returnTo=url.pathname+url.search;
       const safeReturnTo=returnTo.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-      const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Management offline sign-in</title></head><body data-return-to="'+safeReturnTo+'" style="font:16px system-ui;max-width:520px;margin:10vh auto;padding:24px;color:#172033"><h2>Management offline sign-in</h2><p>Enter the same username and password you use for management. Offline access remains enrolled on this device; your password is still required to unlock Management.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><button type="submit" style="padding:12px 18px">Unlock management</button></form><p id="hsOfflineMessage" role="status"></p><script src="/static/js/offline-unlock.js?v=1"></script></body></html>';
+      const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Management offline sign-in</title><style>*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f3f6fb;color:#172033;display:grid;place-items:center;padding:24px}.unlock-card{width:min(100%,520px);background:#fff;border:1px solid #e1e7f0;border-radius:18px;padding:clamp(22px,5vw,38px);box-shadow:0 12px 36px rgba(16,32,51,.10)}h2{font-size:clamp(25px,5vw,34px);line-height:1.2;margin:0 0 18px}p{margin:0 0 22px;color:#475569}label{display:block;font-weight:650;margin:16px 0 7px}input{display:block;width:100%;min-height:52px;padding:12px 14px;border:1px solid #b9c4d2;border-radius:9px;background:#fff;color:#172033;font:inherit}button{width:100%;min-height:52px;margin-top:22px;padding:12px 18px;border:0;border-radius:9px;background:#1d4ed8;color:#fff;font:700 16px system-ui;cursor:pointer}#hsOfflineMessage{min-height:24px;margin:16px 0 0;color:#334155}input:focus-visible,button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}</style></head><body data-return-to="'+safeReturnTo+'"><main class="unlock-card"><h2>Management offline sign-in</h2><p>Enter the same username and password you use for management. Your offline access remains enrolled on this device; your password is still required to unlock Management.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" autocapitalize="none" required><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required><button type="submit">Unlock management</button></form><p id="hsOfflineMessage" role="status" aria-live="polite"></p></main><script src="/static/js/offline-unlock.js?v=2"></script></body></html>';
       return new Response(page,{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     }
     if(scope){const cache=await caches.open(scopeCacheName(scope));const saved=await cache.match(req,{ignoreSearch:false});if(saved)return saved;}
