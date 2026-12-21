@@ -100,7 +100,7 @@ self.addEventListener('fetch',event=>{
     const scope=await getActiveScope();
     const management=await getManagementContext();
     const managementParts=url.pathname.split('/');
-    const isManagementPath=/^\\/(?:admin|department)\\/[^/]+(?:\\/.*)?$/.test(url.pathname);
+    const isManagementPath=/^\/(?:admin|department)\/[^/]+(?:\/.*)?$/.test(url.pathname);
     const isManagementEntry=url.pathname==='/gateway'&&url.searchParams.get('destination')==='management';
     const isManagement=isManagementPath||isManagementEntry;
     if(isManagement){
