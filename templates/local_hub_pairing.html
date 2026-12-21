@@ -25,7 +25,7 @@
 <button type="submit">Generate / rotate cloud-sync key</button>
 </form>
 <h2>1. Install the hub on the Windows computer</h2>
-<p>Download the business-specific setup bundle. On the always-on Windows computer, extract the ZIP, right-click <strong>install_local_hub_windows.ps1</strong>, and choose <strong>Run with PowerShell</strong>. Approve the Windows prompts. The installer configures the hub, HTTPS, LAN discovery and automatic startup.</p>
+<p>Download the business-specific setup bundle. On the always-on Windows computer, extract the ZIP, double-click <strong>Install-Local-Hub.bat</strong>. Approve the single Windows administrator prompt. The installer will install Python and Caddy automatically if needed. The installer configures the hub, HTTPS, LAN discovery and automatic startup.</p>
 <p><a href="{{ url_for('local_hub_installer_bundle', tenant_id=tenant_id) }}">Download Windows Local Hub installer</a></p>
 <h2>2. Trust the hub certificate on phones and other computers</h2>
 <p>Each device must trust the business's private HTTPS certificate. While connected to the business Wi-Fi, open this address on the device:</p>
