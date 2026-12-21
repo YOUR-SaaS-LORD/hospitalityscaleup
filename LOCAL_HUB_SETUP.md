@@ -1,117 +1,93 @@
 # HospitalityScaleUp Local Hub
 
-The Local Hub is the on-premises order relay for a business. It runs on an
-always-on Windows or Linux computer connected to the business LAN. It is
-tenant-pinned, stores orders in SQLite, exposes a customer-only intake API and
-a separate staff-only department inbox, and relays accepted orders/statuses to
-the HospitalityScaleUp cloud when internet access returns.
+The Local Hub is a tenant-isolated LAN order relay for one business. The
+business uses one always-on Windows computer as the hub. Customer orders can
+be accepted over the local network while the cloud connection is unavailable;
+department devices receive only the orders assigned to their department.
 
-## What it does
+## Admin installation
 
-- Customer storefronts can submit orders to the Local Hub when the cloud cannot
-  be reached, provided the storefront was previously opened and cached on that
-  device and the device can still reach the business LAN.
-- The hub periodically downloads a tenant-specific menu snapshot from the cloud.
-  Offline orders are checked against that last synchronized menu, including
-  item names, prices and department assignment.
-- The hub persists the order locally and department devices poll their own
-  department inbox over the LAN.
-- Department status changes are stored locally and queued for cloud sync.
-- A background worker retries cloud synchronization every 12 seconds.
-- Cloud synchronization calls the existing order-processing route. The cloud
-  revalidates the menu, prices, quantities and stock; a rejected order remains
-  queued on the hub for reconciliation.
-- Customer tokens can submit orders only. Department tokens can read/update
-  department orders only. Do not share staff tokens with customers.
+1. Sign in as the business administrator and open **Local Hub**.
+2. Download the private Windows installer ZIP.
+3. On the always-on Windows computer, extract the ZIP and double-click
+   `Install-Local-Hub.bat`. Approve the Windows administrator prompt.
+4. The installer installs Python and Caddy when required, configures the
+   tenant-specific Local Hub credentials, installs the hub dependencies,
+   configures local HTTPS, adds the local CA to the Windows computer's trusted
+   root store, opens only the required private-network ports, and creates
+   automatic-start tasks for the hub and HTTPS proxy.
+5. Keep the Windows computer connected to the business Wi-Fi/LAN and powered
+   on. The hub is advertised on the LAN as `hospitality-hub.local`.
 
-## 1. Create the cloud pairing key
+The ZIP contains business-specific credentials. Only the business
+administrator should download and handle it. Do not email it to staff or
+customers, upload it to a public location, or commit it to source control.
 
-1. Sign in to the business management dashboard.
-2. Open **Local Hub** in the management sidebar, or visit
-   `/admin/YOUR_BUSINESS_ID/local-hub`.
-3. Generate the cloud-sync key and copy it. This key is tenant-specific and is
-   stored in that business's managed database.
-4. Keep the key private. If rotated, update the hub computer's configuration.
+## One-time setup on each phone or other device
 
-## 2. Prepare the Windows hub computer
+Browsers require a trusted HTTPS certificate before a website can safely
+connect to a private LAN service. A website cannot silently install a
+certificate or bypass the device's security controls.
 
-1. Install Python 3.11 or newer.
-2. Download/clone this repository onto the hub computer.
-3. Copy `local_hub.env.example` to `local_hub.env`.
-4. Set `HS_HUB_TENANT_ID` to the exact Business ID.
-5. Generate two different random secrets in PowerShell:
-   ```powershell
-   python -c "import secrets; print(secrets.token_urlsafe(40))"
-   ```
-   Run it once for the customer token and once for every department. Put the
-   first result in `HS_HUB_CUSTOMER_TOKEN`; set `HS_HUB_DEPARTMENT_TOKENS` to
-   a JSON object mapping each exact lowercase department name to its own
-   unique secret, for example `{"kitchen":"...","bar":"..."}`. Each
-   department device uses only its department's token.
-6. Put the key from the admin pairing page in `HS_HUB_CLOUD_SYNC_TOKEN`.
-7. Keep `HS_HUB_CLOUD_URL` set to the deployed HospitalityScaleUp URL and
-   add that same HTTPS origin to `HS_HUB_ALLOWED_ORIGINS`.
-8. Run `run_local_hub.bat`. The hub listens on 127.0.0.1:8765 using Waitress.
+1. Connect the device to the same Wi-Fi/LAN as the Windows hub.
+2. From the admin Local Hub page, scan the **certificate QR code**. Download
+   the certificate and install it as a CA certificate in the device's
+   security settings. The device owner must approve this OS prompt.
+3. Scan the **Customer** QR code on customer ordering devices.
+4. Scan the QR code for the matching department on each staff device. If the
+   staff member is not signed in yet, sign in to that department after scanning;
+   the pairing is held until the matching department session is active.
 
-## 3. Provide trusted HTTPS on the LAN
+Pairing credentials are carried in the QR link fragment, not sent to the cloud
+server as URL query parameters. Customer and department credentials are
+different. Each department has its own token; never share it with another
+department or with customers.
 
-Browsers block an ordinary HTTP Local Hub connection from the HTTPS
-HospitalityScaleUp storefront. Put Caddy in front of Waitress and use a
-business-local DNS name, for example `hospitality-hub.business.lan`.
+## What the hub does
 
-Copy `Caddyfile.example` to `Caddyfile` in the repository folder and replace
-the example hostname. Configure the business router/local DNS so that hostname
-resolves to the hub computer's LAN IP. Install Caddy on Windows and run
-`run_caddy.bat` in a second terminal; keep both the Local Hub launcher and
-Caddy running. Caddy's `tls internal` creates a local certificate authority.
-On Windows, its root certificate is normally under
-`%AppData%\\Caddy\\pki\\authorities\\local\\root.crt`. Export/copy that
-root certificate and install it as a trusted CA on each customer/staff device
-that must use the hub. Then browse to
-`https://hospitality-hub.business.lan` from those devices.
+- Downloads the business menu snapshot from the cloud while internet is
+  available and checks local orders against the last synchronized menu.
+- Stores accepted orders in the hub's local SQLite database.
+- Gives each department a filtered inbox containing only its own items.
+- Saves department status changes locally and retries cloud synchronization
+  when internet access returns.
+- Keeps cloud-rejected orders queued for business reconciliation.
 
-Do not expose port 8765 or the Caddy HTTPS listener to the public internet.
-Allow the HTTPS port only on the private business network. Use a strong
-computer login, keep the hub computer powered, and back up the SQLite data
-folder.
+## Network and security requirements
 
-## 4. Pair customer and department devices
+- The Windows computer, Wi-Fi access point/router, and client devices must be
+  on the same reachable LAN. The computer must not be on a guest Wi-Fi network
+  that isolates clients.
+- Keep the Windows network profile set to **Private**. The installer opens
+  TCP ports 80 and 443 and UDP 5353 only for the Private profile. The Python
+  hub itself listens on loopback; Caddy provides HTTPS on the LAN.
+- Do not forward these ports from the public internet.
+- The local certificate must be installed once on every client device. This
+  manual trust approval is imposed by the operating system/browser and cannot
+  safely be automated by the website.
+- The mDNS name `hospitality-hub.local` is used for local discovery. Some
+  managed networks disable multicast/mDNS; those networks need mDNS enabled
+  on the router/access point.
 
-On each device, open the business storefront or department dashboard while
-online. Press **Local Hub**:
+## Important behavior
 
-- Customer device: enter the HTTPS hub address and the customer intake token.
-- Department device: enter the same address and the department access token.
+- The hub does not replace electricity, the Wi-Fi router, or the LAN.
+- Each device must have loaded the HospitalityScaleUp app while online at
+  least once so its service worker can cache the required app pages and assets.
+- An order accepted by the Local Hub is locally stored, not yet cloud-confirmed.
+  Cloud synchronization revalidates current menu, price, quantity and stock.
+- If no hub is paired or the hub is unreachable, the app's device-only IndexedDB
+  order queue remains a separate fallback. It is not visible to departments
+  until synchronized.
+- Each Windows installation is configured for one Business ID. Different
+  businesses must use separate hub computers/instances and credentials.
 
-The pairing is saved in that browser's local storage and tested against the
-tenant ID. Repeat on each device. Department devices must use the correct
-department login before pairing.
+## Local Hub endpoints
 
-## 5. Operating behavior and limitations
-
-- The hub computer and Wi-Fi/router must remain powered. If the LAN itself
-  fails, customer devices cannot reach the hub.
-- Devices must have loaded the web app while online at least once so its
-  service worker can cache the storefront/dashboard and Local Hub client code.
-- An offline order is locally accepted by the hub, not yet cloud-confirmed.
-  Inventory and price are checked again by the cloud during synchronization.
-  If the cloud rejects it (for example, stock has become insufficient), it
-  stays queued and requires business reconciliation.
-- The customer can still use device-only IndexedDB queueing if no Local Hub is
-  paired or the hub cannot be reached. That queue is on that device and cannot
-  be seen by departments until it synchronizes.
-- The hub does not make the business network independent of electricity.
-- This is a single-business installation: one hub process is configured for
-  one Business ID. Separate businesses should use separate hub instances and
-  separate credentials.
-
-## API summary
-
-- `GET /health` — non-sensitive health and tenant identity.
+- `GET /health` — hub health and tenant identity.
+- `GET /setup/root.crt` — public local CA certificate for device trust setup.
 - `POST /api/v1/orders` — customer-token order intake.
 - `GET /api/v1/orders?department=<name>` — department-token inbox.
 - `PATCH /api/v1/orders/<id>/status` — department-token status update.
-- Cloud relay: authenticated server-to-server call to
-  `/api/local-hub/sync/<tenant>`.
-
-The Local Hub is a LAN service, not a replacement for the cloud application.
+- Cloud relay — authenticated server-to-server call to the HospitalityScaleUp
+  cloud workspace.
