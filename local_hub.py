@@ -4,12 +4,15 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import socket
+import ipaddress
 import sqlite3
 import threading
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from flask import send_file
 
 from flask import Flask, jsonify, request
 from waitress import serve
@@ -32,6 +35,8 @@ CLOUD_URL = os.environ.get("HS_HUB_CLOUD_URL", "https://hospitalityscaleup.onren
 DB_PATH = Path(os.environ.get("HS_HUB_DB", "data/hospitalityscaleup-hub.sqlite3"))
 HOST = os.environ.get("HS_HUB_HOST", "127.0.0.1")
 PORT = int(os.environ.get("HS_HUB_PORT", "8765"))
+LAN_HOSTNAME = os.environ.get("HS_HUB_LAN_HOSTNAME", "hospitality-hub.local").strip().lower()
+ROOT_CERT_PATH = Path(os.environ.get("HS_HUB_ROOT_CERT", r"C:\\ProgramData\\Caddy\\pki\\authorities\\local\\root.crt"))
 ALLOWED_ORIGINS = {
     x.strip().rstrip("/")
     for x in os.environ.get(
@@ -100,7 +105,7 @@ def guard():
         return jsonify(success=False, error="Local Hub is not fully configured or cloud-paired."), 503
     if request.method == "OPTIONS":
         return ("", 204)
-    if request.path == "/health":
+    if request.path in {"/health", "/setup/root.crt"}:
         return None
     if request.path == "/api/v1/pairing/test":
         role = request.headers.get("X-HS-Client-Role", "")
@@ -138,6 +143,16 @@ def pairing_test():
     return jsonify(success=True, tenant_id=TENANT_ID)
 
 
+@app.get("/setup/root.crt")
+def download_lan_root_certificate():
+    """Serve the public local CA certificate so phones can trust the hub HTTPS endpoint."""
+    if not ROOT_CERT_PATH.is_file():
+        return jsonify(success=False, error="The Local Hub HTTPS certificate is not ready yet."), 503
+    response = send_file(ROOT_CERT_PATH, mimetype="application/x-x509-ca-cert", as_attachment=True, download_name="HospitalityScaleUp-Local-Hub-Root-CA.crt")
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get("/health")
 def health():
     configured = bool(TENANT_ID and CUSTOMER_TOKEN and DEPARTMENT_TOKENS and CLOUD_SYNC_TOKEN)
@@ -157,6 +172,8 @@ def health():
         cloud_sync_configured=bool(CLOUD_SYNC_TOKEN),
         catalog_ready=catalog_ready,
         catalog_updated_at=catalog_updated_at,
+        lan_hostname=LAN_HOSTNAME,
+        https_url="https://" + LAN_HOSTNAME,
     ), (200 if configured else 503)
 
 
@@ -378,6 +395,36 @@ def refresh_catalog():
         return False
 
 
+def advertise_lan_service():
+    """Advertise the hub hostname over mDNS so devices on the same LAN can find it."""
+    try:
+        from zeroconf import IPVersion, ServiceInfo, Zeroconf
+        candidates = []
+        for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM):
+            address = item[4][0]
+            try:
+                parsed = ipaddress.ip_address(address)
+                if not parsed.is_loopback and not parsed.is_link_local:
+                    candidates.append(parsed.packed)
+            except ValueError:
+                continue
+        if not candidates:
+            app.logger.warning("No LAN IPv4 address found for mDNS advertisement.")
+            return
+        server_name = LAN_HOSTNAME.rstrip(".") + "."
+        info = ServiceInfo("_https._tcp.local.", "HospitalityScaleUp Local Hub._https._tcp.local.",
+                           addresses=sorted(set(candidates)), port=443,
+                           properties={b"path": b"/", b"tenant": TENANT_ID.encode("utf-8")},
+                           server=server_name)
+        zeroconf = Zeroconf(ip_version=IPVersion.V4Only)
+        zeroconf.register_service(info)
+        app.logger.info("Advertising Local Hub as %s on the business LAN.", LAN_HOSTNAME)
+        while True:
+            time.sleep(3600)
+    except Exception:
+        app.logger.exception("Could not advertise Local Hub over mDNS.")
+
+
 def sync_pending_orders():
     last_catalog_refresh = 0
     while True:
@@ -446,4 +493,5 @@ if __name__ == "__main__":
     if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS or not CLOUD_SYNC_TOKEN:
         raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN, HS_HUB_DEPARTMENT_TOKENS and HS_HUB_CLOUD_SYNC_TOKEN.")
     threading.Thread(target=sync_pending_orders, daemon=True, name="hs-cloud-sync").start()
+    threading.Thread(target=advertise_lan_service, daemon=True, name="hs-lan-discovery").start()
     serve(app, host=HOST, port=PORT, threads=16)
