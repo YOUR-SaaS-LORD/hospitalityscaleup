@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v14';
-const META_CACHE='hospitality-offline-meta-v14';
+const CACHE='hospitality-shell-v15';
+const META_CACHE='hospitality-offline-meta-v15';
 const META_KEY='/__hs_active_scope__';
 const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
 const DB='hospitalityscaleup-offline',STORE='orders',VERSION=1;
