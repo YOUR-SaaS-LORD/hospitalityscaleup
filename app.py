@@ -749,6 +749,50 @@ def local_hub_installer_bundle(tenant_id):
     response.headers["Pragma"] = "no-cache"
     return response
 
+@app.route("/admin/<tenant_id>/local-hub/qr/customer", methods=["GET"])
+@app.route("/admin/<tenant_id>/local-hub/qr/department/<path:department>", methods=["GET"])
+def local_hub_pairing_qr(tenant_id, department=None):
+    """Return a private QR that pairs one customer device or one department device."""
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return "Invalid Business ID", 400
+    if not session.get(f"admin_{tenant_id}"):
+        return redirect(url_for("admin_login", tenant_id=tenant_id))
+    config = load_json("local_hub_config.json", tenant_id, {})
+    if not isinstance(config, dict): config = {}
+    config.setdefault("sync_token", secrets.token_urlsafe(48))
+    config.setdefault("customer_token", secrets.token_urlsafe(40))
+    departments = load_departments(tenant_id)
+    if not isinstance(departments, dict): departments = {}
+    known = {str(name).strip().lower() for name in departments if str(name).strip()} or {"general"}
+    tokens = config.get("department_tokens", {})
+    if not isinstance(tokens, dict): tokens = {}
+    for name in known: tokens.setdefault(name, secrets.token_urlsafe(40))
+    config["department_tokens"] = tokens
+    save_json(config, "local_hub_config.json", tenant_id)
+    if department is None:
+        role, token, dept = "customer", config["customer_token"], ""
+    else:
+        role, dept = "department", str(department).strip().lower()
+        if dept not in known: return "Unknown department", 404
+        token = tokens[dept]
+    params = urllib.parse.urlencode({"hs_hub_tenant": tenant_id, "hs_hub_role": role, "hs_hub_department": dept, "hs_hub_url": "https://hospitality-hub.local", "hs_hub_token": token})
+    pairing_url = request.url_root.rstrip("/") + "/" + urllib.parse.quote(tenant_id, safe="") + "?" + params
+    try:
+        import qrcode
+        image = qrcode.make(pairing_url)
+        output = io.BytesIO()
+        image.save(output, format="PNG")
+        output.seek(0)
+        response = send_file(output, mimetype="image/png", max_age=0)
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["Pragma"] = "no-cache"
+        return response
+    except Exception:
+        app.logger.exception("Could not generate Local Hub pairing QR for %s", tenant_id)
+        return "QR generation is temporarily unavailable.", 503
+
 @app.route("/api/local-hub/catalog/<tenant_id>", methods=["GET"])
 def local_hub_catalog(tenant_id):
     try:
