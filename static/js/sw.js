@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v24';
-const META_CACHE='hospitality-offline-meta-v24';
+const CACHE='hospitality-shell-v25';
+const META_CACHE='hospitality-offline-meta-v25';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_AUTH_SCOPE_KEY='/__hs_management_auth_scope__';
@@ -30,7 +30,7 @@ function scopeCacheName(scope){let h=2166136261;for(let i=0;i<scope.length;i++){
 async function setActiveScope(scope){if(!scope)return;const c=await caches.open(META_CACHE);await c.put(META_KEY,new Response(scope,{headers:{'Content-Type':'text/plain'}}))}
 async function getActiveScope(){try{const c=await caches.open(META_CACHE),r=await c.match(META_KEY);return r?await r.text():''}catch(_){return ''}}
 async function setManagementContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
-async function setManagementAuthContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);await c.put(MANAGEMENT_AUTH_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
+async function setManagementAuthContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);await c.put(MANAGEMENT_AUTH_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
 async function getManagementAuthScope(){try{const c=await caches.open(META_CACHE),r=await c.match(MANAGEMENT_AUTH_SCOPE_KEY);return r?await r.text():''}catch(_){return ''}}
 async function getManagementContext(){try{const c=await caches.open(META_CACHE),s=await c.match(MANAGEMENT_SCOPE_KEY),u=await c.match(MANAGEMENT_URL_KEY);return s&&u?{scope:await s.text(),url:await u.text()}:null}catch(_){return null}}
 async function setUnlockedManagement(scope,expires){const c=await caches.open(META_CACHE);await c.put(UNLOCK_SCOPE_KEY,new Response(scope));await c.put(UNLOCK_EXPIRY_KEY,new Response(String(expires)));unlockedManagementScope=scope;managementUnlockExpires=expires}
