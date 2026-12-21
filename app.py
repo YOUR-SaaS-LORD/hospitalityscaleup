@@ -796,7 +796,27 @@ def local_hub_pairing_qr(tenant_id, department=None):
         app.logger.exception("Could not generate Local Hub pairing QR for %s", tenant_id)
         return "QR generation is temporarily unavailable.", 503
 
-@app.route("/admin/<tenant_id>/local-hub/qr/certificate", methods=["GET"])\ndef local_hub_certificate_qr(tenant_id):\n    try:\n        tenant_id = _validate_tenant_id(tenant_id)\n    except (ValueError, TypeError):\n        return "Invalid Business ID", 400\n    if not session.get(f"admin_{tenant_id}"):\n        return redirect(url_for("admin_login", tenant_id=tenant_id))\n    try:\n        import qrcode\n        output = io.BytesIO()\n        qrcode.make("http://hospitality-hub.local/setup/root.crt").save(output, format="PNG")\n        output.seek(0)\n        response = send_file(output, mimetype="image/png", max_age=0)\n        response.headers["Cache-Control"] = "no-store, private"\n        return response\n    except Exception:\n        app.logger.exception("Could not generate Local Hub certificate QR for %s", tenant_id)\n        return "QR generation is temporarily unavailable.", 503\n\n@app.route("/api/local-hub/catalog/<tenant_id>", methods=["GET"])
+@app.route("/admin/<tenant_id>/local-hub/qr/certificate", methods=["GET"])
+def local_hub_certificate_qr(tenant_id):
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return "Invalid Business ID", 400
+    if not session.get(f"admin_{tenant_id}"):
+        return redirect(url_for("admin_login", tenant_id=tenant_id))
+    try:
+        import qrcode
+        output = io.BytesIO()
+        qrcode.make("http://hospitality-hub.local/setup/root.crt").save(output, format="PNG")
+        output.seek(0)
+        response = send_file(output, mimetype="image/png", max_age=0)
+        response.headers["Cache-Control"] = "no-store, private"
+        return response
+    except Exception:
+        app.logger.exception("Could not generate Local Hub certificate QR for %s", tenant_id)
+        return "QR generation is temporarily unavailable.", 503
+
+@app.route("/api/local-hub/catalog/<tenant_id>", methods=["GET"])
 def local_hub_catalog(tenant_id):
     try:
         tenant_id = _validate_tenant_id(tenant_id)
