@@ -699,7 +699,7 @@ def local_hub_pairing(tenant_id):
         flash("A new Local Hub cloud-sync key has been generated. Update the hub computer's configuration.", "success")
         return redirect(url_for("local_hub_pairing", tenant_id=tenant_id))
     departments = load_departments(tenant_id)
-    department_names = sorted({str(name).strip().lower() for name in departments} if isinstance(departments, dict) else [])
+    department_names = sorted({str(name).strip().lower() for name in departments} if isinstance(departments, dict) else []) or ["general"]
     return render_template("local_hub_pairing.html", tenant_id=tenant_id, sync_token=config.get("sync_token", ""), department_names=department_names)
 
 
