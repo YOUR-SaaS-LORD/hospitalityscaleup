@@ -2,13 +2,14 @@
 'use strict';
 const form=document.getElementById('hsOfflineUnlock');
 if(!form)return;
-const message=document.getElementById('hsOfflineMessage');
+const statusEl=document.getElementById('hsOfflineMessage');
+const setStatus=text=>{if(statusEl)statusEl.textContent=text};
 const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 const canonical=o=>JSON.stringify(Object.keys(o).sort().reduce((a,k)=>(a[k]=o[k],a),{}));
 const equal=(a,b)=>{if(a.length!==b.length)return false;let x=0;for(let i=0;i<a.length;i++)x|=a[i]^b[i];return x===0};
 const openDB=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('hospitalityscaleup-management-auth',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 form.addEventListener('submit',async e=>{
- e.preventDefault();message.textContent='Checking credentials…';
+ e.preventDefault();setStatus('Checking credentials…');
  const username=document.getElementById('hsOfflineUsername').value.trim();
  const password=document.getElementById('hsOfflinePassword').value;
  try{
@@ -29,10 +30,15 @@ form.addEventListener('submit',async e=>{
   const scope=[lease.tenant_id,lease.username,lease.role,lease.department||''].join(':');
   const worker=navigator.serviceWorker&&navigator.serviceWorker.controller;
   if(!worker)throw new Error('Offline security service is not ready. Close and reopen the app while online first.');
-  worker.postMessage({type:'HS_OFFLINE_UNLOCKED',scope,expires_at:lease.expires_at*1000});
-  message('Access verified. Opening management…');
+  const channel=new MessageChannel();
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('Offline security service did not confirm the unlock. Please try again.')),10000);
+   channel.port1.onmessage=event=>{clearTimeout(timer);if(event.data&&event.data.ok)resolve();else reject(new Error(event.data&&event.data.error||'Could not save offline authorization.'))};
+   worker.postMessage({type:'HS_OFFLINE_UNLOCKED',scope,expires_at:lease.expires_at*1000},[channel.port2]);
+  });
+  setStatus('Access verified. Opening management…');
   const target=document.body.dataset.returnTo||'/';
-  setTimeout(()=>location.replace(target),150);
- }catch(err){message(err.message||'Could not unlock management.');}
+  location.replace(target);
+ }catch(err){setStatus(err.message||'Could not unlock management.');}
 });
 })();
