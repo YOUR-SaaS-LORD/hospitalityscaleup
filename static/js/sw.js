@@ -99,8 +99,9 @@ self.addEventListener('fetch',event=>{
     }
     const scope=await getActiveScope();
     const management=await getManagementContext();
-    const managementRole=url.pathname.split('/')[1];
-    const managementAuthScope=await getManagementAuthScope(managementRole);
+    const managementParts=url.pathname.split('/');
+    const managementRole=managementParts[1];
+    const managementTenant=managementParts[2];
     const isManagementPath=/^\/(?:admin|department)\/[^/]+(?:\/.*)?$/.test(url.pathname);
     const isManagementEntry=url.pathname==='/gateway'&&url.searchParams.get('destination')==='management';
     const isManagement=isManagementPath||isManagementEntry;
@@ -108,8 +109,10 @@ self.addEventListener('fetch',event=>{
       // Every offline Management navigation is gated. A successful local password
       // check grants exactly one navigation to the cached dashboard.
       const permit=await getUnlockedManagement();
-      const requiredScope=managementAuthScope;
-      if(permit&&requiredScope&&permit.scope===requiredScope&&permit.expires>Date.now()){
+      const permitParts=permit&&typeof permit.scope==='string'?permit.scope.split(':'):[];
+      const requiredScope=permit&&permit.scope;
+      const permitMatchesDestination=permitParts[0]===managementTenant&&permitParts[2]===managementRole;
+      if(permit&&requiredScope&&permitMatchesDestination&&permit.expires>Date.now()){
         const cache=await caches.open(scopeCacheName(requiredScope));
         const saved=await cache.match(req,{ignoreSearch:false})||await cache.match(url.pathname,{ignoreSearch:true});
         if(saved){await clearUnlockedManagement();return saved;}
