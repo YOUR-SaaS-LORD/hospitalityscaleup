@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v28';
+const CACHE='hospitality-shell-v29';
 const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
