@@ -132,11 +132,12 @@
  document.addEventListener('submit',async event=>{
   const form=event.target;if(!form||navigator.onLine)return;
   if(form.id!=='orderForm'){
-   let actionUrl;try{actionUrl=new URL(form.action||location.href,location.href)}catch(_){return}
-   if(!isSafeManagementAction(actionUrl))return;
-   event.preventDefault();event.stopImmediatePropagation();
-   try{await queueManagementForm(form)}
-   catch(e){message('Could not save this change offline: '+e.message+' Your form remains open.');}
+   // Management actions are deliberately online-only. Stop the browser navigation
+   // and explain the limitation in-app instead of showing a network error page.
+   if(/^\/(?:admin|department)\/[^/]+(?:\/|$)/.test(location.pathname)){
+    event.preventDefault();event.stopImmediatePropagation();
+    message('Management actions require an internet connection. Your changes have not been submitted. Reconnect and submit again.',10000);
+   }
    return;
   }
   event.preventDefault();event.stopImmediatePropagation();
@@ -155,7 +156,7 @@
  },true);
  window.addEventListener('online',()=>{sync();syncManagement();warmLinkedPages();warmPageImages()});
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=31',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=32',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();syncManagement();warmLinkedPages();warmPageImages();}
  });
