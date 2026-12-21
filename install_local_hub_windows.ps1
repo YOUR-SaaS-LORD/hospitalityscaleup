@@ -12,7 +12,7 @@ $envLines = $envLines | Where-Object { $_ -notmatch "^HS_HUB_(HOST|ROOT_CERT|LAN
 $envLines += "HS_HUB_HOST=127.0.0.1"
 $envLines += "HS_HUB_LAN_HOSTNAME=hospitality-hub.local"
 $envLines += "HS_HUB_ROOT_CERT=$CaddyRoot"
-$envLines | Set-Content -Encoding UTF8 $EnvFile
+$envLines | Set-Content -Encoding ASCII $EnvFile
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "Install or update App Installer from Microsoft Store, then run this installer again." }
   winget install --id Python.Python.3.12 --exact --silent --accept-package-agreements --accept-source-agreements
