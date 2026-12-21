@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v27';
-const META_CACHE='hospitality-offline-meta-v27';
+const CACHE='hospitality-shell-v28';
+const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_AUTH_SCOPE_KEY='/__hs_management_auth_scope__';
@@ -120,6 +120,17 @@ self.addEventListener('fetch',event=>{
       return new Response(page,{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     }
     if(scope){const cache=await caches.open(scopeCacheName(scope));const saved=await cache.match(req,{ignoreSearch:false});if(saved)return saved;}
+    // Customer pages may have been cached before Management became the active scope.
+    // Search exact tenant URL across private page caches so Management activity cannot
+    // hide the customer's offline landing page.
+    if(/^\\/[A-Za-z0-9_-]+\\/?$/.test(url.pathname)){
+     for(const name of await caches.keys()){
+      if(!name.startsWith('hospitality-pages-'))continue;
+      const pageCache=await caches.open(name);
+      const customerPage=await pageCache.match(req,{ignoreSearch:false})||await pageCache.match(url.pathname,{ignoreSearch:true});
+      if(customerPage)return customerPage;
+     }
+    }
     throw networkError;
    }
   })());return;
