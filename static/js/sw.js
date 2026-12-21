@@ -49,6 +49,11 @@ self.addEventListener('fetch',event=>{
    }
   })());return;
  }
+
+ if((req.headers.get('Accept')||'').includes('text/html')){
+  event.respondWith((async()=>{const res=await fetch(req);const scope=res.headers.get('X-HS-Offline-Scope')||'';const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){await setActiveScope(scope);const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone())}return res})());return;
+ }
+
  if(url.pathname.startsWith('/static/')){
   event.respondWith((async()=>{try{const res=await fetch(req);if(res.ok){const c=await caches.open(CACHE);await c.put(req,res.clone())}return res}catch(_){const c=await caches.open(CACHE);const hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;throw _}})());
  }
