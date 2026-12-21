@@ -31,6 +31,9 @@ import urllib.error
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from flask_socketio import SocketIO
 from psycopg.conninfo import make_conninfo
 from psycopg_pool import ConnectionPool
@@ -831,6 +834,73 @@ def local_hub_cloud_sync(tenant_id):
         if changed:
             save_orders(tenant_id, orders)
     return jsonify(success=True, order_id=event_id, cloud_order_id=response_data.get("order_id"), duplicate=bool(response_data.get("duplicate"))), 200
+
+
+
+def _hs_offline_signing_key():
+    """Derive a stable P-256 signing key from the server-only Flask secret."""
+    secret = app.secret_key
+    if isinstance(secret, str):
+        secret = secret.encode("utf-8")
+    digest = hashlib.sha256(b"HospitalityScaleUp offline lease signing v1:" + secret).digest()
+    curve_order = int("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16)
+    scalar = (int.from_bytes(digest, "big") % (curve_order - 1)) + 1
+    return ec.derive_private_key(scalar, ec.SECP256R1())
+
+
+def _hs_offline_b64(data):
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
+
+@app.route("/offline/management/lease", methods=["POST"])
+def hospitality_management_offline_lease():
+    tenant_id = session.get("tenant_id")
+    username = str(session.get("user_id") or "")
+    role = str(session.get("role") or "").lower()
+    if not tenant_id or not username or role not in {"admin", "department"}:
+        return jsonify(success=False, error="Sign in to management before preparing offline access."), 401
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+        flags = workspace_feature_flags(tenant_id)
+        if not bool(flags.get("offline_mode")):
+            return jsonify(success=False, error="Offline Mode is not included in this workspace plan."), 403
+    except (WebsiteWorkspaceError, ValueError, TypeError):
+        return jsonify(success=False, error="Offline Mode could not be verified for this workspace."), 403
+
+    payload = request.get_json(silent=True) or {}
+    salt = str(payload.get("salt") or "")
+    verifier = str(payload.get("verifier") or "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", salt) or not re.fullmatch(r"[A-Za-z0-9_-]{40,128}", verifier):
+        return jsonify(success=False, error="Offline credential setup was incomplete. Sign in again while online."), 400
+
+    now = int(time.time())
+    lease = {
+        "v": 1,
+        "tenant_id": tenant_id,
+        "username": username,
+        "role": role,
+        "department": str(session.get("current_department") or "").strip().lower() if role == "department" else "",
+        "salt": salt,
+        "verifier": verifier,
+        "issued_at": now,
+        "expires_at": now + 24 * 60 * 60,
+        "nonce": secrets.token_urlsafe(18),
+    }
+    canonical = json.dumps(lease, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    private_key = _hs_offline_signing_key()
+    der_signature = private_key.sign(canonical, ec.ECDSA(hashes.SHA256()))
+    r_value, s_value = decode_dss_signature(der_signature)
+    signature = r_value.to_bytes(32, "big") + s_value.to_bytes(32, "big")
+    public_key = private_key.public_key().public_bytes(
+        serialization.Encoding.X962,
+        serialization.PublicFormat.UncompressedPoint,
+    )
+    return jsonify(
+        success=True,
+        lease=lease,
+        signature=_hs_offline_b64(signature),
+        public_key=_hs_offline_b64(public_key),
+    )
 
 
 @app.route("/offline/scope")
