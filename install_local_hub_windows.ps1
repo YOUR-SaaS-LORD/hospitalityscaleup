@@ -21,14 +21,18 @@ $envLines | Set-Content -Encoding ASCII $EnvFile
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "Install or update App Installer from Microsoft Store, then run this installer again." }
   winget install --id Python.Python.3.12 --exact --silent --accept-package-agreements --accept-source-agreements
+  $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
 }
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) { throw "Python installation did not finish. Restart Windows and run this installer again." }
 if (-not (Get-Command caddy -ErrorAction SilentlyContinue)) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "Windows Package Manager is required to install Caddy HTTPS." }
   winget install --id CaddyServer.Caddy --exact --silent --accept-package-agreements --accept-source-agreements
+  $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
 }
 $Caddy = Get-Command caddy -ErrorAction SilentlyContinue
 if (-not $Caddy) { throw "Caddy installation did not finish. Restart PowerShell and run this installer again." }
+$CaddyExe = Join-Path $Root "caddy.exe"
+Copy-Item $Caddy.Source $CaddyExe -Force
 Push-Location $Root
 try {
   py -3 -m venv "$Root\.venv"
