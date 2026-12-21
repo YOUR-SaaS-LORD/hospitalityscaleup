@@ -883,7 +883,7 @@ def hospitality_management_offline_lease():
         "salt": salt,
         "verifier": verifier,
         "issued_at": now,
-        "expires_at": now + 24 * 60 * 60,
+        "expires_at": None,  # Device enrollment remains valid until explicitly replaced/revoked.
         "nonce": secrets.token_urlsafe(18),
     }
     canonical = json.dumps(lease, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
