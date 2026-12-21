@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v29';
+const CACHE='hospitality-shell-v30';
 const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
@@ -138,6 +138,15 @@ self.addEventListener('fetch',event=>{
 
  if((req.headers.get('Accept')||'').includes('text/html')){
   event.respondWith((async()=>{const res=await fetch(req);const scope=res.headers.get('X-HS-Offline-Scope')||'';const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){await setActiveScope(scope);const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone())}return res})());return;
+ }
+
+ if(req.destination==='image'||(req.headers.get('Accept')||'').includes('image/')){
+  event.respondWith((async()=>{
+   const scope=await getActiveScope();
+   const cache=await caches.open(scope?scopeCacheName(scope):CACHE);
+   try{const res=await fetch(req);if(res.ok&&res.type!=='opaque')await cache.put(req,res.clone());return res}
+   catch(error){const hit=await cache.match(req,{ignoreSearch:false})||await cache.match(req,{ignoreSearch:true});if(hit)return hit;throw error}
+  })());return;
  }
 
  if(url.pathname.startsWith('/static/')){
