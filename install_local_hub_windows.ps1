@@ -1,15 +1,29 @@
 $ErrorActionPreference = "Stop"
 $Root = Join-Path $env:ProgramData "HospitalityScaleUp\LocalHub"
 $Source = Split-Path -Parent $MyInvocation.MyCommand.Path
+$CaddyRoot = Join-Path $env:windir "System32\config\systemprofile\AppData\Roaming\Caddy\pki\authorities\local\root.crt"
 New-Item -ItemType Directory -Force -Path $Root | Out-Null
 Copy-Item (Join-Path $Source "local_hub.py") $Root -Force
 Copy-Item (Join-Path $Source "local_hub_requirements.txt") $Root -Force
 Copy-Item (Join-Path $Source "local_hub.env") $Root -Force
+$EnvFile = Join-Path $Root "local_hub.env"
+$envLines = Get-Content $EnvFile
+$envLines = $envLines | Where-Object { $_ -notmatch "^HS_HUB_(HOST|ROOT_CERT|LAN_HOSTNAME)=" }
+$envLines += "HS_HUB_HOST=127.0.0.1"
+$envLines += "HS_HUB_LAN_HOSTNAME=hospitality-hub.local"
+$envLines += "HS_HUB_ROOT_CERT=$CaddyRoot"
+$envLines | Set-Content -Encoding UTF8 $EnvFile
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "Install or update App Installer from Microsoft Store, then run this installer again." }
   winget install --id Python.Python.3.12 --exact --silent --accept-package-agreements --accept-source-agreements
 }
-if (-not (Get-Command py -ErrorAction SilentlyContinue)) { throw "Python installation did not finish. Restart PowerShell and run this installer again." }
+if (-not (Get-Command py -ErrorAction SilentlyContinue)) { throw "Python installation did not finish. Restart Windows and run this installer again." }
+if (-not (Get-Command caddy -ErrorAction SilentlyContinue)) {
+  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "Windows Package Manager is required to install Caddy HTTPS." }
+  winget install --id CaddyServer.Caddy --exact --silent --accept-package-agreements --accept-source-agreements
+}
+$Caddy = Get-Command caddy -ErrorAction SilentlyContinue
+if (-not $Caddy) { throw "Caddy installation did not finish. Restart PowerShell and run this installer again." }
 Push-Location $Root
 try {
   py -3 -m venv "$Root\.venv"
@@ -22,14 +36,44 @@ try {
     "for /f `"usebackq delims=`" %%A in (`"$Root\local_hub.env`") do set `"%%A`"",
     "`"$Root\.venv\Scripts\python.exe`" `"$Root\local_hub.py`""
   ) | Set-Content -Encoding ASCII $Launcher
-  $Action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument ("/c `"`"$Launcher`"`"")
+  $Caddyfile = Join-Path $Root "Caddyfile"
+  @(
+    "{",
+    "    admin off",
+    "}",
+    "http://hospitality-hub.local {",
+    "    @root path /setup/root.crt",
+    "    reverse_proxy @root 127.0.0.1:8765",
+    "    respond `"Install the Local Hub root certificate from /setup/root.crt.`" 404",
+    "}",
+    "https://hospitality-hub.local {",
+    "    tls internal",
+    "    reverse_proxy 127.0.0.1:8765",
+    "}"
+  ) | Set-Content -Encoding ASCII $Caddyfile
+  $HubAction = New-ScheduledTaskAction -Execute "cmd.exe" -Argument ("/c `"`"$Launcher`"`"")
+  $CaddyAction = New-ScheduledTaskAction -Execute $Caddy.Source -Argument ("run --config `"$Caddyfile`" --adapter caddyfile")
   $Trigger = New-ScheduledTaskTrigger -AtStartup
   $Principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-  Register-ScheduledTask -TaskName "HospitalityScaleUp Local Hub" -Action $Action -Trigger $Trigger -Principal $Principal -Force | Out-Null
-  New-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub (Private LAN)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 -Profile Private -ErrorAction SilentlyContinue | Out-Null
+  Register-ScheduledTask -TaskName "HospitalityScaleUp Local Hub" -Action $HubAction -Trigger $Trigger -Principal $Principal -Force | Out-Null
+  Register-ScheduledTask -TaskName "HospitalityScaleUp Local Hub HTTPS" -Action $CaddyAction -Trigger $Trigger -Principal $Principal -Force | Out-Null
+  foreach ($port in @(80,443)) {
+    Get-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub HTTPS $port" -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+    New-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub HTTPS $port" -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -Profile Private | Out-Null
+  }
   Start-ScheduledTask -TaskName "HospitalityScaleUp Local Hub"
+  Start-ScheduledTask -TaskName "HospitalityScaleUp Local Hub HTTPS"
+  Start-Sleep -Seconds 8
+  & curl.exe -k --resolve "hospitality-hub.local:443:127.0.0.1" "https://hospitality-hub.local/health" | Out-Null
+  for ($i=0; $i -lt 30 -and -not (Test-Path $CaddyRoot); $i++) { Start-Sleep -Seconds 2 }
+  if (-not (Test-Path $CaddyRoot)) { throw "Caddy HTTPS started, but its local root certificate was not created. Check the HTTPS scheduled task." }
+  certutil.exe -addstore -f Root $CaddyRoot | Out-Null
 } finally { Pop-Location }
-Write-Host "HospitalityScaleUp Local Hub installed with automatic startup." -ForegroundColor Green
-Write-Host "LAN port 8765 is open only on the Windows Private network profile."
-Write-Host "Secure HTTPS and automatic phone pairing still need to be configured before browser devices can use the hub."
-Write-Host "Keep the installation ZIP private because it contains business credentials."
+Write-Host ""
+Write-Host "HospitalityScaleUp Local Hub and HTTPS are installed." -ForegroundColor Green
+Write-Host "Hub address: https://hospitality-hub.local"
+Write-Host "Automatic startup is configured for both hub and HTTPS."
+Write-Host "On each phone or other computer, join the same Wi-Fi and open http://hospitality-hub.local/setup/root.crt to install the CA certificate once."
+Write-Host "Then scan the customer or department QR code on the admin Local Hub page."
+Write-Host "The certificate installation on phones requires the device owner to approve the OS security prompt."
+Write-Host "Keep the setup ZIP private because it contains business credentials."
