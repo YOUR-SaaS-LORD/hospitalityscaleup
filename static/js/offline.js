@@ -107,6 +107,27 @@
   else message('Offline Mode is included, but the connection is unavailable. If this page was not saved for offline use, it may not open until you reconnect.',12000);
  });
 
+
+ // Prepare a device-local verifier after a normal online management sign-in.
+ // The password is never written to storage; only a PBKDF2-derived verifier is retained.
+ async function enrollManagementOfflineCredential(){
+  if(!offlineAllowed||!navigator.onLine||!/^\/admin\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
+  const pending=sessionStorage.getItem('hs_offline_pending_credential');
+  if(!pending)return;
+  sessionStorage.removeItem('hs_offline_pending_credential');
+  let credential;try{credential=JSON.parse(pending)}catch(_){return}
+  try{
+   const response=await fetch('/offline/management/lease',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(credential)});
+   const result=await response.json();
+   if(!response.ok||!result.success)throw new Error(result.error||'Offline access could not be prepared.');
+   const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('hospitalityscaleup-management-auth',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('credentials'))req.result.createObjectStore('credentials',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+   await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readwrite');tx.objectStore('credentials').put({id:result.lease.tenant_id+':'+result.lease.username+':'+result.lease.role+':'+result.lease.department,lease:result.lease,signature:result.signature,public_key:result.public_key,created_at:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+   db.close();
+   message('Secure offline sign-in is prepared on this device for the next 24 hours.');
+  }catch(error){message(error.message||'Secure offline sign-in could not be prepared.');}
+ }
+ enrollManagementOfflineCredential();
+
  // Cross-platform PWA installation and safe, user-controlled updates.
  let installPrompt = null;
  function isInstalledPWA() {
