@@ -43,7 +43,7 @@
   // Deletions, payments, account credentials, backups and file uploads stay online-only.
   if(!isSafeManagementAction(url))return false;
   const body=new FormData(form);
-  const entries=Array.from(body.entries());
+  const entries=Array.from(body.entries()).filter(x=>!(x[1] instanceof File&&!x[1].name));
   if(entries.some(x=>typeof x[1]!=='string')){message('This change includes a file and must be submitted online.');return true;}
   if(!scope())throw new Error('Business workspace is not identified.');
   const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
