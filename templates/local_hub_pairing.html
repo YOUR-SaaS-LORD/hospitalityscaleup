@@ -12,18 +12,7 @@
 <main class="wrap">
 <h1>HospitalityScaleUp Local Hub</h1>
 <p>Business workspace: <strong>{{ tenant_id }}</strong></p>
-<p>This page creates the private key that lets this business's Local Hub submit queued orders to its cloud workspace. Keep it secret. Do not put it in a public website, source repository, or customer browser.</p>
-{% if sync_token %}
-<h2>Cloud synchronization key</h2>
-<pre class="token" id="hubSyncToken">{{ sync_token }}</pre>
-<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hubSyncToken').textContent).then(()=>alert('Copied'))">Copy key</button>
-<p class="hint">Copy this value into HS_HUB_CLOUD_SYNC_TOKEN on the Local Hub computer, then restart the hub.</p>
-{% else %}
-<p>No cloud-sync key has been generated yet.</p>
-{% endif %}
-<form method="post" onsubmit="return confirm('Generate a new key? The old key will stop working immediately.');">
-<button type="submit">Generate / rotate cloud-sync key</button>
-</form>
+<p>This page prepares a private Local Hub installation for this business. The installer generates and stores the tenant-specific cloud and device credentials automatically. Keep the downloaded setup ZIP private; it contains access credentials.</p>
 <h2>1. Install the hub on the Windows computer</h2>
 <p>Download the business-specific setup bundle. On the always-on Windows computer, extract the ZIP, double-click <strong>Install-Local-Hub.bat</strong>. Approve the single Windows administrator prompt. The installer will install Python and Caddy automatically if needed. The installer configures the hub, HTTPS, LAN discovery and automatic startup.</p>
 <p><a href="{{ url_for('local_hub_installer_bundle', tenant_id=tenant_id) }}">Download Windows Local Hub installer</a></p>
