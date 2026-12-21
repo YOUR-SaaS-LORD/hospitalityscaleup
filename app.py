@@ -7804,7 +7804,18 @@ def gateway():
         save_json(admin_users, "users.json", tenant_id)
 
     admin = admin_users.get(username) if isinstance(admin_users, dict) else None
-    if isinstance(admin, dict) and verify_stored_password(admin.get("password"), password) and admin.get("role", "admin") == "admin":
+    admin_password_hash = admin.get("password") if isinstance(admin, dict) and admin.get("role", "admin") == "admin" else None
+
+    # Compatibility: older administrator provisioning stored username -> password
+    # hash in admin_credentials.json, while the unified gateway uses users.json.
+    # Check that legacy store only when the newer users.json record did not match.
+    if not verify_stored_password(admin_password_hash, password):
+        legacy_admins = load_admin_credentials(tenant_id)
+        legacy_hash = legacy_admins.get(username) if isinstance(legacy_admins, dict) else None
+        if verify_stored_password(legacy_hash, password):
+            admin_password_hash = legacy_hash
+
+    if verify_stored_password(admin_password_hash, password):
         session.update({"tenant_id": tenant_id, "role": "admin", "user_id": username})
         session[f"admin_{tenant_id}"] = True
         session[f"admin_user_{tenant_id}"] = username
