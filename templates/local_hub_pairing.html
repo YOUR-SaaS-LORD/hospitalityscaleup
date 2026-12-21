@@ -24,6 +24,10 @@
 <form method="post" onsubmit="return confirm('Generate a new key? The old key will stop working immediately.');">
 <button type="submit">Generate / rotate cloud-sync key</button>
 </form>
+<h2>Windows installation</h2>
+<p>Download the private installer bundle prepared for this business. It includes tenant-specific credentials. Keep the ZIP private and run the PowerShell installer on the always-on Windows computer.</p>
+<p><a href="{{ url_for('local_hub_installer_bundle', tenant_id=tenant_id) }}">Download Windows Local Hub installer</a></p>
+<p class="hint">The installer prepares the hub software and automatic startup. Secure HTTPS and device pairing still need to be completed before phones and other computers can connect.</p>
 <h2>Browser pairing</h2>
 <p>On each customer device, open the Local Hub settings panel on the storefront and enter the hub's HTTPS address and customer intake token. On each department device, enter the same address and that department's own access token. Each department has a separate credential.</p>
 <p class="hint">The Local Hub must use HTTPS with a certificate trusted by the devices. Keep department access credentials restricted to staff.</p>
