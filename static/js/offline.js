@@ -111,8 +111,11 @@
  document.addEventListener('submit',async event=>{
   const form=event.target;if(!form||navigator.onLine)return;
   if(form.id!=='orderForm'){
-   try{const queued=await queueManagementForm(form);if(queued){event.preventDefault();event.stopImmediatePropagation();}}
-   catch(e){event.preventDefault();event.stopImmediatePropagation();message('Could not save this change offline: '+e.message+' Your form remains open.');}
+   let actionUrl;try{actionUrl=new URL(form.action||location.href,location.href)}catch(_){return}
+   if(actionUrl.origin!==location.origin||!/^\/department\/[^/]+\/(?:mark_order_served|unmark_order_served)\/?$/.test(actionUrl.pathname))return;
+   event.preventDefault();event.stopImmediatePropagation();
+   try{await queueManagementForm(form)}
+   catch(e){message('Could not save this change offline: '+e.message+' Your form remains open.');}
    return;
   }
   event.preventDefault();event.stopImmediatePropagation();
