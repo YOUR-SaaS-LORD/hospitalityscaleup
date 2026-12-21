@@ -51,6 +51,57 @@
     el._hideTimer = window.setTimeout(() => el.remove(), 9000);
   }
 
+  function consumePairingLink() {
+    const params = new URLSearchParams(window.location.search);
+    const linkTenant = String(params.get('hs_hub_tenant') || '').toUpperCase();
+    const linkRole = String(params.get('hs_hub_role') || '');
+    const linkDepartment = String(params.get('hs_hub_department') || '').trim().toLowerCase();
+    const linkUrl = normalizedBase(params.get('hs_hub_url') || '');
+    const linkToken = String(params.get('hs_hub_token') || '').trim();
+    if (!linkTenant && !linkToken) return;
+    ['hs_hub_tenant','hs_hub_role','hs_hub_department','hs_hub_url','hs_hub_token'].forEach(name => params.delete(name));
+    const cleanQuery = params.toString();
+    history.replaceState({}, document.title, window.location.pathname + (cleanQuery ? '?' + cleanQuery : '') + window.location.hash);
+    if (linkTenant !== tenant || !/^https:\/\/hospitality-hub\.local$/i.test(linkUrl) || !linkToken || !['customer','department'].includes(linkRole)) {
+      showNotice('This Local Hub pairing link is invalid or belongs to another business.', true);
+      return;
+    }
+    const pendingKey = 'hs-local-hub-pending:' + tenant;
+    const pending = {role:linkRole,department:linkDepartment,url:linkUrl,token:linkToken};
+    if (linkRole === 'department' && !linkDepartment) {
+      showNotice('This department pairing link is incomplete.', true);
+      return;
+    }
+    if (role === linkRole && (role !== 'department' || department === linkDepartment)) {
+      saveConfig({url:linkUrl,token:linkToken});
+      localStorage.removeItem(pendingKey);
+      showNotice('Local Hub details saved. Checking the business hub…');
+      fetch(linkUrl + '/health', {cache:'no-store'}).then(r => r.json()).then(health => {
+        if (!health.success || String(health.tenant_id || '').toUpperCase() !== tenant) throw new Error('The Local Hub is not reachable or belongs to another business.');
+        return authFetch('/api/v1/pairing/test');
+      }).then(() => showNotice('This device is securely paired with the business Local Hub.'))
+        .catch(error => showNotice(error.message || 'Pairing saved, but the Local Hub could not be reached yet.', true));
+    } else {
+      localStorage.setItem(pendingKey, JSON.stringify(pending));
+      showNotice('Pairing link saved. Sign in to the matching ' + (linkRole === 'department' ? linkDepartment + ' department' : 'customer') + ' account on this device to finish pairing.');
+    }
+  }
+
+  function applyPendingPairing() {
+    const pendingKey = 'hs-local-hub-pending:' + tenant;
+    let pending;
+    try { pending = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch (_) { pending = null; }
+    if (!pending || pending.role !== role || (role === 'department' && pending.department !== department)) return;
+    saveConfig({url:pending.url,token:pending.token});
+    localStorage.removeItem(pendingKey);
+    showNotice('Saved Local Hub pairing for this device. Checking connection…');
+    fetch(pending.url + '/health', {cache:'no-store'}).then(r => r.json()).then(health => {
+      if (!health.success || String(health.tenant_id || '').toUpperCase() !== tenant) throw new Error('The Local Hub is not reachable or belongs to another business.');
+      return authFetch('/api/v1/pairing/test');
+    }).then(() => showNotice('This device is securely paired with the business Local Hub.'))
+      .catch(error => showNotice(error.message || 'Pairing saved, but the Local Hub could not be reached yet.', true));
+  }
+
   function createSettings() {
     if (document.getElementById('hs-local-hub-settings')) return;
     const button = document.createElement('button');
@@ -205,6 +256,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    consumePairingLink();
+    applyPendingPairing();
     createSettings();
     if (role === 'department') {
       buildDepartmentPanel();
