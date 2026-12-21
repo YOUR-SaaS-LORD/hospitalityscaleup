@@ -1,0 +1,29 @@
+name: Local Hub syntax checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Python syntax
+        run: python -m py_compile app.py local_hub.py
+      - name: Check browser JavaScript syntax
+        shell: bash
+        run: |
+          node --check static/js/local-hub-client.js
+      - name: Check PowerShell installer syntax
+        shell: pwsh
+        run: |
+          $null = [scriptblock]::Create((Get-Content install_local_hub_windows.ps1 -Raw))
