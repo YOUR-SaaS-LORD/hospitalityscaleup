@@ -7,7 +7,7 @@ const MANAGEMENT_URL_KEY='/__hs_management_url__';
 const UNLOCK_SCOPE_KEY='/__hs_unlock_scope__';
 const UNLOCK_EXPIRY_KEY='/__hs_unlock_expiry__';
 const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/js/offline-unlock.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
-const DB='hospitalityscaleup-offline',STORE='orders',VERSION=1;
+const DB='hospitalityscaleup-offline',STORE='orders',VERSION=2;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(STATIC.map(async u=>{try{await c.add(u)}catch(_){}}));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=[META_KEY,MANAGEMENT_SCOPE_KEY,MANAGEMENT_AUTH_SCOPE_KEY,MANAGEMENT_URL_KEY,UNLOCK_SCOPE_KEY,UNLOCK_EXPIRY_KEY];
@@ -36,7 +36,7 @@ async function getManagementContext(){try{const c=await caches.open(META_CACHE),
 async function setUnlockedManagement(scope,expires){const c=await caches.open(META_CACHE);await c.put(UNLOCK_SCOPE_KEY,new Response(scope));await c.put(UNLOCK_EXPIRY_KEY,new Response(String(expires)));unlockedManagementScope=scope;managementUnlockExpires=expires}
 async function getUnlockedManagement(){try{const c=await caches.open(META_CACHE),s=await c.match(UNLOCK_SCOPE_KEY),e=await c.match(UNLOCK_EXPIRY_KEY);if(!s||!e)return null;const scope=await s.text(),expires=Number(await e.text());if(!Number.isFinite(expires)||expires<=Date.now())return null;return {scope,expires}}catch(_){return null}}
 async function clearUnlockedManagement(){const c=await caches.open(META_CACHE);await c.delete(UNLOCK_SCOPE_KEY);await c.delete(UNLOCK_EXPIRY_KEY);unlockedManagementScope='';managementUnlockExpires=0}
-function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});if(!r.result.objectStoreNames.contains('management_actions'))r.result.createObjectStore('management_actions',{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function all(){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}}))}
 function remove(id){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}}))}
 async function syncOrders(){
