@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v30';
+const CACHE='hospitality-shell-v31';
 const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
@@ -100,34 +100,33 @@ self.addEventListener('fetch',event=>{
     const scope=await getActiveScope();
     const management=await getManagementContext();
     const managementParts=url.pathname.split('/');
-    const managementRole=managementParts[1];
-    const managementTenant=managementParts[2];
-    const isManagementPath=/^\/(?:admin|department)\/[^/]+(?:\/.*)?$/.test(url.pathname);
+    const isManagementPath=/^\\/(?:admin|department)\\/[^/]+(?:\\/.*)?$/.test(url.pathname);
     const isManagementEntry=url.pathname==='/gateway'&&url.searchParams.get('destination')==='management';
     const isManagement=isManagementPath||isManagementEntry;
     if(isManagement){
-      // Every offline Management navigation is gated. A successful local password
-      // check grants exactly one navigation to the cached dashboard.
+      // A gateway URL has no role segment. The locally verified lease supplies
+      // the role, and the cached role-specific dashboard is the offline target.
       const permit=await getUnlockedManagement();
       const permitParts=permit&&typeof permit.scope==='string'?permit.scope.split(':'):[];
       const requiredScope=permit&&permit.scope;
-      const permitMatchesDestination=permitParts[0]===managementTenant&&permitParts[2]===managementRole;
+      const managementRole=isManagementEntry?(permitParts[2]||'').toLowerCase():managementParts[1];
+      const managementTenant=isManagementEntry?(url.searchParams.get('tenant_id')||permitParts[0]||''):managementParts[2];
+      const permitMatchesDestination=permitParts[0]===managementTenant&&permitParts[2]===managementRole&&['admin','department'].includes(managementRole);
       if(permit&&requiredScope&&permitMatchesDestination&&permit.expires>Date.now()){
-        // Find the exact role/user page in any retained private cache. Cache
-        // names are hashed, so validate the saved response's scope header rather
-        // than assuming the currently active cache belongs to this destination.
         let saved=null;
+        const targetUrl=isManagementEntry
+          ? new URL('/'+managementRole+'/'+encodeURIComponent(managementTenant)+'/dashboard',self.location.origin)
+          : url;
         for(const name of await caches.keys()){
           if(!name.startsWith('hospitality-pages-'))continue;
           const candidateCache=await caches.open(name);
-          const candidate=await candidateCache.match(req,{ignoreSearch:false})||await candidateCache.match(url.pathname,{ignoreSearch:true});
+          const candidate=await candidateCache.match(targetUrl.href,{ignoreSearch:false})||await candidateCache.match(targetUrl.pathname,{ignoreSearch:true});
           if(!candidate)continue;
           const cachedScope=candidate.headers.get('X-HS-Offline-Scope')||'';
           if(cachedScope===requiredScope){saved=candidate;break;}
         }
         if(saved){await clearUnlockedManagement();return saved;}
-      }
-      await clearUnlockedManagement();
+      }      await clearUnlockedManagement();
       const returnTo=url.pathname+url.search;
       const safeReturnTo=returnTo.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
       const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Management offline sign-in</title></head><body data-return-to="'+safeReturnTo+'" style="font:16px system-ui;max-width:520px;margin:10vh auto;padding:24px;color:#172033"><h2>Management offline sign-in</h2><p>Enter the same username and password you use for management. Offline access remains enrolled on this device; your password is still required to unlock Management.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><button type="submit" style="padding:12px 18px">Unlock management</button></form><p id="hsOfflineMessage" role="status"></p><script src="/static/js/offline-unlock.js?v=1"></script></body></html>';
