@@ -886,7 +886,7 @@ def hospitality_management_offline_lease():
         "expires_at": now + 24 * 60 * 60,
         "nonce": secrets.token_urlsafe(18),
     }
-    canonical = json.dumps(lease, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    canonical = json.dumps(lease, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     private_key = _hs_offline_signing_key()
     der_signature = private_key.sign(canonical, ec.ECDSA(hashes.SHA256()))
     r_value, s_value = decode_dss_signature(der_signature)
