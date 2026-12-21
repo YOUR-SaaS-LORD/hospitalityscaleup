@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v26';
-const META_CACHE='hospitality-offline-meta-v26';
+const CACHE='hospitality-shell-v27';
+const META_CACHE='hospitality-offline-meta-v27';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_AUTH_SCOPE_KEY='/__hs_management_auth_scope__';
@@ -82,8 +82,10 @@ self.addEventListener('fetch',event=>{
     if(url.pathname==='/logout'){
      await clearUnlockedManagement();
      const management=await getManagementContext();
-     const match=management&&management.url?management.url.match(/^\\/(?:admin|department)\\/([^/]+)\\//):null;
-     const customerUrl=match?new URL('/'+match[1],self.location.origin).href:'';
+     const savedPath=management&&management.url?new URL(management.url,self.location.origin).pathname:'';
+     const pathParts=savedPath.split('/').filter(Boolean);
+     const tenantId=(pathParts[0]==='admin'||pathParts[0]==='department')?pathParts[1]:'';
+     const customerUrl=tenantId?new URL('/'+encodeURIComponent(tenantId),self.location.origin).href:'';
      if(customerUrl){
       for(const name of await caches.keys()){
        if(!name.startsWith('hospitality-pages-'))continue;
