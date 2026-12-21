@@ -1,7 +1,7 @@
 /* HospitalityScaleUp offline order outbox (IndexedDB). */
 (()=>{
  'use strict';
- const DB='hospitalityscaleup-offline',STORE='orders',VERSION=1;
+ const DB='hospitalityscaleup-offline',STORE='orders',MGMT_STORE='management_actions',VERSION=2;
  const openDB=()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB,VERSION);
   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'})};
@@ -15,7 +15,7 @@
   tx.onabort=()=>{db.close();reject(tx.error)};
  }));
  const put=x=>transaction('readwrite',s=>s.put(x));
- const del=id=>transaction('readwrite',s=>s.delete(id));
+ const del=id=>transaction('readwrite',s=>s.delete(id));\n const putManagement=x=>transaction('readwrite',s=>s.put(x),MGMT_STORE);\n const getManagement=()=>openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(MGMT_STORE,'readonly'),r=tx.objectStore(MGMT_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}}));\n const delManagement=id=>transaction('readwrite',s=>s.delete(id),MGMT_STORE);
  const getAll=()=>openDB().then(db=>new Promise((resolve,reject)=>{
   const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getAll();
   r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);
@@ -29,6 +29,36 @@
  const publishOfflineEntitlement=registration=>{const worker=registration&&(registration.active||registration.waiting||registration.installing);if(worker){worker.postMessage({type:'HS_OFFLINE_ENTITLEMENT',enabled:offlineAllowed});worker.postMessage({type:'HS_OFFLINE_CONTEXT',scope:scope()});}};
  const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
  const isAuthenticatedDashboard=()=>/^\/admin\/[^/]+\/dashboard\/?$/.test(location.pathname);
+ async function queueManagementForm(form){
+  const url=new URL(form.action||location.href,location.href);
+  // Only state-setting order status actions are safe to replay automatically.
+  // Creation, deletion, payments and uploads are deliberately not queued here.
+  if(url.origin!==location.origin||!/^\\/department\\/[^/]+\\/(?:mark_order_served|unmark_order_served)\\/?$/.test(url.pathname))return false;
+  const body=new FormData(form);
+  const entries=Array.from(body.entries());
+  if(entries.some(x=>typeof x[1]!=='string')){message('This change includes a file and must be submitted online.');return true;}
+  if(!scope())throw new Error('Business workspace is not identified.');
+  const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
+  entries.push(['_hs_offline_event_id',id]);
+  await putManagement({id,scope:scope(),url:url.href,entries,createdAt:new Date().toISOString()});
+  message('Change saved on this device. It will sync when internet returns.');
+  return true;
+ }
+ async function syncManagement(){
+  if(!navigator.onLine||!scope())return;
+  const items=await getManagement().catch(()=>[]);
+  for(const item of items.filter(x=>x.scope===scope()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt))){
+   try{
+    const body=new FormData();item.entries.forEach(([k,v])=>body.append(k,v));
+    const response=await fetch(item.url,{method:'POST',body,credentials:'same-origin',redirect:'follow',headers:{'Accept':'text/html,application/json','X-Requested-With':'XMLHttpRequest'}});
+    if(response.url.includes('/login')||response.url.includes('/gateway')){message('Sign in online to synchronize saved Management changes. They remain on this device.');return;}
+    if(!response.ok){message('A saved Management change needs attention. It remains on this device.');return;}
+    await delManagement(item.id);
+   }catch(_){message('Management changes remain saved on this device and will sync when internet returns.');return;}
+  }
+  const remaining=(await getManagement().catch(()=>[])).filter(x=>x.scope===scope()).length;
+  if(!remaining)message('Saved Management changes have synchronized.');
+ }
  async function sync(){
   if(!navigator.onLine||!scope())return;
   let items;try{items=await getAll()}catch(_){message('Offline storage is unavailable on this device.');return}
@@ -95,10 +125,10 @@
  document.addEventListener('DOMContentLoaded',()=>{
   if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=28',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  if(navigator.onLine){sync();warmLinkedPages();}
+  if(navigator.onLine){sync();syncManagement();warmLinkedPages();}
  });
  if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});navigator.serviceWorker.ready.then(publishOfflineEntitlement).catch(()=>{});}
- window.HospitalityOffline={sync,queueForm};
+ window.HospitalityOffline={sync,queueForm,syncManagement,queueManagementForm};
  }
  if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=28',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
 
