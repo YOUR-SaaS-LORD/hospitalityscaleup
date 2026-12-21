@@ -123,7 +123,7 @@ self.addEventListener('fetch',event=>{
     // Customer pages may have been cached before Management became the active scope.
     // Search exact tenant URL across private page caches so Management activity cannot
     // hide the customer's offline landing page.
-    if(/^\\/[A-Za-z0-9_-]+\\/?$/.test(url.pathname)){
+    if(/^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)){
      for(const name of await caches.keys()){
       if(!name.startsWith('hospitality-pages-'))continue;
       const pageCache=await caches.open(name);
