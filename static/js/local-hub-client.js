@@ -53,15 +53,16 @@
 
   function consumePairingLink() {
     const params = new URLSearchParams(window.location.search);
+    const secretParams = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
     const linkTenant = String(params.get('hs_hub_tenant') || '').toUpperCase();
     const linkRole = String(params.get('hs_hub_role') || '');
     const linkDepartment = String(params.get('hs_hub_department') || '').trim().toLowerCase();
-    const linkUrl = normalizedBase(params.get('hs_hub_url') || '');
-    const linkToken = String(params.get('hs_hub_token') || '').trim();
+    const linkUrl = normalizedBase(secretParams.get('hs_hub_url') || '');
+    const linkToken = String(secretParams.get('hs_hub_token') || '').trim();
     if (!linkTenant && !linkToken) return;
-    ['hs_hub_tenant','hs_hub_role','hs_hub_department','hs_hub_url','hs_hub_token'].forEach(name => params.delete(name));
+    ['hs_hub_tenant','hs_hub_role','hs_hub_department'].forEach(name => params.delete(name));
     const cleanQuery = params.toString();
-    history.replaceState({}, document.title, window.location.pathname + (cleanQuery ? '?' + cleanQuery : '') + window.location.hash);
+    history.replaceState({}, document.title, window.location.pathname + (cleanQuery ? '?' + cleanQuery : ''));
     if (linkTenant !== tenant || !/^https:\/\/hospitality-hub\.local$/i.test(linkUrl) || !linkToken || !['customer','department'].includes(linkRole)) {
       showNotice('This Local Hub pairing link is invalid or belongs to another business.', true);
       return;
