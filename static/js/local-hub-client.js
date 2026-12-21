@@ -103,60 +103,6 @@
       .catch(error => showNotice(error.message || 'Pairing saved, but the Local Hub could not be reached yet.', true));
   }
 
-  function createSettings() {
-    if (document.getElementById('hs-local-hub-settings')) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Local Hub';
-    button.style.cssText = 'position:fixed;right:64px;top:12px;z-index:99990;border:0;border-radius:9px;padding:10px 13px;background:#123b35;color:#fff;font-weight:700;box-shadow:0 3px 12px #0002;cursor:pointer';
-    button.addEventListener('click', () => {
-      let panel = document.getElementById('hs-local-hub-settings');
-      if (panel) { panel.remove(); return; }
-      const config = readConfig();
-      panel = document.createElement('section');
-      panel.id = 'hs-local-hub-settings';
-      panel.style.cssText = 'position:fixed;right:12px;top:58px;z-index:99999;width:min(360px,calc(100vw - 24px));padding:16px;background:#fff;color:#172b27;border:1px solid #d9e5e1;border-radius:12px;box-shadow:0 10px 35px #0003;font:14px/1.45 Arial,sans-serif';
-      const heading = document.createElement('strong');
-      heading.textContent = 'Pair this ' + (role === 'department' ? 'department device' : 'customer device') + ' with the business Local Hub';
-      const urlLabel = document.createElement('label'); urlLabel.textContent = 'Local Hub HTTPS address';
-      const url = document.createElement('input'); url.type = 'url'; url.placeholder = 'https://hospitality-hub.local:8765'; url.value = config.url || '';
-      const tokenLabel = document.createElement('label'); tokenLabel.textContent = role === 'department' ? 'Department access token' : 'Customer intake token';
-      const token = document.createElement('input'); token.type = 'password'; token.placeholder = 'Paste the token provided by the business'; token.value = config.token || '';
-      [url, token].forEach(input => { input.style.cssText = 'display:block;width:100%;margin:6px 0 12px;padding:10px;border:1px solid #cbd5d1;border-radius:7px;box-sizing:border-box'; });
-      const help = document.createElement('p'); help.textContent = 'This device stores its pairing locally. Use the customer token on customer devices and the department token only on staff devices. The hub address must use a certificate trusted by this device.';
-      help.style.cssText = 'color:#52635e;font-size:12px';
-      const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Test and save pairing'; save.style.cssText = 'width:100%;padding:10px;border:0;border-radius:7px;background:#087f70;color:#fff;font-weight:700';
-      save.addEventListener('click', async () => {
-        const base = normalizedBase(url.value);
-        const secret = token.value.trim();
-        if (!/^https:\/\//i.test(base) || !secret) { showNotice('Enter a valid HTTPS Local Hub address and access token.', true); return; }
-        save.disabled = true; save.textContent = 'Testing…';
-        const previous = readConfig();
-        saveConfig({url:base,token:secret});
-        try {
-          const response = await fetch(base + '/health', {cache:'no-store'});
-          const health = await response.json();
-          if (!response.ok || !health.success || String(health.tenant_id || '').toUpperCase() !== tenant) throw new Error('The hub is unavailable or belongs to a different business.');
-          if (!health.catalog_ready) throw new Error('The Local Hub has not downloaded this business menu yet. Keep it online briefly, then retry pairing.');
-          await authFetch('/api/v1/pairing/test');
-          panel.remove();
-          showNotice('Local Hub pairing verified and saved on this device.');
-          if (role === 'department') loadDepartmentOrders();
-        } catch (error) {
-          saveConfig(previous);
-          showNotice(error.message || 'Could not connect to the Local Hub.', true);
-        } finally {
-          save.disabled = false; save.textContent = 'Test and save pairing';
-        }
-      });
-      const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.style.cssText = 'margin-top:8px;width:100%;padding:8px;border:0;border-radius:7px;background:#e8efec;color:#172b27';
-      close.addEventListener('click', () => panel.remove());
-      panel.append(heading, urlLabel, url, tokenLabel, token, help, save, close);
-      document.body.appendChild(panel);
-    });
-    document.body.appendChild(button);
-  }
-
   async function submitForm(form) {
     const config = readConfig();
     if (!config.url || !config.token) return false;
@@ -259,7 +205,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     consumePairingLink();
     applyPendingPairing();
-    createSettings();
     if (role === 'department') {
       buildDepartmentPanel();
       loadDepartmentOrders();
