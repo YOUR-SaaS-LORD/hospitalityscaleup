@@ -109,8 +109,8 @@ self.addEventListener('fetch',event=>{
       // check grants exactly one navigation to the cached dashboard.
       const permit=await getUnlockedManagement();
       const requiredScope=managementAuthScope;
-      if(permit&&requiredScope&&permit.scope===requiredScope&&permit.expires>Date.now()&&management&&management.scope){
-        const cache=await caches.open(scopeCacheName(management.scope));
+      if(permit&&requiredScope&&permit.scope===requiredScope&&permit.expires>Date.now()){
+        const cache=await caches.open(scopeCacheName(requiredScope));
         const saved=await cache.match(req,{ignoreSearch:false})||await cache.match(url.pathname,{ignoreSearch:true});
         if(saved){await clearUnlockedManagement();return saved;}
       }
