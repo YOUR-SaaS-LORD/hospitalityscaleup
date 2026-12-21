@@ -59,8 +59,8 @@ department or with customers.
   on the same reachable LAN. The computer must not be on a guest Wi-Fi network
   that isolates clients.
 - Keep the Windows network profile set to **Private**. The installer opens
-  TCP ports 80 and 443 and UDP 5353 only for the Private profile. The Python
-  hub itself listens on loopback; Caddy provides HTTPS on the LAN.
+  TCP ports 80 and 443 and UDP 5353, restricted to local-subnet traffic. The
+  Python hub itself listens on loopback; Caddy provides HTTPS on the LAN.
 - Do not forward these ports from the public internet.
 - The local certificate must be installed once on every client device. This
   manual trust approval is imposed by the operating system/browser and cannot
