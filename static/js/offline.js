@@ -46,6 +46,19 @@
   const remaining=(await getAll().catch(()=>[])).filter(x=>x.scope===scope()).length;
   if(!remaining&&syncedCount>0)message('All saved orders are synchronized.');
  }
+
+ async function warmLinkedPages(){
+  if(!offlineAllowed||!navigator.onLine)return;
+  const urls=[...document.querySelectorAll('a[href]')].map(a=>a.href).filter(href=>{
+   try{const u=new URL(href,location.href);return u.origin===location.origin&&!u.hash&&!/\\/(logout|delete|remove|cancel)(\\/|$)/i.test(u.pathname)&&!/^javascript:/i.test(href)}
+   catch(_){return false}
+  });
+  const unique=[...new Set(urls)].slice(0,100);
+  for(const href of unique){
+   if(!navigator.onLine)break;
+   try{await fetch(href,{method:'GET',credentials:'same-origin',headers:{Accept:'text/html'}})}catch(_){}
+  }
+ }
  async function registerBackgroundSync(){try{const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('hospitality-orders')}catch(_){}}
  async function queueForm(form){
   const tenant=form.querySelector('[name="tenant_id"]')?.value||new URL(form.action,location.href).pathname.split('/').filter(Boolean).pop();
@@ -82,7 +95,7 @@
  document.addEventListener('DOMContentLoaded',()=>{
   if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=14',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  if(navigator.onLine)sync();
+  if(navigator.onLine){sync();warmLinkedPages();}
  });
  if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});navigator.serviceWorker.ready.then(publishOfflineEntitlement).catch(()=>{});}
  window.HospitalityOffline={sync,queueForm};
