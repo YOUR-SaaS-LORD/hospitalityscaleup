@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v25';
-const META_CACHE='hospitality-offline-meta-v25';
+const CACHE='hospitality-shell-v26';
+const META_CACHE='hospitality-offline-meta-v26';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_AUTH_SCOPE_KEY='/__hs_management_auth_scope__';
@@ -79,6 +79,21 @@ self.addEventListener('fetch',event=>{
     }
     return res;
    }catch(networkError){
+    if(url.pathname==='/logout'){
+     await clearUnlockedManagement();
+     const management=await getManagementContext();
+     const match=management&&management.url?management.url.match(/^\\/(?:admin|department)\\/([^/]+)\\//):null;
+     const customerUrl=match?new URL('/'+match[1],self.location.origin).href:'';
+     if(customerUrl){
+      for(const name of await caches.keys()){
+       if(!name.startsWith('hospitality-pages-'))continue;
+       const pageCache=await caches.open(name);
+       const customerPage=await pageCache.match(customerUrl,{ignoreSearch:true});
+       if(customerPage)return customerPage;
+      }
+     }
+     return new Response('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Management locked</title></head><body style="font:16px system-ui;padding:24px"><h2>Management locked</h2><p>You are signed out of offline Management. Reconnect to complete server sign-out.</p><p>The customer page is not cached on this device.</p></body></html>',{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+    }
     const scope=await getActiveScope();
     const management=await getManagementContext();
     const managementAuthScope=await getManagementAuthScope();
