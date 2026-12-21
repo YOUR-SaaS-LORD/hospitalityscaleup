@@ -1,5 +1,6 @@
-const CACHE='hospitality-shell-v33';
+const CACHE='hospitality-shell-v34';
 const PAGE_CACHE_PREFIX='hospitality-pages-';
+const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
@@ -66,7 +67,27 @@ self.addEventListener('message',event=>{
  if(data.type==='HS_OFFLINE_ENTITLEMENT')return;
 });
 self.addEventListener('fetch',event=>{
- const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin!==self.location.origin)return;
+ const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);
+  // Product and business photos can be hosted on a separate image/CDN origin.
+  // Handle image requests before the same-origin restriction so they are saved
+  // for offline customer menus too. Opaque no-cors image responses are cacheable.
+  if(req.destination==='image'||(req.headers.get('Accept')||'').includes('image/')){
+   event.respondWith((async()=>{
+    const images=await caches.open(IMAGE_CACHE);
+    try{
+     const response=await fetch(req);
+     if(response.ok||response.type==='opaque'){
+      try{await images.put(req,response.clone())}catch(_){}
+     }
+     return response;
+    }catch(error){
+     const saved=await images.match(req,{ignoreSearch:false})||await images.match(req,{ignoreSearch:true});
+     if(saved)return saved;
+     throw error;
+    }
+   })());return;
+  }
+  if(url.origin!==self.location.origin)return;
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
    try{
