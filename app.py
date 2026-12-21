@@ -717,8 +717,10 @@ def local_hub_installer_bundle(tenant_id):
     departments = load_departments(tenant_id)
     if not isinstance(departments, dict): departments = {}
     names = sorted({str(name).strip().lower() for name in departments if str(name).strip()}) or ["general"]
-    config.setdefault("sync_token", secrets.token_urlsafe(48))
-    config.setdefault("customer_token", secrets.token_urlsafe(40))
+    if not config.get("sync_token"):
+        config["sync_token"] = secrets.token_urlsafe(48)
+    if not config.get("customer_token"):
+        config["customer_token"] = secrets.token_urlsafe(40)
     old_tokens = config.get("department_tokens", {})
     if not isinstance(old_tokens, dict): old_tokens = {}
     department_tokens = {name: str(old_tokens.get(name) or secrets.token_urlsafe(40)) for name in names}
@@ -763,8 +765,10 @@ def local_hub_pairing_qr(tenant_id, department=None):
         return redirect(url_for("admin_login", tenant_id=tenant_id))
     config = load_json("local_hub_config.json", tenant_id, {})
     if not isinstance(config, dict): config = {}
-    config.setdefault("sync_token", secrets.token_urlsafe(48))
-    config.setdefault("customer_token", secrets.token_urlsafe(40))
+    if not config.get("sync_token"):
+        config["sync_token"] = secrets.token_urlsafe(48)
+    if not config.get("customer_token"):
+        config["customer_token"] = secrets.token_urlsafe(40)
     departments = load_departments(tenant_id)
     if not isinstance(departments, dict): departments = {}
     known = {str(name).strip().lower() for name in departments if str(name).strip()} or {"general"}
