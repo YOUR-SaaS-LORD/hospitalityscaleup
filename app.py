@@ -1085,7 +1085,7 @@ def add_hospitality_offline_support(response):
     plan_context = {"offline_mode": offline_enabled, "desktop_install": desktop_enabled}
     script_tags = ""
     if offline_enabled:
-        script_tags += '<script defer src="/static/js/local-hub-client.js?v=2"></script>'
+        script_tags += '<script defer src="/static/js/local-hub-client.js?v=3"></script>'
     if offline_enabled or desktop_enabled or request.endpoint == "admin_dashboard":
         script_tags += '<script defer src="/static/js/offline.js?v=32"></script>'
     elif tenant_id:
