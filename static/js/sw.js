@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v22';
-const META_CACHE='hospitality-offline-meta-v22';
+const CACHE='hospitality-shell-v23';
+const META_CACHE='hospitality-offline-meta-v23';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_URL_KEY='/__hs_management_url__';
@@ -17,7 +17,10 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
    }catch(_){}
   }
  }
- // A previous offline unlock must never authorize a later Management visit.\n const freshMeta=await caches.open(META_CACHE);await freshMeta.delete(UNLOCK_SCOPE_KEY);await freshMeta.delete(UNLOCK_EXPIRY_KEY);\n unlockedManagementScope='';managementUnlockExpires=0;\n for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);
+ // A previous offline unlock must never authorize a later Management visit.
+ const freshMeta=await caches.open(META_CACHE);await freshMeta.delete(UNLOCK_SCOPE_KEY);await freshMeta.delete(UNLOCK_EXPIRY_KEY);
+ unlockedManagementScope='';managementUnlockExpires=0;
+ for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);
  for(const k of await caches.keys())if(k.startsWith('hospitality-offline-meta-')&&k!==META_CACHE)await caches.delete(k);
  await self.clients.claim();
 })()));
@@ -75,25 +78,29 @@ self.addEventListener('fetch',event=>{
    }catch(networkError){
     const scope=await getActiveScope();
     const management=await getManagementContext();
-    const scopeParts=String(scope||'').split(':');
-    const role=(scopeParts[2]||'').toLowerCase();
-    const managementScope=management&&management.scope;
-    const managementRole=String(managementScope||'').split(':')[2]||'';
-    if(role==='admin'||role==='department'||['admin','department'].includes(managementRole.toLowerCase())){
-      const requiredScope=(role==='admin'||role==='department')?scope:managementScope;
-      const persistedUnlock=await getUnlockedManagement();
-      const isUnlocked=persistedUnlock&&persistedUnlock.scope===requiredScope&&persistedUnlock.expires>Date.now();
-      if(isUnlocked){
-        const c=await caches.open(scopeCacheName(requiredScope));
-        const saved=await c.match(req,{ignoreSearch:false});
-        if(saved)return saved;
-        if(management&&management.url){const dashboard=await c.match(management.url);if(dashboard)return dashboard;}
+    const scopeRole=String(scope||'').split(':')[2]||'';
+    const managementScope=management&&management.scope||'';
+    const managementRole=String(managementScope).split(':')[2]||'';
+    const isManagementPath=/^\/(?:admin|department)\/[^/]+\/dashboard\/?$/.test(url.pathname);
+    const isManagement=isManagementPath||['admin','department'].includes(scopeRole.toLowerCase())||['admin','department'].includes(managementRole.toLowerCase());
+    if(isManagement){
+      // Every offline Management navigation is gated. A successful local password
+      // check grants exactly one navigation to the cached dashboard.
+      const permit=await getUnlockedManagement();
+      const requiredScope=managementScope||((['admin','department'].includes(scopeRole.toLowerCase()))?scope:(permit&&permit.scope)||'');
+      if(permit&&requiredScope&&permit.scope===requiredScope&&permit.expires>Date.now()){
+        const cache=await caches.open(scopeCacheName(requiredScope));
+        const saved=await cache.match(req,{ignoreSearch:false});
+        const dashboard=saved||(management&&management.url?await cache.match(management.url):null);
+        if(dashboard){await clearUnlockedManagement();return dashboard;}
       }
+      await clearUnlockedManagement();
       const returnTo=(management&&management.url)||url.pathname+url.search;
-      const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Management offline sign-in</title></head><body data-return-to="'+returnTo.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" style="font:16px system-ui;max-width:520px;margin:10vh auto;padding:24px;color:#172033"><h2>Management offline sign-in</h2><p>Enter the same username and password you use for management. Offline access is limited to the authorization period on this device.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><button type="submit" style="padding:12px 18px">Unlock management</button></form><p id="hsOfflineMessage" role="status"></p><script src="/static/js/offline-unlock.js?v=1"></script></body></html>';
+      const safeReturnTo=returnTo.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+      const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Management offline sign-in</title></head><body data-return-to="'+safeReturnTo+'" style="font:16px system-ui;max-width:520px;margin:10vh auto;padding:24px;color:#172033"><h2>Management offline sign-in</h2><p>Enter the same username and password you use for management. Offline access is limited to the authorization period on this device.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><button type="submit" style="padding:12px 18px">Unlock management</button></form><p id="hsOfflineMessage" role="status"></p><script src="/static/js/offline-unlock.js?v=1"></script></body></html>';
       return new Response(page,{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     }
-    if(scope){const c=await caches.open(scopeCacheName(scope));const saved=await c.match(req,{ignoreSearch:false});if(saved)return saved;}
+    if(scope){const cache=await caches.open(scopeCacheName(scope));const saved=await cache.match(req,{ignoreSearch:false});if(saved)return saved;}
     throw networkError;
    }
   })());return;
