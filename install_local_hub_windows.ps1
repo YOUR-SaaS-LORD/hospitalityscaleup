@@ -60,7 +60,7 @@ try {
     "    reverse_proxy 127.0.0.1:8765",
     "}"
   ) | Set-Content -Encoding ASCII $Caddyfile
-  $HubAction = New-ScheduledTaskAction -Execute "cmd.exe" -Argument ("/c `"`"$Launcher`"`"")
+  $HubAction = New-ScheduledTaskAction -Execute "$env:ComSpec" -Argument ('/c "' + $Launcher + '"' )
   $CaddyAction = New-ScheduledTaskAction -Execute $CaddyExe -Argument ("run --config `"$Caddyfile`" --adapter caddyfile")
   $Trigger = New-ScheduledTaskTrigger -AtStartup
   $Principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
