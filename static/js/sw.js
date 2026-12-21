@@ -51,7 +51,8 @@ self.addEventListener('message',event=>{
  if(data.type==='HS_OFFLINE_CONTEXT'&&typeof data.scope==='string'){event.waitUntil(setActiveScope(data.scope));return}
  if(data.type==='HS_OFFLINE_MANAGEMENT_CONTEXT'&&typeof data.scope==='string'&&typeof data.url==='string'){event.waitUntil(setManagementContext(data.scope,data.url));return}
  if(data.type==='HS_OFFLINE_UNLOCKED'&&typeof data.scope==='string'&&Number.isFinite(data.expires_at)&&data.expires_at>Date.now()){
-  event.waitUntil(setUnlockedManagement(data.scope,data.expires_at));return;
+  const reply=event.ports&&event.ports[0];
+  event.waitUntil(setUnlockedManagement(data.scope,data.expires_at).then(()=>{if(reply)reply.postMessage({ok:true})}).catch(error=>{if(reply)reply.postMessage({ok:false,error:'Could not save offline authorization.'});throw error}));return;
  }
  if(data.type==='HS_OFFLINE_LOCK'){event.waitUntil(clearUnlockedManagement());return;}
  if(data.type==='HS_OFFLINE_ENTITLEMENT')return;
