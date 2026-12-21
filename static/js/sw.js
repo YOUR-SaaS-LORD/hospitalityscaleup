@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v21';
-const META_CACHE='hospitality-offline-meta-v21';
+const CACHE='hospitality-shell-v22';
+const META_CACHE='hospitality-offline-meta-v22';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_URL_KEY='/__hs_management_url__';
@@ -17,7 +17,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
    }catch(_){}
   }
  }
- for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);
+ // A previous offline unlock must never authorize a later Management visit.\n const freshMeta=await caches.open(META_CACHE);await freshMeta.delete(UNLOCK_SCOPE_KEY);await freshMeta.delete(UNLOCK_EXPIRY_KEY);\n unlockedManagementScope='';managementUnlockExpires=0;\n for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);
  for(const k of await caches.keys())if(k.startsWith('hospitality-offline-meta-')&&k!==META_CACHE)await caches.delete(k);
  await self.clients.claim();
 })()));
