@@ -698,7 +698,9 @@ def local_hub_pairing(tenant_id):
         save_json(config, "local_hub_config.json", tenant_id)
         flash("A new Local Hub cloud-sync key has been generated. Update the hub computer's configuration.", "success")
         return redirect(url_for("local_hub_pairing", tenant_id=tenant_id))
-    return render_template("local_hub_pairing.html", tenant_id=tenant_id, sync_token=config.get("sync_token", ""))
+    departments = load_departments(tenant_id)
+    department_names = sorted({str(name).strip().lower() for name in departments} if isinstance(departments, dict) else [])
+    return render_template("local_hub_pairing.html", tenant_id=tenant_id, sync_token=config.get("sync_token", ""), department_names=department_names)
 
 
 @app.route("/admin/<tenant_id>/local-hub/installer", methods=["GET"])
