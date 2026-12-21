@@ -50,7 +50,7 @@
  async function warmLinkedPages(){
   if(!offlineAllowed||!navigator.onLine)return;
   const urls=[...document.querySelectorAll('a[href]')].map(a=>a.href).filter(href=>{
-   try{const u=new URL(href,location.href);return u.origin===location.origin&&!u.hash&&!/\\/(logout|delete|remove|cancel)(\\/|$)/i.test(u.pathname)&&!/^javascript:/i.test(href)}
+   try{const u=new URL(href,location.href);return u.origin===location.origin&&!u.hash&&!/\/(logout|delete|remove|cancel)(\/|$)/i.test(u.pathname)&&!/^javascript:/i.test(href)}
    catch(_){return false}
   });
   const unique=[...new Set(urls)].slice(0,100);
