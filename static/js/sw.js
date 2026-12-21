@@ -1,4 +1,5 @@
-const CACHE='hospitality-shell-v31';
+const CACHE='hospitality-shell-v32';
+const PAGE_CACHE_PREFIX='hospitality-pages-v2-';
 const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
@@ -24,10 +25,13 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  unlockedManagementScope='';managementUnlockExpires=0;
  for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);
  for(const k of await caches.keys())if(k.startsWith('hospitality-offline-meta-')&&k!==META_CACHE)await caches.delete(k);
+ // Discard legacy cached HTML pages from the previous page-cache generation.
+ // Orders and offline authorization data live separately and are not removed.
+ for(const k of await caches.keys())if(k.startsWith('hospitality-pages-')&&!k.startsWith(PAGE_CACHE_PREFIX))await caches.delete(k);
  await self.clients.claim();
 })()));
 let unlockedManagementScope='';let managementUnlockExpires=0;
-function scopeCacheName(scope){let h=2166136261;for(let i=0;i<scope.length;i++){h^=scope.charCodeAt(i);h=Math.imul(h,16777619)}return 'hospitality-pages-'+(h>>>0).toString(16)}
+function scopeCacheName(scope){let h=2166136261;for(let i=0;i<scope.length;i++){h^=scope.charCodeAt(i);h=Math.imul(h,16777619)}return PAGE_CACHE_PREFIX+(h>>>0).toString(16)}
 async function setActiveScope(scope){if(!scope)return;const c=await caches.open(META_CACHE);await c.put(META_KEY,new Response(scope,{headers:{'Content-Type':'text/plain'}}))}
 async function getActiveScope(){try{const c=await caches.open(META_CACHE),r=await c.match(META_KEY);return r?await r.text():''}catch(_){return ''}}
 async function setManagementContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
@@ -89,7 +93,7 @@ self.addEventListener('fetch',event=>{
      const customerUrl=tenantId?new URL('/'+encodeURIComponent(tenantId),self.location.origin).href:'';
      if(customerUrl){
       for(const name of await caches.keys()){
-       if(!name.startsWith('hospitality-pages-'))continue;
+       if(!name.startsWith(PAGE_CACHE_PREFIX))continue;
        const pageCache=await caches.open(name);
        const customerPage=await pageCache.match(customerUrl,{ignoreSearch:true});
        if(customerPage)return customerPage;
