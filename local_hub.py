@@ -396,33 +396,41 @@ def refresh_catalog():
 
 
 def advertise_lan_service():
-    """Advertise the hub hostname over mDNS so devices on the same LAN can find it."""
+    """Advertise the hub over mDNS and retry when Windows networking becomes ready."""
     try:
         from zeroconf import IPVersion, ServiceInfo, Zeroconf
-        candidates = []
-        for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM):
-            address = item[4][0]
-            try:
-                parsed = ipaddress.ip_address(address)
-                if not parsed.is_loopback and not parsed.is_link_local:
-                    candidates.append(parsed.packed)
-            except ValueError:
-                continue
-        if not candidates:
-            app.logger.warning("No LAN IPv4 address found for mDNS advertisement.")
-            return
-        server_name = LAN_HOSTNAME.rstrip(".") + "."
-        info = ServiceInfo("_https._tcp.local.", "HospitalityScaleUp Local Hub._https._tcp.local.",
-                           addresses=sorted(set(candidates)), port=443,
-                           properties={b"path": b"/", b"tenant": TENANT_ID.encode("utf-8")},
-                           server=server_name)
         zeroconf = Zeroconf(ip_version=IPVersion.V4Only)
-        zeroconf.register_service(info)
-        app.logger.info("Advertising Local Hub as %s on the business LAN.", LAN_HOSTNAME)
+        current_addresses = None
+        server_name = LAN_HOSTNAME.rstrip(".") + "."
+        service_name = "HospitalityScaleUp Local Hub._https._tcp.local."
         while True:
-            time.sleep(3600)
+            try:
+                candidates = set()
+                for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM):
+                    address = item[4][0]
+                    try:
+                        parsed = ipaddress.ip_address(address)
+                        if not parsed.is_loopback and not parsed.is_link_local:
+                            candidates.add(parsed.packed)
+                    except ValueError:
+                        continue
+                addresses = sorted(candidates)
+                if addresses and addresses != current_addresses:
+                    info = ServiceInfo("_https._tcp.local.", service_name, addresses=addresses, port=443,
+                                       properties={b"path": b"/", b"tenant": TENANT_ID.encode("utf-8")},
+                                       server=server_name)
+                    if current_addresses is None:
+                        zeroconf.register_service(info)
+                        app.logger.info("Advertising Local Hub as %s on the business LAN.", LAN_HOSTNAME)
+                    else:
+                        zeroconf.update_service(info)
+                        app.logger.info("Updated Local Hub LAN advertisement for %s.", LAN_HOSTNAME)
+                    current_addresses = addresses
+            except Exception:
+                app.logger.exception("Local Hub mDNS discovery update failed; it will retry.")
+            time.sleep(30)
     except Exception:
-        app.logger.exception("Could not advertise Local Hub over mDNS.")
+        app.logger.exception("Could not initialize Local Hub mDNS discovery.")
 
 
 def sync_pending_orders():
