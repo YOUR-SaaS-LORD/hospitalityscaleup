@@ -863,7 +863,7 @@ def add_hospitality_offline_support(response):
     if response.mimetype != "text/html" or response.direct_passthrough:
         return response
     try:
-        tenant_id = session.get("tenant_id") or (request.view_args or {}).get("tenant_id")
+        tenant_id = (session.get("tenant_id") or (request.view_args or {}).get("tenant_id") or request.args.get("tenant_id") or request.values.get("tenant_id"))
         tenant_id = _validate_tenant_id(tenant_id) if tenant_id else None
     except (ValueError, TypeError):
         tenant_id = None
