@@ -36,7 +36,7 @@
   const url=new URL(form.action||location.href,location.href);
   // Only state-setting order status actions are safe to replay automatically.
   // Creation, deletion, payments and uploads are deliberately not queued here.
-  if(url.origin!==location.origin||!/^\\/department\\/[^/]+\\/(?:mark_order_served|unmark_order_served)\\/?$/.test(url.pathname))return false;
+  if(url.origin!==location.origin||!/^\/department\/[^/]+\/(?:mark_order_served|unmark_order_served)\/?$/.test(url.pathname))return false;
   const body=new FormData(form);
   const entries=Array.from(body.entries());
   if(entries.some(x=>typeof x[1]!=='string')){message('This change includes a file and must be submitted online.');return true;}
@@ -109,7 +109,12 @@
  }
  if(offlineAllowed){
  document.addEventListener('submit',async event=>{
-  const form=event.target;if(!form||form.id!=='orderForm'||navigator.onLine)return;
+  const form=event.target;if(!form||navigator.onLine)return;
+  if(form.id!=='orderForm'){
+   try{const queued=await queueManagementForm(form);if(queued){event.preventDefault();event.stopImmediatePropagation();}}
+   catch(e){event.preventDefault();event.stopImmediatePropagation();message('Could not save this change offline: '+e.message+' Your form remains open.');}
+   return;
+  }
   event.preventDefault();event.stopImmediatePropagation();
   try{
    if(window.HospitalityLocalHub && window.HospitalityLocalHub.isPaired()){
@@ -124,16 +129,16 @@
    await queueForm(form);
   }catch(e){message('Could not save order offline: '+e.message+' Your entries have been kept.')}
  },true);
- window.addEventListener('online',sync);
+ window.addEventListener('online',()=>{sync();syncManagement()});
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=28',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=29',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();syncManagement();warmLinkedPages();}
  });
  if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});navigator.serviceWorker.ready.then(publishOfflineEntitlement).catch(()=>{});}
  window.HospitalityOffline={sync,queueForm,syncManagement,queueManagementForm};
  }
- if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=28',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
+ if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=29',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
 
  window.addEventListener('offline',()=>{
   if(!offlineAllowed)message('Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000);
