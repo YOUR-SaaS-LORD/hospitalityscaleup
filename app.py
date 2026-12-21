@@ -746,7 +746,7 @@ def local_hub_installer_bundle(tenant_id):
             if not os.path.isfile(file_path): return "The Local Hub installer package is not available yet.", 503
             archive.write(file_path, filename)
         archive.writestr("local_hub.env", "\r\n".join(env_lines))
-        archive.writestr("README-INSTALL.txt", "Run install_local_hub_windows.ps1 from PowerShell. Keep this ZIP private because it contains business-specific credentials.\n")
+        archive.writestr("README-INSTALL.txt", "Extract this ZIP and double-click Install-Local-Hub.bat. Windows will ask for administrator approval. Keep this ZIP private because it contains business-specific credentials.\n")
     bundle.seek(0)
     response = send_file(bundle, mimetype="application/zip", as_attachment=True, download_name="HospitalityScaleUp-Local-Hub-" + tenant_id + ".zip")
     response.headers["Cache-Control"] = "no-store, private"
