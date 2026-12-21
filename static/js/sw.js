@@ -113,8 +113,18 @@ self.addEventListener('fetch',event=>{
       const requiredScope=permit&&permit.scope;
       const permitMatchesDestination=permitParts[0]===managementTenant&&permitParts[2]===managementRole;
       if(permit&&requiredScope&&permitMatchesDestination&&permit.expires>Date.now()){
-        const cache=await caches.open(scopeCacheName(requiredScope));
-        const saved=await cache.match(req,{ignoreSearch:false})||await cache.match(url.pathname,{ignoreSearch:true});
+        // Find the exact role/user page in any retained private cache. Cache
+        // names are hashed, so validate the saved response's scope header rather
+        // than assuming the currently active cache belongs to this destination.
+        let saved=null;
+        for(const name of await caches.keys()){
+          if(!name.startsWith('hospitality-pages-'))continue;
+          const candidateCache=await caches.open(name);
+          const candidate=await candidateCache.match(req,{ignoreSearch:false})||await candidateCache.match(url.pathname,{ignoreSearch:true});
+          if(!candidate)continue;
+          const cachedScope=candidate.headers.get('X-HS-Offline-Scope')||'';
+          if(cachedScope===requiredScope){saved=candidate;break;}
+        }
         if(saved){await clearUnlockedManagement();return saved;}
       }
       await clearUnlockedManagement();
