@@ -5,3 +5,4 @@ numpy>=1.26,<3.0
 psycopg[binary,pool]>=3.2,<4.0
 simple-websocket>=1.1,<2.0
 waitress>=3.0,<4.0
+cryptography>=42,<47
