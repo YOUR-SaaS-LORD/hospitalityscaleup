@@ -779,8 +779,9 @@ def local_hub_pairing_qr(tenant_id, department=None):
         role, dept = "department", str(department).strip().lower()
         if dept not in known: return "Unknown department", 404
         token = tokens[dept]
-    params = urllib.parse.urlencode({"hs_hub_tenant": tenant_id, "hs_hub_role": role, "hs_hub_department": dept, "hs_hub_url": "https://hospitality-hub.local", "hs_hub_token": token})
-    pairing_url = request.url_root.rstrip("/") + "/" + urllib.parse.quote(tenant_id, safe="") + "?" + params
+    params = urllib.parse.urlencode({"hs_hub_tenant": tenant_id, "hs_hub_role": role, "hs_hub_department": dept})
+    secret_fragment = urllib.parse.urlencode({"hs_hub_url": "https://hospitality-hub.local", "hs_hub_token": token})
+    pairing_url = request.url_root.rstrip("/") + "/" + urllib.parse.quote(tenant_id, safe="") + "?" + params + "#" + secret_fragment
     try:
         import qrcode
         image = qrcode.make(pairing_url)
