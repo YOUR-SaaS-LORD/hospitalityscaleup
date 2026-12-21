@@ -25,6 +25,7 @@ import hmac
 import secrets
 import threading
 import io
+import zipfile
 import base64
 import urllib.request
 import urllib.error
@@ -699,6 +700,54 @@ def local_hub_pairing(tenant_id):
         return redirect(url_for("local_hub_pairing", tenant_id=tenant_id))
     return render_template("local_hub_pairing.html", tenant_id=tenant_id, sync_token=config.get("sync_token", ""))
 
+
+@app.route("/admin/<tenant_id>/local-hub/installer", methods=["GET"])
+def local_hub_installer_bundle(tenant_id):
+    """Build a private, tenant-specific Windows setup bundle for the signed-in admin."""
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return "Invalid Business ID", 400
+    if not session.get(f"admin_{tenant_id}"):
+        return redirect(url_for("admin_login", tenant_id=tenant_id))
+    config = load_json("local_hub_config.json", tenant_id, {})
+    if not isinstance(config, dict): config = {}
+    departments = load_departments(tenant_id)
+    if not isinstance(departments, dict): departments = {}
+    names = sorted({str(name).strip().lower() for name in departments if str(name).strip()}) or ["general"]
+    config.setdefault("sync_token", secrets.token_urlsafe(48))
+    config.setdefault("customer_token", secrets.token_urlsafe(40))
+    old_tokens = config.get("department_tokens", {})
+    if not isinstance(old_tokens, dict): old_tokens = {}
+    department_tokens = {name: str(old_tokens.get(name) or secrets.token_urlsafe(40)) for name in names}
+    config["department_tokens"] = department_tokens
+    config["updated_at"] = datetime.utcnow().isoformat() + "Z"
+    save_json(config, "local_hub_config.json", tenant_id)
+    env_lines = [
+        "HS_HUB_TENANT_ID=" + tenant_id,
+        "HS_HUB_CUSTOMER_TOKEN=" + config["customer_token"],
+        "HS_HUB_DEPARTMENT_TOKENS=" + json.dumps(department_tokens, separators=(",", ":")),
+        "HS_HUB_CLOUD_SYNC_TOKEN=" + config["sync_token"],
+        "HS_HUB_CLOUD_URL=https://hospitalityscaleup.onrender.com",
+        "HS_HUB_HOST=0.0.0.0",
+        "HS_HUB_PORT=8765",
+        "HS_HUB_ALLOWED_ORIGINS=https://hospitalityscaleup.onrender.com",
+        "HS_HUB_DB=data/hospitalityscaleup-hub.sqlite3",
+        "",
+    ]
+    bundle = io.BytesIO()
+    with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
+        for filename in ("local_hub.py", "local_hub_requirements.txt", "install_local_hub_windows.ps1"):
+            file_path = os.path.join(app.root_path, filename)
+            if not os.path.isfile(file_path): return "The Local Hub installer package is not available yet.", 503
+            archive.write(file_path, filename)
+        archive.writestr("local_hub.env", "\r\n".join(env_lines))
+        archive.writestr("README-INSTALL.txt", "Run install_local_hub_windows.ps1 from PowerShell. Keep this ZIP private because it contains business-specific credentials.\n")
+    bundle.seek(0)
+    response = send_file(bundle, mimetype="application/zip", as_attachment=True, download_name="HospitalityScaleUp-Local-Hub-" + tenant_id + ".zip")
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 @app.route("/api/local-hub/catalog/<tenant_id>", methods=["GET"])
 def local_hub_catalog(tenant_id):
