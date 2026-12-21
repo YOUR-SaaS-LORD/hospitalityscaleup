@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v20';
-const META_CACHE='hospitality-offline-meta-v20';
+const CACHE='hospitality-shell-v21';
+const META_CACHE='hospitality-offline-meta-v21';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_URL_KEY='/__hs_management_url__';
