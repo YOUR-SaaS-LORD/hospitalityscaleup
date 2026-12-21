@@ -3,6 +3,7 @@ const META_CACHE='hospitality-offline-meta-v28';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_AUTH_SCOPE_KEY='/__hs_management_auth_scope__';
+const managementAuthKey=role=>MANAGEMENT_AUTH_SCOPE_KEY+'/'+role;
 const MANAGEMENT_URL_KEY='/__hs_management_url__';
 const UNLOCK_SCOPE_KEY='/__hs_unlock_scope__';
 const UNLOCK_EXPIRY_KEY='/__hs_unlock_expiry__';
@@ -10,7 +11,7 @@ const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static
 const DB='hospitalityscaleup-offline',STORE='orders',VERSION=2;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(STATIC.map(async u=>{try{await c.add(u)}catch(_){}}));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- const keys=[META_KEY,MANAGEMENT_SCOPE_KEY,MANAGEMENT_AUTH_SCOPE_KEY,MANAGEMENT_URL_KEY,UNLOCK_SCOPE_KEY,UNLOCK_EXPIRY_KEY];
+ const keys=[META_KEY,MANAGEMENT_SCOPE_KEY,MANAGEMENT_AUTH_SCOPE_KEY,managementAuthKey('admin'),managementAuthKey('department'),MANAGEMENT_URL_KEY,UNLOCK_SCOPE_KEY,UNLOCK_EXPIRY_KEY];
  for(const oldName of await caches.keys()){
   if(oldName.startsWith('hospitality-offline-meta-')&&oldName!==META_CACHE){
    try{const oldCache=await caches.open(oldName),newCache=await caches.open(META_CACHE);
@@ -30,8 +31,8 @@ function scopeCacheName(scope){let h=2166136261;for(let i=0;i<scope.length;i++){
 async function setActiveScope(scope){if(!scope)return;const c=await caches.open(META_CACHE);await c.put(META_KEY,new Response(scope,{headers:{'Content-Type':'text/plain'}}))}
 async function getActiveScope(){try{const c=await caches.open(META_CACHE),r=await c.match(META_KEY);return r?await r.text():''}catch(_){return ''}}
 async function setManagementContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
-async function setManagementAuthContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);await c.put(MANAGEMENT_AUTH_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
-async function getManagementAuthScope(){try{const c=await caches.open(META_CACHE),r=await c.match(MANAGEMENT_AUTH_SCOPE_KEY);return r?await r.text():''}catch(_){return ''}}
+async function setManagementAuthContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);const role=(scope.split(':')[2]||'').toLowerCase();if(role==='admin'||role==='department')await c.put(managementAuthKey(role),new Response(scope));await c.put(MANAGEMENT_AUTH_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
+async function getManagementAuthScope(role){try{const c=await caches.open(META_CACHE),r=await c.match(managementAuthKey(role))||await c.match(MANAGEMENT_AUTH_SCOPE_KEY);return r?await r.text():''}catch(_){return ''}}
 async function getManagementContext(){try{const c=await caches.open(META_CACHE),s=await c.match(MANAGEMENT_SCOPE_KEY),u=await c.match(MANAGEMENT_URL_KEY);return s&&u?{scope:await s.text(),url:await u.text()}:null}catch(_){return null}}
 async function setUnlockedManagement(scope,expires){const c=await caches.open(META_CACHE);await c.put(UNLOCK_SCOPE_KEY,new Response(scope));await c.put(UNLOCK_EXPIRY_KEY,new Response(String(expires)));unlockedManagementScope=scope;managementUnlockExpires=expires}
 async function getUnlockedManagement(){try{const c=await caches.open(META_CACHE),s=await c.match(UNLOCK_SCOPE_KEY),e=await c.match(UNLOCK_EXPIRY_KEY);if(!s||!e)return null;const scope=await s.text(),expires=Number(await e.text());if(!Number.isFinite(expires)||expires<=Date.now())return null;return {scope,expires}}catch(_){return null}}
@@ -98,8 +99,9 @@ self.addEventListener('fetch',event=>{
     }
     const scope=await getActiveScope();
     const management=await getManagementContext();
-    const managementAuthScope=await getManagementAuthScope();
-    const isManagementPath=/^\/(?:admin|department)\/[^/]+\/(?:dashboard|login)\/?$/.test(url.pathname);
+    const managementRole=url.pathname.split('/')[1];
+    const managementAuthScope=await getManagementAuthScope(managementRole);
+    const isManagementPath=/^\/(?:admin|department)\/[^/]+(?:\/.*)?$/.test(url.pathname);
     const isManagementEntry=url.pathname==='/gateway'&&url.searchParams.get('destination')==='management';
     const isManagement=isManagementPath||isManagementEntry;
     if(isManagement){
@@ -109,12 +111,11 @@ self.addEventListener('fetch',event=>{
       const requiredScope=managementAuthScope;
       if(permit&&requiredScope&&permit.scope===requiredScope&&permit.expires>Date.now()&&management&&management.scope){
         const cache=await caches.open(scopeCacheName(management.scope));
-        const saved=await cache.match(req,{ignoreSearch:false});
-        const dashboard=saved||(management&&management.url?await cache.match(management.url):null);
-        if(dashboard){await clearUnlockedManagement();return dashboard;}
+        const saved=await cache.match(req,{ignoreSearch:false})||await cache.match(url.pathname,{ignoreSearch:true});
+        if(saved){await clearUnlockedManagement();return saved;}
       }
       await clearUnlockedManagement();
-      const returnTo=(management&&management.url)||url.pathname+url.search;
+      const returnTo=url.pathname+url.search;
       const safeReturnTo=returnTo.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
       const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Management offline sign-in</title></head><body data-return-to="'+safeReturnTo+'" style="font:16px system-ui;max-width:520px;margin:10vh auto;padding:24px;color:#172033"><h2>Management offline sign-in</h2><p>Enter the same username and password you use for management. Offline access remains enrolled on this device; your password is still required to unlock Management.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><button type="submit" style="padding:12px 18px">Unlock management</button></form><p id="hsOfflineMessage" role="status"></p><script src="/static/js/offline-unlock.js?v=1"></script></body></html>';
       return new Response(page,{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
