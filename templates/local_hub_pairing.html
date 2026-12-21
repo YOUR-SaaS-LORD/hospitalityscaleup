@@ -38,7 +38,7 @@
 <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
   <div style="border:1px solid #dce8e4;border-radius:12px;padding:14px;text-align:center">
     <strong>Customer devices</strong><br>
-    <img alt="Customer Local Hub pairing QR" width="190" height="190" style="margin-top:8px" src="{{ url_for('local_hub_pairing_qr', tenant_id=tenant_id, role='customer') }}">
+    <img alt="Customer Local Hub pairing QR" width="190" height="190" style="margin-top:8px" src="{{ url_for('local_hub_pairing_qr', tenant_id=tenant_id) }}">
     <p class="hint">Use for customer ordering devices.</p>
   </div>
   {% for department in department_names %}
