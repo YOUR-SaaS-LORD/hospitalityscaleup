@@ -48,22 +48,27 @@ self.addEventListener('fetch',event=>{
     const scope=res.headers.get('X-HS-Offline-Scope')||'';
     if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){
      await setActiveScope(scope);
+     const parts=scope.split(':');
+     if(['admin','department'].includes((parts[2]||'').toLowerCase()))await setManagementContext(scope,url.pathname+url.search);
      const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone());
     }
     return res;
    }catch(networkError){
     const scope=await getActiveScope();
-    // Fail closed for management workspaces until the credential-verified
-    // offline unlock flow is available. Cached admin/department HTML may
-    // contain private business and staff data and must never be served merely
-    // because this browser previously signed in.
+    const management=await getManagementContext();
     const scopeParts=String(scope||'').split(':');
     const role=(scopeParts[2]||'').toLowerCase();
-    if(role==='admin'||role==='department'){
-      if(unlockedManagementScope===scope&&managementUnlockExpires>Date.now()){
-        const c=await caches.open(scopeCacheName(scope));const saved=await c.match(req,{ignoreSearch:false});if(saved)return saved;
+    const managementScope=management&&management.scope;
+    const managementRole=String(managementScope||'').split(':')[2]||'';
+    if(role==='admin'||role==='department'||['admin','department'].includes(managementRole.toLowerCase())){
+      const requiredScope=(role==='admin'||role==='department')?scope:managementScope;
+      if(unlockedManagementScope===requiredScope&&managementUnlockExpires>Date.now()){
+        const c=await caches.open(scopeCacheName(requiredScope));
+        const saved=await c.match(req,{ignoreSearch:false});
+        if(saved)return saved;
+        if(management&&management.url){const dashboard=await c.match(management.url);if(dashboard)return dashboard;}
       }
-      const returnTo=url.pathname+url.search;
+      const returnTo=(management&&management.url)||url.pathname+url.search;
       const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Management offline sign-in</title></head><body data-return-to="'+returnTo.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" style="font:16px system-ui;max-width:520px;margin:10vh auto;padding:24px;color:#172033"><h2>Management offline sign-in</h2><p>Enter the same username and password you use for management. Offline access is limited to the authorization period on this device.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box"><button type="submit" style="padding:12px 18px">Unlock management</button></form><p id="hsOfflineMessage" role="status"></p><script src="/static/js/offline-unlock.js?v=1"></script></body></html>';
       return new Response(page,{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     }
