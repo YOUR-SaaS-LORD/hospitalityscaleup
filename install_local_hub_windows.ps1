@@ -63,10 +63,10 @@ try {
   Register-ScheduledTask -TaskName "HospitalityScaleUp Local Hub" -Action $HubAction -Trigger $Trigger -Principal $Principal -Force | Out-Null
   Register-ScheduledTask -TaskName "HospitalityScaleUp Local Hub HTTPS" -Action $CaddyAction -Trigger $Trigger -Principal $Principal -Force | Out-Null
   Get-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub mDNS" -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
-  New-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub mDNS" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 5353 -Profile Private | Out-Null
+  New-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub mDNS" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 5353 -Profile Any -RemoteAddress "LocalSubnet,224.0.0.251" | Out-Null
   foreach ($port in @(80,443)) {
     Get-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub HTTPS $port" -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
-    New-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub HTTPS $port" -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -Profile Private | Out-Null
+    New-NetFirewallRule -DisplayName "HospitalityScaleUp Local Hub HTTPS $port" -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -Profile Any -RemoteAddress LocalSubnet | Out-Null
   }
   Start-ScheduledTask -TaskName "HospitalityScaleUp Local Hub"
   Start-ScheduledTask -TaskName "HospitalityScaleUp Local Hub HTTPS"
