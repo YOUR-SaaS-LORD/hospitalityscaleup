@@ -4,18 +4,21 @@
  const DB='hospitalityscaleup-offline',STORE='orders',MGMT_STORE='management_actions',VERSION=2;
  const openDB=()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB,VERSION);
-  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'})};
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});if(!req.result.objectStoreNames.contains(MGMT_STORE))req.result.createObjectStore(MGMT_STORE,{keyPath:'id'})};
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
  });
- const transaction=(mode,fn)=>openDB().then(db=>new Promise((resolve,reject)=>{
-  const tx=db.transaction(STORE,mode);let result;
-  try{result=fn(tx.objectStore(STORE))}catch(e){db.close();reject(e);return}
+ const transaction=(mode,fn,store=STORE)=>openDB().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,mode);let result;
+  try{result=fn(tx.objectStore(store))}catch(e){db.close();reject(e);return}
   tx.oncomplete=()=>{db.close();resolve(result)};
   tx.onerror=()=>{db.close();reject(tx.error)};
   tx.onabort=()=>{db.close();reject(tx.error)};
  }));
  const put=x=>transaction('readwrite',s=>s.put(x));
- const del=id=>transaction('readwrite',s=>s.delete(id));\n const putManagement=x=>transaction('readwrite',s=>s.put(x),MGMT_STORE);\n const getManagement=()=>openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(MGMT_STORE,'readonly'),r=tx.objectStore(MGMT_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}}));\n const delManagement=id=>transaction('readwrite',s=>s.delete(id),MGMT_STORE);
+ const del=id=>transaction('readwrite',s=>s.delete(id));
+ const putManagement=x=>transaction('readwrite',s=>s.put(x),MGMT_STORE);
+ const getManagement=()=>openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(MGMT_STORE,'readonly'),r=tx.objectStore(MGMT_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}}));
+ const delManagement=id=>transaction('readwrite',s=>s.delete(id),MGMT_STORE);
  const getAll=()=>openDB().then(db=>new Promise((resolve,reject)=>{
   const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getAll();
   r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);
