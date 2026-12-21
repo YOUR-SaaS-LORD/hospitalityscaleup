@@ -1,18 +1,35 @@
-const CACHE='hospitality-shell-v19';
-const META_CACHE='hospitality-offline-meta-v19';
+const CACHE='hospitality-shell-v20';
+const META_CACHE='hospitality-offline-meta-v20';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_URL_KEY='/__hs_management_url__';
+const UNLOCK_SCOPE_KEY='/__hs_unlock_scope__';
+const UNLOCK_EXPIRY_KEY='/__hs_unlock_expiry__';
 const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/js/offline-unlock.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
 const DB='hospitalityscaleup-offline',STORE='orders',VERSION=1;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(STATIC.map(async u=>{try{await c.add(u)}catch(_){}}));await self.skipWaiting()})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);for(const k of await caches.keys())if(k.startsWith('hospitality-offline-meta-')&&k!==META_CACHE)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ const keys=[META_KEY,MANAGEMENT_SCOPE_KEY,MANAGEMENT_URL_KEY,UNLOCK_SCOPE_KEY,UNLOCK_EXPIRY_KEY];
+ for(const oldName of await caches.keys()){
+  if(oldName.startsWith('hospitality-offline-meta-')&&oldName!==META_CACHE){
+   try{const oldCache=await caches.open(oldName),newCache=await caches.open(META_CACHE);
+    for(const key of keys){const value=await oldCache.match(key);if(value&&!await newCache.match(key))await newCache.put(key,value);}
+   }catch(_){}
+  }
+ }
+ for(const k of await caches.keys())if(k.startsWith('hospitality-shell-')&&k!==CACHE)await caches.delete(k);
+ for(const k of await caches.keys())if(k.startsWith('hospitality-offline-meta-')&&k!==META_CACHE)await caches.delete(k);
+ await self.clients.claim();
+})()));
 let unlockedManagementScope='';let managementUnlockExpires=0;
 function scopeCacheName(scope){let h=2166136261;for(let i=0;i<scope.length;i++){h^=scope.charCodeAt(i);h=Math.imul(h,16777619)}return 'hospitality-pages-'+(h>>>0).toString(16)}
 async function setActiveScope(scope){if(!scope)return;const c=await caches.open(META_CACHE);await c.put(META_KEY,new Response(scope,{headers:{'Content-Type':'text/plain'}}))}
 async function getActiveScope(){try{const c=await caches.open(META_CACHE),r=await c.match(META_KEY);return r?await r.text():''}catch(_){return ''}}
 async function setManagementContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
 async function getManagementContext(){try{const c=await caches.open(META_CACHE),s=await c.match(MANAGEMENT_SCOPE_KEY),u=await c.match(MANAGEMENT_URL_KEY);return s&&u?{scope:await s.text(),url:await u.text()}:null}catch(_){return null}}
+async function setUnlockedManagement(scope,expires){const c=await caches.open(META_CACHE);await c.put(UNLOCK_SCOPE_KEY,new Response(scope));await c.put(UNLOCK_EXPIRY_KEY,new Response(String(expires)));unlockedManagementScope=scope;managementUnlockExpires=expires}
+async function getUnlockedManagement(){try{const c=await caches.open(META_CACHE),s=await c.match(UNLOCK_SCOPE_KEY),e=await c.match(UNLOCK_EXPIRY_KEY);if(!s||!e)return null;const scope=await s.text(),expires=Number(await e.text());if(!Number.isFinite(expires)||expires<=Date.now())return null;return {scope,expires}}catch(_){return null}}
+async function clearUnlockedManagement(){const c=await caches.open(META_CACHE);await c.delete(UNLOCK_SCOPE_KEY);await c.delete(UNLOCK_EXPIRY_KEY);unlockedManagementScope='';managementUnlockExpires=0}
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function all(){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}}))}
 function remove(id){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}}))}
@@ -34,9 +51,9 @@ self.addEventListener('message',event=>{
  if(data.type==='HS_OFFLINE_CONTEXT'&&typeof data.scope==='string'){event.waitUntil(setActiveScope(data.scope));return}
  if(data.type==='HS_OFFLINE_MANAGEMENT_CONTEXT'&&typeof data.scope==='string'&&typeof data.url==='string'){event.waitUntil(setManagementContext(data.scope,data.url));return}
  if(data.type==='HS_OFFLINE_UNLOCKED'&&typeof data.scope==='string'&&Number.isFinite(data.expires_at)&&data.expires_at>Date.now()){
-  unlockedManagementScope=data.scope;managementUnlockExpires=data.expires_at;return;
+  event.waitUntil(setUnlockedManagement(data.scope,data.expires_at));return;
  }
- if(data.type==='HS_OFFLINE_LOCK'){unlockedManagementScope='';managementUnlockExpires=0;return;}
+ if(data.type==='HS_OFFLINE_LOCK'){event.waitUntil(clearUnlockedManagement());return;}
  if(data.type==='HS_OFFLINE_ENTITLEMENT')return;
 });
 self.addEventListener('fetch',event=>{
@@ -63,7 +80,9 @@ self.addEventListener('fetch',event=>{
     const managementRole=String(managementScope||'').split(':')[2]||'';
     if(role==='admin'||role==='department'||['admin','department'].includes(managementRole.toLowerCase())){
       const requiredScope=(role==='admin'||role==='department')?scope:managementScope;
-      if(unlockedManagementScope===requiredScope&&managementUnlockExpires>Date.now()){
+      const persistedUnlock=await getUnlockedManagement();
+      const isUnlocked=persistedUnlock&&persistedUnlock.scope===requiredScope&&persistedUnlock.expires>Date.now();
+      if(isUnlocked){
         const c=await caches.open(scopeCacheName(requiredScope));
         const saved=await c.match(req,{ignoreSearch:false});
         if(saved)return saved;
