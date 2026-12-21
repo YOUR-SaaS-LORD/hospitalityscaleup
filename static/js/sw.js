@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v18';
-const META_CACHE='hospitality-offline-meta-v18';
+const CACHE='hospitality-shell-v19';
+const META_CACHE='hospitality-offline-meta-v19';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_URL_KEY='/__hs_management_url__';
@@ -32,6 +32,7 @@ self.addEventListener('sync',e=>{if(e.tag==='hospitality-orders')e.waitUntil(syn
 self.addEventListener('message',event=>{
  const data=event.data||{};
  if(data.type==='HS_OFFLINE_CONTEXT'&&typeof data.scope==='string'){event.waitUntil(setActiveScope(data.scope));return}
+ if(data.type==='HS_OFFLINE_MANAGEMENT_CONTEXT'&&typeof data.scope==='string'&&typeof data.url==='string'){event.waitUntil(setManagementContext(data.scope,data.url));return}
  if(data.type==='HS_OFFLINE_UNLOCKED'&&typeof data.scope==='string'&&Number.isFinite(data.expires_at)&&data.expires_at>Date.now()){
   unlockedManagementScope=data.scope;managementUnlockExpires=data.expires_at;return;
  }
