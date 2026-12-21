@@ -122,7 +122,7 @@ self.addEventListener('fetch',event=>{
           ? new URL('/'+managementRole+'/'+encodeURIComponent(managementTenant)+'/dashboard',self.location.origin)
           : url;
         for(const name of await caches.keys()){
-          if(!name.startsWith('hospitality-pages-'))continue;
+          if(!name.startsWith(PAGE_CACHE_PREFIX))continue;
           const candidateCache=await caches.open(name);
           const candidate=await candidateCache.match(targetUrl.href,{ignoreSearch:false})||await candidateCache.match(targetUrl.pathname,{ignoreSearch:true});
           if(!candidate)continue;
@@ -142,7 +142,7 @@ self.addEventListener('fetch',event=>{
     // hide the customer's offline landing page.
     if(/^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)){
      for(const name of await caches.keys()){
-      if(!name.startsWith('hospitality-pages-'))continue;
+      if(!name.startsWith(PAGE_CACHE_PREFIX))continue;
       const pageCache=await caches.open(name);
       const customerPage=await pageCache.match(req,{ignoreSearch:false})||await pageCache.match(url.pathname,{ignoreSearch:true});
       if(customerPage)return customerPage;
