@@ -1,5 +1,5 @@
-const CACHE='hospitality-shell-v15';
-const META_CACHE='hospitality-offline-meta-v15';
+const CACHE='hospitality-shell-v16';
+const META_CACHE='hospitality-offline-meta-v16';
 const META_KEY='/__hs_active_scope__';
 const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
 const DB='hospitalityscaleup-offline',STORE='orders',VERSION=1;
@@ -44,6 +44,18 @@ self.addEventListener('fetch',event=>{
     return res;
    }catch(networkError){
     const scope=await getActiveScope();
+    // Fail closed for management workspaces until the credential-verified
+    // offline unlock flow is available. Cached admin/department HTML may
+    // contain private business and staff data and must never be served merely
+    // because this browser previously signed in.
+    const scopeParts=String(scope||'').split(':');
+    const role=(scopeParts[2]||'').toLowerCase();
+    if(role==='admin'||role==='department'){
+      return new Response(
+        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Management offline access locked</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#172033"><h2>Management offline access is locked</h2><p>This device has not completed secure offline sign-in. Reconnect to the internet and sign in normally. Your saved customer orders remain stored for synchronization.</p></body></html>',
+        {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}
+      );
+    }
     if(scope){const c=await caches.open(scopeCacheName(scope));const saved=await c.match(req,{ignoreSearch:false});if(saved)return saved;}
     throw networkError;
    }
