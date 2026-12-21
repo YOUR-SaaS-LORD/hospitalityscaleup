@@ -52,7 +52,7 @@ try {
     "}"
   ) | Set-Content -Encoding ASCII $Caddyfile
   $HubAction = New-ScheduledTaskAction -Execute "cmd.exe" -Argument ("/c `"`"$Launcher`"`"")
-  $CaddyAction = New-ScheduledTaskAction -Execute $Caddy.Source -Argument ("run --config `"$Caddyfile`" --adapter caddyfile")
+  $CaddyAction = New-ScheduledTaskAction -Execute $CaddyExe -Argument ("run --config `"$Caddyfile`" --adapter caddyfile")
   $Trigger = New-ScheduledTaskTrigger -AtStartup
   $Principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
   Register-ScheduledTask -TaskName "HospitalityScaleUp Local Hub" -Action $HubAction -Trigger $Trigger -Principal $Principal -Force | Out-Null
