@@ -111,7 +111,7 @@
  // Prepare a device-local verifier after a normal online management sign-in.
  // The password is never written to storage; only a PBKDF2-derived verifier is retained.
  async function enrollManagementOfflineCredential(){
-  if(!offlineAllowed||!navigator.onLine||!/^\/admin\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
+  if(!offlineAllowed||!navigator.onLine||!/^\/(?:admin|department)\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
   const pending=sessionStorage.getItem('hs_offline_pending_credential');
   if(!pending)return;
   sessionStorage.removeItem('hs_offline_pending_credential');
