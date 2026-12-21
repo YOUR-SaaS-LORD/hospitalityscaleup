@@ -232,5 +232,37 @@ body.management-login .customer-return-link:hover {
     }
 }
 </style>
+
+<script>
+(function(){
+ const form=document.getElementById('gatewayForm');
+ if(!form)return;
+ form.addEventListener('submit',async function(event){
+  const password=document.getElementById('password');
+  const tenant=document.getElementById('tenant_id');
+  const username=document.getElementById('username');
+  if(!password||!tenant||!username||!password.value||!tenant.value||!username.value)return;
+  if(!('crypto' in window)||!crypto.subtle)return;
+  event.preventDefault();
+  const submit=form.querySelector('button[type="submit"]');
+  if(submit){submit.disabled=true;submit.textContent='Signing in…';}
+  try{
+   const saltBytes=crypto.getRandomValues(new Uint8Array(16));
+   const salt=btoa(String.fromCharCode.apply(null,saltBytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password.value),'PBKDF2',false,['deriveBits']);
+   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:saltBytes,iterations:600000,hash:'SHA-256'},material,256);
+   const verifier=new Uint8Array(bits);
+   const encoded=btoa(String.fromCharCode.apply(null,verifier)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   sessionStorage.setItem('hs_offline_pending_credential',JSON.stringify({salt:salt,verifier:encoded}));
+   form.submit();
+  }catch(error){
+   sessionStorage.removeItem('hs_offline_pending_credential');
+   if(submit){submit.disabled=false;submit.textContent='Sign in to HospitalityScaleUp';}
+   form.submit();
+  }
+ },true);
+})();
+</script>
+
 </body>
 </html>
