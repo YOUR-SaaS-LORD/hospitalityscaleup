@@ -31,12 +31,17 @@
  const desktopAllowed=true; // PWA installation is available to every workspace; not a subscription feature.
  const publishOfflineEntitlement=registration=>{const worker=registration&&(registration.active||registration.waiting||registration.installing);if(worker){worker.postMessage({type:'HS_OFFLINE_ENTITLEMENT',enabled:offlineAllowed});worker.postMessage({type:'HS_OFFLINE_CONTEXT',scope:scope()});}};
  const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
- const isAuthenticatedDashboard=()=>/^\/admin\/[^/]+\/dashboard\/?$/.test(location.pathname);
+ const isManagementDashboard=()=>/^\/(?:admin|department)\/[^/]+\/dashboard\/?$/.test(location.pathname);
+ const isSafeManagementAction=url=>url.origin===location.origin&&(
+  /^\/(?:un)?mark_order_served\/[^/]+\/?$/.test(url.pathname)||
+  /^\/admin\/[^/]+\/update_stock_buying_price\/\d+\/?$/.test(url.pathname)||
+  /^\/admin\/[^/]+\/add_menu_item\/?$/.test(url.pathname)
+ );
  async function queueManagementForm(form){
   const url=new URL(form.action||location.href,location.href);
-  // Only state-setting order status actions are safe to replay automatically.
-  // Creation, deletion, payments and uploads are deliberately not queued here.
-  if(url.origin!==location.origin||!/^\/(?:un)?mark_order_served\/[^/]+\/?$/.test(url.pathname))return false;
+  // Queue only bounded, non-destructive management changes that are safe to replay.
+  // Deletions, payments, account credentials, backups and file uploads stay online-only.
+  if(!isSafeManagementAction(url))return false;
   const body=new FormData(form);
   const entries=Array.from(body.entries());
   if(entries.some(x=>typeof x[1]!=='string')){message('This change includes a file and must be submitted online.');return true;}
@@ -128,7 +133,7 @@
   const form=event.target;if(!form||navigator.onLine)return;
   if(form.id!=='orderForm'){
    let actionUrl;try{actionUrl=new URL(form.action||location.href,location.href)}catch(_){return}
-   if(actionUrl.origin!==location.origin||!/^\/(?:un)?mark_order_served\/[^/]+\/?$/.test(actionUrl.pathname))return;
+   if(!isSafeManagementAction(actionUrl))return;
    event.preventDefault();event.stopImmediatePropagation();
    try{await queueManagementForm(form)}
    catch(e){message('Could not save this change offline: '+e.message+' Your form remains open.');}
@@ -150,7 +155,7 @@
  },true);
  window.addEventListener('online',()=>{sync();syncManagement();warmLinkedPages();warmPageImages()});
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=30',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=31',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();syncManagement();warmLinkedPages();warmPageImages();}
  });
