@@ -19,7 +19,6 @@ form.addEventListener('submit',async e=>{
   const record=records.find(x=>x.lease&&x.lease.username===username);
   if(!record)throw new Error('No offline access is prepared for this username on this device. Sign in online first.');
   const lease=record.lease;
-  if(lease.expires_at*1000<=Date.now())throw new Error('Offline authorization has expired. Reconnect and sign in online.');
   const salt=b64u(lease.salt);
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,256);
@@ -34,7 +33,7 @@ form.addEventListener('submit',async e=>{
   await new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>reject(new Error('Offline security service did not confirm the unlock. Please try again.')),10000);
    channel.port1.onmessage=event=>{clearTimeout(timer);if(event.data&&event.data.ok)resolve();else reject(new Error(event.data&&event.data.error||'Could not save offline authorization.'))};
-   worker.postMessage({type:'HS_OFFLINE_UNLOCKED',scope,expires_at:lease.expires_at*1000},[channel.port2]);
+   worker.postMessage({type:'HS_OFFLINE_UNLOCKED',scope,expires_at:Date.now()+5*60*1000},[channel.port2]);
   });
   setStatus('Access verified. Opening management…');
   const target=document.body.dataset.returnTo||'/';
