@@ -93,14 +93,14 @@
  },true);
  window.addEventListener('online',sync);
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=18',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=19',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();warmLinkedPages();}
  });
  if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});navigator.serviceWorker.ready.then(publishOfflineEntitlement).catch(()=>{});}
  window.HospitalityOffline={sync,queueForm};
  }
- if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=17',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
+ if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=19',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
 
  window.addEventListener('offline',()=>{
   if(!offlineAllowed)message('Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000);
@@ -123,6 +123,8 @@
    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('hospitalityscaleup-management-auth',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('credentials'))req.result.createObjectStore('credentials',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
    await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readwrite');tx.objectStore('credentials').put({id:result.lease.tenant_id+':'+result.lease.username+':'+result.lease.role+':'+result.lease.department,lease:result.lease,signature:result.signature,public_key:result.public_key,created_at:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
    db.close();
+   // Persist the management workspace destination independently of the last customer page.
+   try{const reg=await navigator.serviceWorker.ready;const worker=navigator.serviceWorker.controller||reg.active;if(worker)worker.postMessage({type:'HS_OFFLINE_MANAGEMENT_CONTEXT',scope:[result.lease.tenant_id,result.lease.username,result.lease.role,result.lease.department||''].join(':'),url:location.pathname+location.search});}catch(_){}
    message('Secure offline sign-in is prepared on this device for the next 24 hours.');
   }catch(error){message(error.message||'Secure offline sign-in could not be prepared.');}
  }
