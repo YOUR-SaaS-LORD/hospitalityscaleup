@@ -257,7 +257,7 @@ def website_workspace_config(tenant_id):
     api_base = (os.environ.get("HOSPITALITYSCALEUP_WEBSITE_API_URL") or os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "")).strip().rstrip("/")
     api_key = (os.environ.get("HOSPITALITYSCALEUP_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
     if not api_base or not api_key:
-        raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the HospitalityScaleUp service settings.")
+        raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the Sellence service settings.")
     parsed = urllib.parse.urlsplit(api_base)
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "website", "host.docker.internal"}):
         raise WebsiteWorkspaceError("The Website API must use HTTPS outside local development.")
@@ -270,11 +270,11 @@ def website_workspace_config(tenant_id):
             config = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            raise WebsiteWorkspaceError("That Business ID has no workspace for HospitalityScaleUp in YourSaaSLord Website.") from exc
+            raise WebsiteWorkspaceError("That Business ID has no workspace for Sellence in YourSaaSLord Website.") from exc
         if exc.code == 401:
-            raise WebsiteWorkspaceError("HospitalityScaleUp could not authenticate with YourSaaSLord. The Website API key in HospitalityScaleUp must match the Website workspace API key.") from exc
+            raise WebsiteWorkspaceError("Sellence could not authenticate with YourSaaSLord. The Website API key in Sellence must match the Website workspace API key.") from exc
         if exc.code == 403:
-            raise WebsiteWorkspaceError("YourSaaSLord denied access to this workspace. Confirm it is active and its database is verified for HospitalityScaleUp.") from exc
+            raise WebsiteWorkspaceError("YourSaaSLord denied access to this workspace. Confirm it is active and its database is verified for Sellence.") from exc
         raise WebsiteWorkspaceError("YourSaaSLord could not provide this workspace connection.") from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise WebsiteWorkspaceError("The YourSaaSLord workspace connection service is unavailable. Check the Website API URL and try again.") from exc
@@ -292,7 +292,7 @@ def _normalize_feature_code(value):
 
 
 def workspace_feature_enabled(tenant_id, feature_code):
-    """All HospitalityScaleUp modules are enabled; retain tenant connection checks."""
+    """All Sellence modules are enabled; retain tenant connection checks."""
     website_workspace_config(tenant_id)  # Verify this tenant and its database connection.
     return True
 
@@ -351,7 +351,7 @@ def enforce_workspace_plan_features():
     except (WebsiteWorkspaceError, ValueError, TypeError):
         allowed = False
     if not allowed:
-        message = "This feature is not included in your current HospitalityScaleUp plan. Contact YOUR SaaS LORD to change your plan."
+        message = "This feature is not included in your current Sellence plan. Contact YOUR SaaS LORD to change your plan."
         if request.path.startswith("/api/") or request.path == "/offline/scope":
             return jsonify(success=False, error=message), 403
         return message, 403
@@ -524,7 +524,7 @@ def improve_embedded_page_layout(response):
             f"/pwa/{urllib.parse.quote(str(tenant_for_manifest), safe='')}/manifest.json"
             if can_install_business_app else ""
         )
-        enhancement = r'''__PWA_MANIFEST_TAG__<meta name="theme-color" content="#071947"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="HospitalityScaleUp"><style id="app-fit-enhancements">
+        enhancement = r'''__PWA_MANIFEST_TAG__<meta name="theme-color" content="#071947"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sellence"><style id="app-fit-enhancements">
 html,body{max-width:100%;overflow-x:hidden}.table-wrapper,.table-responsive,.table-wrap,.table-container,.table-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;max-width:100%;border-collapse:collapse;table-layout:auto}th,td{box-sizing:border-box;overflow-wrap:anywhere;word-break:normal;white-space:normal;vertical-align:top;line-height:1.35;padding:8px 10px}#ai_output table,.ai-report-content table,.ai-table{width:100%!important;border-collapse:collapse!important;background:#fff!important;color:#243247!important}#ai_output table th,#ai_output table thead th,.ai-report-content table th,.ai-table th{background:#1a73e8!important;color:#fff!important;border:1px solid #b7cbe5!important;font-weight:700}#ai_output table td,.ai-report-content table td,.ai-table td{background:#fff!important;color:#243247!important;border:1px solid #d5dfeb!important}#ai_output table tbody tr:nth-child(even) td,.ai-report-content table tbody tr:nth-child(even) td,.ai-table tbody tr:nth-child(even) td{background:#eef5ff!important}#stock-overview table{min-width:900px}#stock-overview th:last-child,#stock-overview td:last-child{text-align:center;min-width:90px}.app-cancel-order{border:0;border-radius:6px;padding:8px 12px;background:#b42318;color:#fff;cursor:pointer;font-weight:600}.app-cancel-order:hover{filter:brightness(.92)}@media(max-width:900px){table{font-size:13px}th,td{padding:6px}}
 </style><script id="app-ui-enhancements">(function(){
 function enhanceTabs(){document.querySelectorAll('[role="tab"],[data-tab],.tab-button,.tab-btn,.subtab,.sub-tab,.nav-tabs button,.tabs button').forEach(function(btn){if(btn.dataset.appTabBound)return;var target=btn.getAttribute('data-tab')||btn.getAttribute('aria-controls')||btn.getAttribute('href');if(!target)return;var panel=document.getElementById(target.replace(/^#/,''));if(!panel)return;btn.dataset.appTabBound='1';btn.addEventListener('click',function(e){e.preventDefault();var group=btn.closest('.tabs,.steps,.nav-tabs,.tab-buttons')||btn.parentElement;if(group)group.querySelectorAll('[role="tab"],[data-tab],.tab-button,.tab-btn,.subtab,.sub-tab,.step').forEach(function(b){b.classList.remove('active');b.setAttribute('aria-selected','false')});btn.classList.add('active');btn.setAttribute('aria-selected','true');var root=btn.closest('.tab-container,.tabs-container,.tab-content-wrapper')||document;root.querySelectorAll('.tab-pane,.tab-panel,[role="tabpanel"],.subtab-content,.tab-content').forEach(function(p){if(p!==panel){p.hidden=true;p.style.display='none'}});panel.hidden=false;panel.style.display='block';});});}
@@ -640,9 +640,9 @@ def tenant_pwa_manifest(tenant_id):
         return jsonify(error="Desktop installation is not included in this workspace plan."), 403
 
     tenant_config = load_tenant_config(tenant_id) or {}
-    business_name = str(tenant_config.get("name") or "HospitalityScaleUp").strip()
+    business_name = str(tenant_config.get("name") or "Sellence").strip()
     if not business_name:
-        business_name = "HospitalityScaleUp"
+        business_name = "Sellence"
 
     business_path = urllib.parse.quote(tenant_id, safe="")
     business_url = request.url_root.rstrip("/") + "/" + business_path
@@ -747,7 +747,7 @@ def local_hub_installer_bundle(tenant_id):
         archive.writestr("local_hub.env", "\r\n".join(env_lines))
         archive.writestr("README-INSTALL.txt", "Extract this ZIP and double-click Install-Local-Hub.bat. Windows will ask for administrator approval. Keep this ZIP private because it contains business-specific credentials.\n")
     bundle.seek(0)
-    response = send_file(bundle, mimetype="application/zip", as_attachment=True, download_name="HospitalityScaleUp-Local-Hub-" + tenant_id + ".zip")
+    response = send_file(bundle, mimetype="application/zip", as_attachment=True, download_name="Sellence-Local-Hub-" + tenant_id + ".zip")
     response.headers["Cache-Control"] = "no-store, private"
     response.headers["Pragma"] = "no-cache"
     return response
@@ -961,7 +961,7 @@ def _hs_offline_signing_key():
     secret = app.secret_key
     if isinstance(secret, str):
         secret = secret.encode("utf-8")
-    digest = hashlib.sha256(b"HospitalityScaleUp offline lease signing v1:" + secret).digest()
+    digest = hashlib.sha256(b"Sellence offline lease signing v1:" + secret).digest()
     curve_order = int("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16)
     scalar = (int.from_bytes(digest, "big") % (curve_order - 1)) + 1
     return ec.derive_private_key(scalar, ec.SECP256R1())
@@ -2614,7 +2614,7 @@ def place_order(tenant_id):
 def _validate_store_key(filename):
     key = str(filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not key or key in {".", ".."} or len(key) > 200:
-        raise ValueError("Invalid HospitalityScaleUp data key")
+        raise ValueError("Invalid Sellence data key")
     return key
 
 
@@ -7871,7 +7871,7 @@ def gateway():
             except WebsiteWorkspaceError as exc:
                 error = error or str(exc)
             except Exception:
-                app.logger.exception("HospitalityScaleUp could not connect to the Website-managed workspace database.")
+                app.logger.exception("Sellence could not connect to the Website-managed workspace database.")
                 error = error or "The workspace database could not be reached. Check its connection settings in YourSaaSLord Website."
         return render_template(
             "gateway.html",
@@ -7910,7 +7910,7 @@ def gateway():
     except WebsiteWorkspaceError as exc:
         return render_unified_login(str(exc))
     except Exception:
-        app.logger.exception("HospitalityScaleUp could not initialize the Website-managed workspace database.")
+        app.logger.exception("Sellence could not initialize the Website-managed workspace database.")
         return render_unified_login("The workspace database could not be reached. Check its connection settings in YourSaaSLord Website.")
 
     # Only a signed launch from the Website can create the first administrator.
@@ -9281,7 +9281,7 @@ def backup_restore(tenant_id):
         return "Invalid Business ID.", 400
     uploaded = request.files.get("backup_file")
     if not uploaded or not uploaded.filename:
-        flash("Choose a HospitalityScaleUp backup file first.", "error")
+        flash("Choose a Sellence backup file first.", "error")
         return redirect(url_for("admin_dashboard", tenant_id=tenant_id) + "#backup-and-restore")
     if request.content_length and request.content_length > 26 * 1024 * 1024:
         flash("Backup files must be 25 MB or smaller.", "error")
@@ -9351,7 +9351,7 @@ def backup_restore(tenant_id):
                     )
         flash(f"Workspace restored successfully: {len(clean_stores)} data records and {len(clean_assets)} files. Current workspace data was replaced.", "success")
     except Exception:
-        app.logger.exception("HospitalityScaleUp workspace restore failed for %s", tenant)
+        app.logger.exception("Sellence workspace restore failed for %s", tenant)
         flash("The backup could not be restored. Existing workspace data was not intentionally changed.", "error")
     return redirect(url_for("admin_dashboard", tenant_id=tenant_id) + "#backup-and-restore")
 
