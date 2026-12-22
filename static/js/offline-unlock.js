@@ -14,7 +14,7 @@ form.addEventListener('submit',async e=>{
  const role=document.getElementById('hsOfflineDestination').value;
  const tenant=(document.body.dataset.tenant||'').trim();
  try{
-  if(!tenant||!['admin','department'].includes(role))throw new Error('Offline destination information is missing. Reconnect and prepare this destination first.');
+  if(!tenant||role!=='department')throw new Error('Offline destination information is missing. Reconnect and prepare this destination first.');
   const db=await openDB();
   const records=await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readonly'),r=tx.objectStore('credentials').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
   db.close();
