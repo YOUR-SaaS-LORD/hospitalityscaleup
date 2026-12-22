@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v35';
+const CACHE='hospitality-shell-v36';
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v28';
@@ -135,7 +135,11 @@ self.addEventListener('fetch',event=>{
     const management=await getManagementContext();
     const managementParts=url.pathname.split('/');
     const isManagementPath=/^\/(?:admin|department)\/[^/]+(?:\/.*)?$/.test(url.pathname);
-    const isManagementEntry=url.pathname==='/gateway'&&url.searchParams.get('destination')==='management';
+    // Legacy gateway links may omit destination=management. If management
+    // was enrolled on this device, an offline gateway visit must show verifier.
+    const isManagementEntry=url.pathname==='/gateway'&&(
+      url.searchParams.get('destination')==='management'||!!(management&&management.scope)
+    );
     const isManagement=isManagementPath||isManagementEntry;
     if(isManagement){
       // A gateway URL has no role segment. The locally verified lease supplies
@@ -144,7 +148,7 @@ self.addEventListener('fetch',event=>{
       const permitParts=permit&&typeof permit.scope==='string'?permit.scope.split(':'):[];
       const requiredScope=permit&&permit.scope;
       const managementRole=isManagementEntry?(permitParts[2]||'').toLowerCase():managementParts[1];
-      const managementTenant=isManagementEntry?(url.searchParams.get('tenant_id')||permitParts[0]||''):managementParts[2];
+      const managementTenant=isManagementEntry?(url.searchParams.get('tenant_id')||permitParts[0]||(management&&management.scope.split(':')[0])||''):managementParts[2];
       const permitMatchesDestination=permitParts[0]===managementTenant&&permitParts[2]===managementRole&&['admin','department'].includes(managementRole);
       if(permit&&requiredScope&&permitMatchesDestination&&permit.expires>Date.now()){
         let saved=null;
@@ -161,8 +165,7 @@ self.addEventListener('fetch',event=>{
         }
         if(saved){await clearUnlockedManagement();return saved;}
       }      await clearUnlockedManagement();
-      const managementContext=await getManagementContext();
-      const verifierTenant=(managementContext&&managementContext.scope.split(':')[0])||url.searchParams.get('tenant_id')||((managementParts[1]==='admin'||managementParts[1]==='department')?managementParts[2]:'')||'';
+      const verifierTenant=(management&&management.scope.split(':')[0])||url.searchParams.get('tenant_id')||((managementParts[1]==='admin'||managementParts[1]==='department')?managementParts[2]:'')||'';
       const safeTenant=verifierTenant.replace(/[^A-Za-z0-9_-]/g,'');
       const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102033"><title>Offline access verifier</title><style>*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f3f6fb;color:#172033;display:grid;place-items:center;padding:20px}.verify-card{width:min(100%,500px);background:#fff;border:1px solid #e1e7f0;border-radius:18px;padding:clamp(20px,5vw,34px);box-shadow:0 10px 30px rgba(16,32,51,.09)}h2{font-size:clamp(24px,5vw,32px);line-height:1.2;margin:0 0 12px}p{margin:0 0 18px;color:#475569}label{display:block;font-weight:650;margin:14px 0 7px}input,select{display:block;width:100%;min-height:50px;padding:11px 13px;border:1px solid #b9c4d2;border-radius:9px;background:#fff;color:#172033;font:inherit}button{width:100%;min-height:50px;margin-top:20px;padding:12px 18px;border:0;border-radius:9px;background:#1d4ed8;color:#fff;font:700 16px system-ui;cursor:pointer}#hsOfflineMessage{min-height:24px;margin:14px 0 0;color:#334155}input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}</style></head><body data-tenant="'+safeTenant+'"><main class="verify-card"><h2>Offline access verifier</h2><p>Verify your saved management credentials, then choose the destination you are authorized to open.</p><form id="hsOfflineUnlock"><label for="hsOfflineUsername">Username</label><input id="hsOfflineUsername" autocomplete="username" autocapitalize="none" required><label for="hsOfflinePassword">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required><label for="hsOfflineDestination">Choose destination</label><select id="hsOfflineDestination" required><option value="admin">Admin</option><option value="department">Departments</option></select><button type="submit">Verify and continue</button></form><p id="hsOfflineMessage" role="status" aria-live="polite"></p></main><script src="/static/js/offline-unlock.js?v=3"></script></body></html>';
       return new Response(page,{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
