@@ -194,6 +194,16 @@
  window.addEventListener('online',()=>{sync();syncManagement();warmLinkedPages();warmPageImages()});
  document.addEventListener('DOMContentLoaded',()=>{
   if('serviceWorker'in navigator){
+   let updateGate=null;
+   const showUpdateGate=()=>{
+    if(updateGate||!navigator.onLine)return;
+    updateGate=document.createElement('div');
+    updateGate.id='hs-app-update-gate';
+    updateGate.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#f3f6fb;color:#172033;font:600 16px system-ui;text-align:center';
+    updateGate.textContent='Checking for app updates…';
+    (document.body||document.documentElement).appendChild(updateGate);
+   };
+   const hideUpdateGate=()=>{if(updateGate){updateGate.remove();updateGate=null;}};
    navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!navigator.onLine)return;
     try{if(sessionStorage.getItem('hs_sw_update_reloaded')==='1'){sessionStorage.removeItem('hs_sw_update_reloaded');return;}sessionStorage.setItem('hs_sw_update_reloaded','1');}catch(_){}
@@ -202,6 +212,7 @@
    navigator.serviceWorker.register('/sw.js?v=50',{scope:'/',updateViaCache:'none'}).then(async reg=>{
     publishOfflineEntitlement(reg);registerBackgroundSync();
     if(!navigator.onLine)return;
+    showUpdateGate();
     try{
      await reg.update();
      const worker=reg.installing;
@@ -213,7 +224,7 @@
       });
      }
      if(reg.waiting){try{reg.waiting.postMessage({type:'HS_SKIP_WAITING'})}catch(_){}}
-    }catch(_){}
+    }catch(_){}finally{hideUpdateGate();}
    }).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   }
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
