@@ -16,7 +16,7 @@ const loadDepartmentChoices=async()=>{
  const select=document.createElement('select');select.id='hsOfflineDepartment';select.required=true;select.style.cssText='display:block;width:100%;min-height:50px;padding:11px 13px;border:1px solid #b9c4d2;border-radius:9px;background:#fff;color:#172033;font:inherit';
  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose department';placeholder.disabled=true;placeholder.selected=true;select.appendChild(placeholder);
  const seen=new Set();
- valid.forEach(x=>{const d=String(x.lease.department||'general').trim().toLowerCase();const u=String(x.lease.username||'');const key=d+'|'+u;if(seen.has(key))return;seen.add(key);const option=document.createElement('option');option.value=key;option.textContent=d.replace(/(^|\\s)\\S/g,s=>s.toUpperCase())+' — '+u;select.appendChild(option)});
+ valid.forEach(x=>{const d=String(x.lease.department||'general').trim().toLowerCase();if(seen.has(d))return;seen.add(d);const option=document.createElement('option');option.value=d;option.textContent=d.replace(/(^|\\s)\\S/g,s=>s.toUpperCase());select.appendChild(option)});
  const hidden=document.getElementById('hsOfflineDestination');
  if(hidden){const label=document.createElement('label');label.htmlFor=select.id;label.textContent='Department';label.style.cssText='display:block;font-weight:650;margin:14px 0 7px';hidden.replaceWith(label,select)}
  return valid;
@@ -39,16 +39,14 @@ form.addEventListener('submit',async e=>{
  const username=document.getElementById('hsOfflineUsername').value.trim();
  const password=document.getElementById('hsOfflinePassword').value;
  const choice=document.getElementById('hsOfflineDepartment');
- const selected=(choice&&choice.value||'').split('|');
- const selectedDepartment=selected[0]||'';
- const selectedUsername=selected[1]||'';
+ const selectedDepartment=(choice&&choice.value||'').trim().toLowerCase();
  const role='department';
  const tenant=(document.body.dataset.tenant||'').trim();
  try{
-  if(!tenant||!selectedDepartment||!selectedUsername)throw new Error('Choose a department that has been prepared on this device.');
-  if(username!==selectedUsername)throw new Error('The selected department is enrolled for '+selectedUsername+'. Enter that username.');
+  if(!tenant||!selectedDepartment)throw new Error('Choose a department that has been prepared on this device.');
+  if(!username)throw new Error('Enter your department username.');
   const records=enrolledDepartments.length?enrolledDepartments:await loadDepartmentChoices();
-  const record=records.find(x=>x.lease&&String(x.lease.department||'general').trim().toLowerCase()===selectedDepartment&&x.lease.username===username&&x.lease.tenant_id===tenant&&x.lease.role===role);
+  const record=records.find(x=>x.lease&&String(x.lease.department||'general').trim().toLowerCase()===selectedDepartment&&String(x.lease.username||'').toLowerCase()===username.toLowerCase()&&x.lease.tenant_id===tenant&&x.lease.role===role);
   if(!record)throw new Error('This destination has not been prepared for that username on this device. Sign in to this destination online once.');
   const lease=record.lease;
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
