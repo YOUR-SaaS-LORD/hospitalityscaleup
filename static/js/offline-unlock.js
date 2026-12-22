@@ -12,14 +12,17 @@ const loadDepartmentChoices=async()=>{
  const records=await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readonly'),r=tx.objectStore('credentials').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
  db.close();
  const tenant=(document.body.dataset.tenant||'').trim();
- const valid=records.filter(x=>x.lease&&x.lease.tenant_id===tenant&&x.lease.role==='department');
- const select=document.createElement('select');select.id='hsOfflineDepartment';select.required=true;select.style.cssText='display:block;width:100%;min-height:50px;padding:11px 13px;border:1px solid #b9c4d2;border-radius:9px;background:#fff;color:#172033;font:inherit';
- const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose department';placeholder.disabled=true;placeholder.selected=true;select.appendChild(placeholder);
+ const valid=records.filter(x=>x.lease&&x.lease.tenant_id===tenant&&['department','admin'].includes(x.lease.role));
+ const select=document.getElementById('hsOfflineDepartment')||document.createElement('select');select.id='hsOfflineDepartment';select.required=true;select.style.cssText='display:block;width:100%;min-height:50px;padding:11px 13px;border:1px solid #b9c4d2;border-radius:9px;background:#fff;color:#172033;font:inherit';
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose department';placeholder.disabled=true;placeholder.selected=true;select.replaceChildren(placeholder);
  const seen=new Set();
- valid.forEach(x=>{const d=String(x.lease.department||'general').trim().toLowerCase();if(seen.has(d))return;seen.add(d);const option=document.createElement('option');option.value=d;option.textContent=d.replace(/(^|\\s)\\S/g,s=>s.toUpperCase());select.appendChild(option)});
- const hidden=document.getElementById('hsOfflineDestination');
- if(hidden){const label=document.createElement('label');label.htmlFor=select.id;label.textContent='Department';label.style.cssText='display:block;font-weight:650;margin:14px 0 7px';hidden.replaceWith(label,select)}
+ valid.filter(x=>x.lease.role==='department').forEach(x=>{const d=String(x.lease.department||'general').trim().toLowerCase();if(seen.has(d))return;seen.add(d);const option=document.createElement('option');option.value=d;option.textContent=d.replace(/(^|\\s)\\S/g,s=>s.toUpperCase());select.appendChild(option)});
+ const label=document.getElementById('hsOfflineDepartmentLabel');
+ const roleSelect=document.getElementById('hsOfflineRole');
+ const update=()=>{const show=roleSelect&&roleSelect.value==='department';select.hidden=!show;select.required=show;if(label)label.hidden=!show;};
+ if(roleSelect){roleSelect.onchange=update;update();}
  return valid;
+}; return valid;
 };
 
 const ensureWorkerController=()=>new Promise(async(resolve,reject)=>{
@@ -30,7 +33,7 @@ const ensureWorkerController=()=>new Promise(async(resolve,reject)=>{
  const changed=()=>{if(navigator.serviceWorker.controller)finish(navigator.serviceWorker.controller)};
  const timer=setTimeout(()=>finish(navigator.serviceWorker.controller),10000);
  navigator.serviceWorker.addEventListener('controllerchange',changed);
- try{await navigator.serviceWorker.register('/sw.js?v=46',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;changed()}catch(_){finish(null)}
+ try{await navigator.serviceWorker.register('/sw.js?v=47',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;changed()}catch(_){finish(null)}
 });
 let enrolledDepartments=[];
 loadDepartmentChoices().then(records=>{enrolledDepartments=records}).catch(()=>setStatus('Could not load saved departments on this device.'));
@@ -40,10 +43,11 @@ form.addEventListener('submit',async e=>{
  const password=document.getElementById('hsOfflinePassword').value;
  const choice=document.getElementById('hsOfflineDepartment');
  const selectedDepartment=(choice&&choice.value||'').trim().toLowerCase();
- const role='department';
+ const roleSelect=document.getElementById('hsOfflineRole');
+ const role=(roleSelect&&roleSelect.value==='admin')?'admin':'department';
  const tenant=(document.body.dataset.tenant||'').trim();
  try{
-  if(!tenant||!selectedDepartment)throw new Error('Choose a department that has been prepared on this device.');
+  if(!tenant||(role==='department'&&!selectedDepartment))throw new Error('Choose a saved destination on this device.');
   if(!username)throw new Error('Enter your department username.');
   const records=enrolledDepartments.length?enrolledDepartments:await loadDepartmentChoices();
   const record=records.find(x=>x.lease&&String(x.lease.department||'general').trim().toLowerCase()===selectedDepartment&&String(x.lease.username||'').toLowerCase()===username.toLowerCase()&&x.lease.tenant_id===tenant&&x.lease.role===role);
