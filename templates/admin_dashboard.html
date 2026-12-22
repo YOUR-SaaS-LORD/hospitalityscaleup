@@ -1557,10 +1557,10 @@ body { background: #c9ebfa !important; min-height: 100vh; }
 <section id="dashboard" class="admin-section active">
 
     <div class="card admin-home-hero">
-        <div class="admin-hero-brand" aria-label="HospitalityScaleUp">
+        <div class="admin-hero-brand" aria-label="Sellence">
             <span class="admin-hero-mark" aria-hidden="true">H</span>
             <span>
-                <strong>HospitalityScaleUp</strong>
+                <strong>Sellence</strong>
                 <small>SALES · STOCK · SERVICE</small>
             </span>
         </div>
@@ -2078,7 +2078,7 @@ body { background: #c9ebfa !important; min-height: 100vh; }
         <h3>Restore a workspace backup</h3>
         <p>Restoring replaces the current records and files in this workspace. Only a backup created for this same Business ID can be restored.</p>
         <form method="post" enctype="multipart/form-data" action="{{ url_for('backup_restore', tenant_id=tenant_id) }}" onsubmit="return confirm('Restore this backup? It will replace all current data and uploaded files in this workspace.');">
-            <label for="hs-backup-file">HospitalityScaleUp backup (.json)</label>
+            <label for="hs-backup-file">Sellence backup (.json)</label>
             <input id="hs-backup-file" type="file" name="backup_file" accept=".json,application/json" required>
             <button type="submit" class="btn btn-danger">Restore workspace</button>
         </form>
