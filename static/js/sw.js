@@ -1,7 +1,7 @@
-const CACHE='hospitality-shell-v49';\n// v49 refreshes the corrected Department logout template and related offline assets.
+const CACHE='hospitality-shell-v50';\n// v50 refreshes the new universal client-management app icon.
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
-const META_CACHE='hospitality-offline-meta-v32';
+const META_CACHE='hospitality-offline-meta-v33';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_AUTH_SCOPE_KEY='/__hs_management_auth_scope__';
