@@ -1,4 +1,4 @@
-/* Browser-side pairing and LAN order bridge for HospitalityScaleUp. */
+/* Browser-side pairing and LAN order bridge for Sellence. */
 (() => {
   'use strict';
   const context = window.HS_LOCAL_HUB_CONTEXT || {};
