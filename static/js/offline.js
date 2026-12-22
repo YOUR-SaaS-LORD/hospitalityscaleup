@@ -1,4 +1,4 @@
-/* HospitalityScaleUp offline order outbox (IndexedDB). */
+/* Sellence offline order outbox (IndexedDB). */
 (()=>{
  'use strict';
  const DB='hospitalityscaleup-offline',STORE='orders',MGMT_STORE='management_actions',VERSION=2;
