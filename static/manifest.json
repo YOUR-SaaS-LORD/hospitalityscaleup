@@ -1,13 +1,13 @@
 {
   "name": "Sellence",
-  "short_name": "Hospitality",
+  "short_name": "Sellence",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#071947",
   "theme_color": "#071947",
-  "description": "A unified platform for managing customer-facing businesses, clients, teams and daily operations.",
+  "description": "Smart sales and complete business management for hospitality and service businesses.",
   "icons": [
     {
       "src": "/static/icons/hospitalityscaleup-icon.svg",
