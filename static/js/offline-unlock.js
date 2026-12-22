@@ -30,7 +30,7 @@ const ensureWorkerController=()=>new Promise(async(resolve,reject)=>{
  const changed=()=>{if(navigator.serviceWorker.controller)finish(navigator.serviceWorker.controller)};
  const timer=setTimeout(()=>finish(navigator.serviceWorker.controller),10000);
  navigator.serviceWorker.addEventListener('controllerchange',changed);
- try{await navigator.serviceWorker.register('/sw.js?v=45',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;changed()}catch(_){finish(null)}
+ try{await navigator.serviceWorker.register('/sw.js?v=46',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;changed()}catch(_){finish(null)}
 });
 let enrolledDepartments=[];
 loadDepartmentChoices().then(records=>{enrolledDepartments=records}).catch(()=>setStatus('Could not load saved departments on this device.'));
@@ -56,6 +56,7 @@ form.addEventListener('submit',async e=>{
   const valid=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},publicKey,b64u(record.signature),new TextEncoder().encode(canonical(lease)));
   if(!valid)throw new Error('Offline authorization could not be verified. Reconnect and prepare this destination again.');
   const scope=[lease.tenant_id,lease.username,lease.role,lease.department||''].join(':');
+  try{sessionStorage.setItem('HS_OFFLINE_SCOPE',scope)}catch(_){}
   const worker=await ensureWorkerController();
   const channel=new MessageChannel();
   await new Promise((resolve,reject)=>{
