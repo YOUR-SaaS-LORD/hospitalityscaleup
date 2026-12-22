@@ -1111,8 +1111,10 @@ def add_hospitality_offline_support(response):
         script_tags += '<script defer src="/static/js/local-hub-client.js?v=3"></script>'
     if offline_enabled or desktop_enabled or request.endpoint == "admin_dashboard":
         script_tags += '<script defer src="/static/js/offline.js?v=33"></script>'
-    elif tenant_id:
-        script_tags += '<script>(function(){if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(registrations){registrations.forEach(function(registration){registration.unregister();});});if("caches" in window)caches.keys().then(function(keys){keys.filter(function(key){return key.indexOf("hospitality-shell-")===0;}).forEach(function(key){caches.delete(key);});});})();</script>'
+    # Do not unregister service workers for workspaces without the Offline Mode
+    # add-on. The gateway installs a lightweight worker for the offline verifier,
+    # and PWA installation is available independently of the offline entitlement.
+    # Entitlement checks remain enforced by the worker and server endpoints.
     injection = (
         manifest_link
         + '<script>window.HS_OFFLINE_SCOPE=' + json.dumps(scope) + ';window.HS_LOCAL_HUB_CONTEXT=' + json.dumps(context) + ';window.HS_PLAN_FEATURES=' + json.dumps(plan_context) + ';</script>'
