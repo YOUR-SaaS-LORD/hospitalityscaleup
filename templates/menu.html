@@ -1852,7 +1852,7 @@ select, input[type="text"], input[type="tel"] { border-color: #d8c2ab; } select:
                         <select id="departmentSelect">
                             <option value="" selected>All Products</option>
                             {% for dept in department_list %}
-                                <option value="{{ dept }}">{{ dept }}</option>
+                                <option value="{{ dept|lower }}">{{ dept }}</option>
                             {% endfor %}
                         </select>
                     </div>
