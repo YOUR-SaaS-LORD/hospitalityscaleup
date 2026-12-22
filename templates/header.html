@@ -28,7 +28,7 @@
         ">
 
             <img
-                src="{{ url_for('static', filename=current_logo) }}"
+                src="{{ url_for('static', filename=current_logo) }}?v={{ logo_version|default(0) }}"
                 alt="{{ tenant_name }} Logo"
                 style="
                     height: 130px;
