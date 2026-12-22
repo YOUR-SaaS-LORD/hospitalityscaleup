@@ -151,6 +151,7 @@
  document.addEventListener('submit',async event=>{
   const form=event.target;if(!form||navigator.onLine)return;
   if(form.id!=='orderForm'){
+   if(String(form.method||'get').toLowerCase()!=='post')return;
    if(/^\/department\/[^/]+(?:\/|$)/.test(location.pathname)){
     event.preventDefault();event.stopImmediatePropagation();
     try{
