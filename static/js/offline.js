@@ -49,7 +49,10 @@
   if(navigator.onLine||!/^\/(?:department|admin)\/[^/]+(?:\/|$)/.test(location.pathname)||method!=='POST'||url.origin!==location.origin||/\/(?:login|logout)(?:\/|$)/i.test(url.pathname))return null;
   const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
   const headers=new Headers((init&&init.headers)||(typeof input!=='string'&&input.headers)||{});
-  const body=init&&Object.prototype.hasOwnProperty.call(init,'body')?init.body:null;
+  let body=init&&Object.prototype.hasOwnProperty.call(init,'body')?init.body:null;
+  if(body===null&&typeof Request!=='undefined'&&input instanceof Request&&method!=='GET'){
+   try{body=await input.clone().formData()}catch(_){try{body=await input.clone().text()}catch(__){}}
+  }
   let bodyType='empty',payload=null,entries=null;
   if(body instanceof FormData||body instanceof URLSearchParams){bodyType='form';entries=Array.from(body.entries());entries.push(['_hs_offline_event_id',id]);}
   else if(typeof body==='string'){
@@ -208,7 +211,7 @@
  // Prepare a device-local verifier after a normal online management sign-in.
  // The password is never written to storage; only a PBKDF2-derived verifier is retained.
  async function enrollManagementOfflineCredential(){
-  // Only department workspaces receive offline credentials. Admin is never enrolled.
+  // Both Admin and department workspaces receive signed offline credentials.
   if(!offlineAllowed||!navigator.onLine||!/^\/(?:department|admin)\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
   const pending=sessionStorage.getItem('hs_offline_pending_credential');
   if(!pending)return;
