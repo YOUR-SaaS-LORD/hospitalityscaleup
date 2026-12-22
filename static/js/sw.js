@@ -155,7 +155,7 @@ self.addEventListener('fetch',event=>{
     if(url.pathname.startsWith('/admin/')&&adminContext){
      const contextParts=adminContext.scope.split(':');
      const tenantPart=url.pathname.split('/')[2]||'';
-     if(contextParts[0]===tenantPart&&contextParts[2]==='admin'){
+     if(contextParts[0]===tenantPart&&contextParts[2]==='admin'&&new URL(res.url).pathname.startsWith('/admin/'+tenantPart+'/')){
       await setManagementContext(adminContext.scope,url.pathname+url.search);
       const adminCache=await caches.open(scopeCacheName(adminContext.scope));
       try{await cacheAdminResponse(adminCache,req,res,adminContext.scope)}catch(_){}
@@ -262,7 +262,7 @@ self.addEventListener('fetch',event=>{
    const cache=permitted?await caches.open(scopeCacheName(context.scope)):null;
    try{
     const response=await fetch(req);
-    if(permitted&&response.ok){try{await cacheAdminResponse(cache,req,response,context.scope)}catch(_){}}
+    if(permitted&&response.ok&&new URL(response.url).pathname.startsWith('/admin/'+tenantPart+'/')){try{await cacheAdminResponse(cache,req,response,context.scope)}catch(_){}}
     return response;
    }catch(error){
     if(permitted){const saved=await cache.match(req,{ignoreSearch:false});if(saved)return saved;}
