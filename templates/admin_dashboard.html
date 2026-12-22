@@ -6265,6 +6265,33 @@ button[class*="delete"], button[class*="danger"], .delete-btn { background: #dc2
 })();
 </script>
 
+
+<script id="hs-admin-offline-logout-fallback">
+(function () {
+  const customerUrl = {{ url_for('home', tenant_id=tenant_id, _external=True)|tojson }};
+  function lockOfflineManagement() {
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({type:'HS_OFFLINE_LOCK'});
+      }
+      sessionStorage.removeItem('hs_management_unlock');
+      sessionStorage.removeItem('hs_offline_unlock');
+    } catch (_) {}
+    document.documentElement.innerHTML = '<head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>Management signed out</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#f3f6fb;color:#172033}.card{max-width:440px;background:white;border:1px solid #dbe3ee;border-radius:16px;padding:26px;box-shadow:0 8px 28px #17203312}a{display:inline-block;margin-top:12px;padding:11px 16px;background:#1d4ed8;color:white;border-radius:8px;text-decoration:none;font-weight:700}</style></head><body><main class="card"><h2>Management signed out</h2><p>Offline management access has been locked on this device. Reconnect to complete sign-out from the server.</p><a id="hsOfflineCustomerHome" href="#">Return to customer page</a></main></body>';
+    const link = document.getElementById('hsOfflineCustomerHome');
+    if (link) link.href = customerUrl;
+  }
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href]');
+    if (!link || !/\/logout(?:[?#]|$)/.test(link.getAttribute('href') || '')) return;
+    if (navigator.onLine) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    lockOfflineManagement();
+  }, true);
+})();
+</script>
+
 </body>
 
 </html>
