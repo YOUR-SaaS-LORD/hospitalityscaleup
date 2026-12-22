@@ -1110,7 +1110,7 @@ def add_hospitality_offline_support(response):
     if offline_enabled:
         script_tags += '<script defer src="/static/js/local-hub-client.js?v=3"></script>'
     if offline_enabled or desktop_enabled or request.endpoint == "admin_dashboard":
-        script_tags += '<script defer src="/static/js/offline.js?v=34"></script>'
+        script_tags += '<script defer src="/static/js/offline.js?v=35"></script>'
     # Do not unregister service workers for workspaces without the Offline Mode
     # add-on. The gateway installs a lightweight worker for the offline verifier,
     # and PWA installation is available independently of the offline entitlement.
