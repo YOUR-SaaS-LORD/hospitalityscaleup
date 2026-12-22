@@ -267,20 +267,27 @@ body.management-login .customer-return-link:hover {
 <script>
 (function(){
  if(!('serviceWorker' in navigator))return;
- var key='hs_gateway_sw_control_refresh_v43';
+ var key='hs_gateway_sw_control_refresh_v44';
  function reloadOnceControlled(){
   if(!navigator.serviceWorker.controller)return;
   if(sessionStorage.getItem(key))return;
   sessionStorage.setItem(key,'1');
   location.reload();
  }
- // Register from the gateway itself so the worker controls this entry page.
+ // Listen before registration, then explicitly wait for an active worker.
  navigator.serviceWorker.addEventListener('controllerchange',reloadOnceControlled);
- navigator.serviceWorker.register('/sw.js?v=43',{scope:'/',updateViaCache:'none'}).then(function(reg){
-  return reg.update().catch(function(){});
+ navigator.serviceWorker.register('/sw.js?v=44',{scope:'/',updateViaCache:'none'}).then(async function(reg){
+  try{await reg.update()}catch(_){}
+  try{await navigator.serviceWorker.ready}catch(_){}
+  // ready means an active registration exists; controllerchange can arrive
+  // just after ready on mobile browsers, so check both immediately and once
+  // after the activation task has had a chance to complete.
+  reloadOnceControlled();
+  if(!navigator.serviceWorker.controller&&reg.active){
+   await new Promise(function(resolve){setTimeout(resolve,700)});
+   reloadOnceControlled();
+  }
  }).catch(function(error){
-  // Keep the page usable online; the verifier is only available once the
-  // service worker has successfully installed and controls this page.
   console.warn('HospitalityScaleUp offline verifier registration failed',error);
  });
 })();
