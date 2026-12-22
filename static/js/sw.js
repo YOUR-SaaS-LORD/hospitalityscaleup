@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v38';
+const CACHE='hospitality-shell-v39';
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v28';
@@ -12,7 +12,33 @@ const UNLOCK_EXPIRY_KEY='/__hs_unlock_expiry__';
 const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/js/offline-unlock.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
 const DB='hospitalityscaleup-offline',STORE='orders',VERSION=2;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(STATIC.map(async u=>{try{await c.add(u)}catch(_){}}));await self.skipWaiting()})()));
+async function purgeAdminOfflineData(){
+ for(const name of await caches.keys()){
+  if(!name.startsWith(PAGE_CACHE_PREFIX))continue;
+  const cache=await caches.open(name);
+  for(const request of await cache.keys()){
+   const response=await cache.match(request);
+   const scope=response&&response.headers.get('X-HS-Offline-Scope')||'';
+   const role=scope.split(':')[2]||'';
+   const path=new URL(request.url).pathname;
+   if(role.toLowerCase()==='admin'||path.startsWith('/admin/'))await cache.delete(request);
+  }
+ }
+ try{await new Promise((resolve,reject)=>{
+  const request=indexedDB.open('hospitalityscaleup-management-auth',1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('credentials'))request.result.createObjectStore('credentials',{keyPath:'id'})};
+  request.onerror=()=>reject(request.error);
+  request.onsuccess=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains('credentials')){db.close();resolve();return;}
+   const tx=db.transaction('credentials','readwrite'),cursor=tx.objectStore('credentials').openCursor();
+   cursor.onsuccess=()=>{const item=cursor.result;if(!item)return;const lease=item.value&&item.value.lease;if(lease&&String(lease.role||'').toLowerCase()==='admin')item.delete();item.continue()};
+   tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};
+  };
+ })}catch(_){}
+}
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await purgeAdminOfflineData();
  const keys=[META_KEY,MANAGEMENT_SCOPE_KEY,MANAGEMENT_AUTH_SCOPE_KEY,managementAuthKey('admin'),managementAuthKey('department'),MANAGEMENT_URL_KEY,UNLOCK_SCOPE_KEY,UNLOCK_EXPIRY_KEY];
  for(const oldName of await caches.keys()){
   if(oldName.startsWith('hospitality-offline-meta-')&&oldName!==META_CACHE){
@@ -103,8 +129,15 @@ self.addEventListener('fetch',event=>{
     if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){
      await setActiveScope(scope);
      const parts=scope.split(':');
-     if(['admin','department'].includes((parts[2]||'').toLowerCase()))await setManagementContext(scope,url.pathname+url.search);
-     const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone());
+     const role=(parts[2]||'').toLowerCase();
+     if(role==='department'){
+      await setManagementContext(scope,url.pathname+url.search);
+      const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone());
+     }else if(role==='admin'){
+      const c=await caches.open(scopeCacheName(scope));await c.delete(req);
+     }else{
+      const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone());
+     }
      if(/^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)){
       for(const name of await caches.keys()){
        if(!name.startsWith(PAGE_CACHE_PREFIX)||name===scopeCacheName(scope))continue;
