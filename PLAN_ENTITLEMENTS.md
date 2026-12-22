@@ -1,10 +1,10 @@
-# HospitalityScaleUp plan entitlements
+# Sellence plan entitlements
 
-The YOUR SaaS LORD website is the source of truth for plan assignments. In the website product editor, the administrator lists the capabilities HospitalityScaleUp offers, then selects the included capabilities separately on each subscription plan. Each selection is saved in that workspace's `entitlements.feature_codes` and delivered through the authenticated product connection API.
+The YOUR SaaS LORD website is the source of truth for plan assignments. In the website product editor, the administrator lists the capabilities Sellence offers, then selects the included capabilities separately on each subscription plan. Each selection is saved in that workspace's `entitlements.feature_codes` and delivered through the authenticated product connection API.
 
-HospitalityScaleUp does not infer permissions from a plan name and does not contain a table assigning features to Standard, Premium, or any other plan. The app checks the exact feature code configured by the website administrator. The small set of identifiers referenced by HospitalityScaleUp corresponds to its own gated modules and server endpoints; it does not determine which plan receives them.
+Sellence does not infer permissions from a plan name and does not contain a table assigning features to Standard, Premium, or any other plan. The app checks the exact feature code configured by the website administrator. The small set of identifiers referenced by Sellence corresponds to its own gated modules and server endpoints; it does not determine which plan receives them.
 
-## HospitalityScaleUp capability identifiers
+## Sellence capability identifiers
 
 Use these exact feature labels in the website product feature catalogue so the website generates the identifiers the app uses:
 
@@ -14,7 +14,7 @@ Use these exact feature labels in the website product feature catalogue so the w
 | Offline Mode | `offline_mode` | Offline queueing, synchronization, Local Hub, and offline scope endpoints. |
 | Backup and Restore | `backup_and_restore` | Backup and Restore navigation, download, and restore endpoints. |
 
-The website administrator chooses which of these capabilities each plan includes. Changing a plan's selections on the website changes the entitlement values supplied for workspaces assigned that plan; HospitalityScaleUp does not assign features based on the plan's display name.
+The website administrator chooses which of these capabilities each plan includes. Changing a plan's selections on the website changes the entitlement values supplied for workspaces assigned that plan; Sellence does not assign features based on the plan's display name.
 
 ## Desktop installation
 
