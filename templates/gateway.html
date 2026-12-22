@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b1220">
-    <title>HospitalityScaleUp — Sign in</title>
+    <title>Sellence — Sign in</title>
     <style>
         :root {
             color-scheme: light;
@@ -136,9 +136,9 @@ document.addEventListener("DOMContentLoaded", function () {
     <main class="login-shell">
         {% if not destination %}
         <section class="hero" aria-labelledby="heroTitle">
-            <div class="brand" aria-label="HospitalityScaleUp">
+            <div class="brand" aria-label="Sellence">
                 <span class="brand-mark" aria-hidden="true">H</span>
-                <span><span class="brand-name">HospitalityScaleUp</span><span class="brand-caption">HOSPITALITY · SERVICE · OPERATIONS</span></span>
+                <span><span class="brand-name">Sellence</span><span class="brand-caption">SMART SALES · SERVICE · OPERATIONS</span></span>
             </div>
             <p class="eyebrow">A clearer way to run your hospitality business</p>
             <h1 id="heroTitle">Make every guest experience count.</h1>
@@ -181,7 +181,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
-                    <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to HospitalityScaleUp' }}</button>
+                    <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to Sellence' }}</button>
                 </form>
                 {% if destination == 'management' and tenant_id %}
                 <a class="customer-return-link" href="{{ url_for('home', tenant_id=tenant_id) }}">Back to customer page</a>
@@ -257,7 +257,7 @@ body.management-login .customer-return-link:hover {
    form.submit();
   }catch(error){
    sessionStorage.removeItem('hs_offline_pending_credential');
-   if(submit){submit.disabled=false;submit.textContent='Sign in to HospitalityScaleUp';}
+   if(submit){submit.disabled=false;submit.textContent='Sign in to Sellence';}
    form.submit();
   }
  },true);
@@ -288,7 +288,7 @@ body.management-login .customer-return-link:hover {
    reloadOnceControlled();
   }
  }).catch(function(error){
-  console.warn('HospitalityScaleUp offline verifier registration failed',error);
+  console.warn('Sellence offline verifier registration failed',error);
  });
 })();
 </script>
