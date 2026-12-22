@@ -32,7 +32,7 @@ const ensureWorkerController=()=>new Promise(async(resolve,reject)=>{
  const changed=()=>{if(navigator.serviceWorker.controller)finish(navigator.serviceWorker.controller)};
  const timer=setTimeout(()=>finish(navigator.serviceWorker.controller),10000);
  navigator.serviceWorker.addEventListener('controllerchange',changed);
- try{await navigator.serviceWorker.register('/sw.js?v=50',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;changed()}catch(_){finish(null)}
+ try{await navigator.serviceWorker.register('/sw.js?v=51',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;changed()}catch(_){finish(null)}
 });
 let enrolledDepartments=[];
 loadDepartmentChoices().then(records=>{enrolledDepartments=records}).catch(()=>setStatus('Could not load saved departments on this device.'));
