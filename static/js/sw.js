@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v44';
+const CACHE='hospitality-shell-v45';
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v28';
@@ -116,6 +116,25 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==self.location.origin)return;
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
+   // Offline logout must be handled locally; never send the browser to the
+   // network-only Flask /logout route when the device has no connection.
+   if(url.pathname==='/logout'&&(self.navigator&&self.navigator.onLine===false)){
+    await clearUnlockedManagement();
+    const management=await getManagementContext();
+    const savedPath=management&&management.url?new URL(management.url,self.location.origin).pathname:'';
+    const parts=savedPath.split('/').filter(Boolean);
+    const tenantId=(parts[0]==='admin'||parts[0]==='department')?parts[1]:'';
+    const customerUrl=tenantId?new URL('/'+encodeURIComponent(tenantId),self.location.origin).href:'';
+    if(customerUrl){
+     for(const name of await caches.keys()){
+      if(!name.startsWith(PAGE_CACHE_PREFIX))continue;
+      const pageCache=await caches.open(name);
+      const customerPage=await pageCache.match(customerUrl,{ignoreSearch:true});
+      if(customerPage)return customerPage;
+     }
+    }
+    return new Response('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed out</title></head><body style="font:16px system-ui;padding:24px"><h2>Management signed out</h2><p>Offline access is locked on this device. Reconnect to finish server sign-out.</p></body></html>',{status:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+   }
    try{
     if(self.navigator&&self.navigator.onLine===false)throw new Error('Browser reports offline');
     const controller=new AbortController();
