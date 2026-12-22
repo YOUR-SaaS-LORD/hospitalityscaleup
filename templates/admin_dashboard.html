@@ -1141,6 +1141,9 @@ tr:hover {
 
     }
 
+    .hs-offline-inactive { opacity: .42 !important; filter: grayscale(1); cursor: not-allowed !important; }
+    .hs-offline-inactive-section { opacity: .55; filter: grayscale(.65); }
+
     /* =========================================================
        EMPTY STATE
     ========================================================= */
@@ -4104,10 +4107,80 @@ body { background: #c9ebfa !important; min-height: 100vh; }
 <script>
 
 /* =========================================================
+   ADMIN OFFLINE FEATURE AVAILABILITY
+========================================================= */
+function showAdminOfflineRestriction(feature) {
+    let notice = document.getElementById("hs-admin-offline-feature-notice");
+    if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "hs-admin-offline-feature-notice";
+        notice.setAttribute("role", "status");
+        notice.setAttribute("aria-live", "polite");
+        notice.style.cssText = "position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:100500;width:min(92vw,520px);padding:14px 18px;border-radius:12px;background:#fff4d6;color:#754b00;border:1px solid #e7bd55;box-shadow:0 8px 28px rgba(0,0,0,.2);font-weight:600;text-align:center";
+        document.body.appendChild(notice);
+    }
+    notice.textContent = feature + " is unavailable in Offline Mode. Reconnect to use this feature.";
+    notice.hidden = false;
+    clearTimeout(window.__hsAdminOfflineNoticeTimer);
+    window.__hsAdminOfflineNoticeTimer = setTimeout(() => { notice.hidden = true; }, 6500);
+}
+function updateAdminOfflineFeatureAvailability() {
+    const offline = !navigator.onLine;
+    [
+        ["hs-pwa-action", "Install App"],
+        ["hs-menu-qr-action", "Menu QR Code"]
+    ].forEach(([id, label]) => {
+        const control = document.getElementById(id);
+        if (!control) return;
+        control.disabled = offline;
+        control.setAttribute("aria-disabled", offline ? "true" : "false");
+        control.classList.toggle("hs-offline-inactive", offline);
+        control.title = offline ? label + " is unavailable offline. Reconnect to use it." : label;
+    });
+    [
+        ["ai", "POS"],
+        ["backup-and-restore", "Backup and Restore"]
+    ].forEach(([id, label]) => {
+        const section = document.getElementById(id);
+        if (!section) return;
+        section.toggleAttribute("inert", offline);
+        section.setAttribute("aria-disabled", offline ? "true" : "false");
+        section.classList.toggle("hs-offline-inactive-section", offline);
+    });
+    document.querySelectorAll('.sidebar-btn[data-section="ai"], .sidebar-btn[data-section="backup-and-restore"]').forEach(control => {
+        control.disabled = offline;
+        control.setAttribute("aria-disabled", offline ? "true" : "false");
+        control.classList.toggle("hs-offline-inactive", offline);
+        const label = control.dataset.section === "ai" ? "POS" : "Backup and Restore";
+        control.title = offline ? label + " is unavailable offline. Reconnect to use it." : label;
+    });
+}
+document.addEventListener("click", function(event) {
+    if (navigator.onLine) return;
+    const restricted = event.target.closest("#hs-pwa-action, #hs-menu-qr-action, [data-section='ai'], [data-section='backup-and-restore'], #backup-and-restore a, #backup-and-restore button, #backup-and-restore input");
+    if (!restricted) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const feature = restricted.id === "hs-pwa-action" ? "Install App"
+        : restricted.id === "hs-menu-qr-action" ? "Menu QR Code"
+        : (restricted.closest("#backup-and-restore") || restricted.dataset.section === "backup-and-restore") ? "Backup and Restore" : "POS";
+    showAdminOfflineRestriction(feature);
+}, true);
+window.addEventListener("offline", updateAdminOfflineFeatureAvailability);
+window.addEventListener("online", updateAdminOfflineFeatureAvailability);
+document.addEventListener("DOMContentLoaded", updateAdminOfflineFeatureAvailability);
+updateAdminOfflineFeatureAvailability();
+
+/* =========================================================
    SECTION NAVIGATION
 ========================================================= */
 
 function showSection(sectionId, clickedButton) {
+
+    if (!navigator.onLine && (sectionId === "ai" || sectionId === "backup-and-restore")) {
+        showAdminOfflineRestriction(sectionId === "ai" ? "POS" : "Backup and Restore");
+        return;
+    }
 
     const sectionGroups = {
         menu: ["menu", "add-menu"],
