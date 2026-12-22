@@ -3217,7 +3217,7 @@ function printOrder(orderId) {
   }
   document.addEventListener('click', function (event) {
     const link = event.target.closest('a[href]');
-    if (!link || !/\\/logout(?:[?#]|$)/.test(link.getAttribute('href') || '')) return;
+    if (!link || !/\/logout(?:[?#]|$)/.test(link.getAttribute('href') || '')) return;
     if (navigator.onLine) return;
     event.preventDefault();
     event.stopImmediatePropagation();
