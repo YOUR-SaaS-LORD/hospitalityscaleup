@@ -1,7 +1,7 @@
-const CACHE='hospitality-shell-v47';
+const CACHE='hospitality-shell-v48';\n// v48 refreshes the Admin template containing the local offline logout fallback.
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
-const META_CACHE='hospitality-offline-meta-v30';
+const META_CACHE='hospitality-offline-meta-v31';
 const META_KEY='/__hs_active_scope__';
 const MANAGEMENT_SCOPE_KEY='/__hs_management_scope__';
 const MANAGEMENT_AUTH_SCOPE_KEY='/__hs_management_auth_scope__';
