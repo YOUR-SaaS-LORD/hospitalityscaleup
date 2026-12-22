@@ -137,24 +137,24 @@ document.addEventListener("DOMContentLoaded", function () {
         {% if not destination %}
         <section class="hero" aria-labelledby="heroTitle">
             <div class="brand" aria-label="Sellence">
-                <span class="brand-mark" aria-hidden="true">H</span>
+                <span class="brand-mark" aria-hidden="true">S</span>
                 <span><span class="brand-name">Sellence</span><span class="brand-caption">SMART SALES · SERVICE · OPERATIONS</span></span>
             </div>
-            <p class="eyebrow">A clearer way to run your hospitality business</p>
-            <h1 id="heroTitle">Make every guest experience count.</h1>
-            <p class="hero-copy">Keep your rooms, menus, stock, orders and service moving together—so your team can focus on creating excellent guest experiences.</p>
+            <p class="eyebrow">A smarter way to sell and manage your business</p>
+            <h1 id="heroTitle">Sell smarter. Run your business better.</h1>
+            <p class="hero-copy">Bring sales, orders, inventory, payments and daily operations together in one workspace—so your team can serve customers better and grow with confidence.</p>
             <ul class="benefits">
-                <li><span class="benefit-icon" aria-hidden="true">↗</span><span>See sales and service performance at a glance.</span></li>
-                <li><span class="benefit-icon" aria-hidden="true">▤</span><span>Keep inventory, menus and supplies organized.</span></li>
-                <li><span class="benefit-icon" aria-hidden="true">✓</span><span>Manage hospitality operations from one simple workspace.</span></li>
+                <li><span class="benefit-icon" aria-hidden="true">↗</span><span>Track sales and business performance at a glance.</span></li>
+                <li><span class="benefit-icon" aria-hidden="true">▤</span><span>Keep products, inventory and supplies organized.</span></li>
+                <li><span class="benefit-icon" aria-hidden="true">✓</span><span>Manage your business operations from one simple workspace.</span></li>
             </ul>
-            <p class="hero-note">One workspace for the work that keeps your hospitality business moving.</p>
+            <p class="hero-note">One connected workspace for the work that keeps your business moving.</p>
         </section>
         {% endif %}
 
         <section class="auth-panel" aria-label="Sign in">
             <div class="card">
-                <div class="card-mark" aria-hidden="true">H</div>
+                <div class="card-mark" aria-hidden="true">S</div>
                 <p class="eyebrow">{{ 'Get started' if setup_mode else ('Management' if destination else 'Welcome back') }}</p>
                 <h2>{{ 'Set up your admin account' if setup_mode else ('Sign in to management' if destination else 'Sign in to continue') }}</h2>
                 <p class="login-copy">{{ 'Create the administrator account for this business.' if setup_mode else ('Enter administrator or department credentials to manage this business.' if destination else 'Sign in to manage your business workspace.') }}</p>
