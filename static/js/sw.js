@@ -91,7 +91,12 @@ self.addEventListener('fetch',event=>{
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
    try{
-    const res=await fetch(req);
+    const controller=new AbortController();
+    const networkRequest=fetch(new Request(req,{signal:controller.signal}));
+    let timeoutId;
+    const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('Navigation network timeout'))},2500)});
+    let res;
+    try{res=await Promise.race([networkRequest,timeout])}finally{clearTimeout(timeoutId)}
     const type=(res.headers.get('content-type')||'').toLowerCase();
     const scope=res.headers.get('X-HS-Offline-Scope')||'';
     if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){
@@ -99,6 +104,12 @@ self.addEventListener('fetch',event=>{
      const parts=scope.split(':');
      if(['admin','department'].includes((parts[2]||'').toLowerCase()))await setManagementContext(scope,url.pathname+url.search);
      const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone());
+     if(/^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)){
+      for(const name of await caches.keys()){
+       if(!name.startsWith(PAGE_CACHE_PREFIX)||name===scopeCacheName(scope))continue;
+       const previous=await caches.open(name);await previous.delete(req,{ignoreSearch:true});
+      }
+     }
     }
     return res;
    }catch(networkError){
@@ -173,15 +184,6 @@ self.addEventListener('fetch',event=>{
 
  if((req.headers.get('Accept')||'').includes('text/html')){
   event.respondWith((async()=>{const res=await fetch(req);const scope=res.headers.get('X-HS-Offline-Scope')||'';const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){await setActiveScope(scope);const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone())}return res})());return;
- }
-
- if(req.destination==='image'||(req.headers.get('Accept')||'').includes('image/')){
-  event.respondWith((async()=>{
-   const scope=await getActiveScope();
-   const cache=await caches.open(scope?scopeCacheName(scope):CACHE);
-   try{const res=await fetch(req);if(res.ok&&res.type!=='opaque')await cache.put(req,res.clone());return res}
-   catch(error){const hit=await cache.match(req,{ignoreSearch:false})||await cache.match(req,{ignoreSearch:true});if(hit)return hit;throw error}
-  })());return;
  }
 
  if(url.pathname.startsWith('/static/')){
