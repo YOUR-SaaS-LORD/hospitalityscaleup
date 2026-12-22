@@ -32,24 +32,15 @@
  const publishOfflineEntitlement=registration=>{const worker=registration&&(registration.active||registration.waiting||registration.installing);if(worker){worker.postMessage({type:'HS_OFFLINE_ENTITLEMENT',enabled:offlineAllowed});worker.postMessage({type:'HS_OFFLINE_CONTEXT',scope:scope()});}};
  const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
  const isManagementDashboard=()=>/^\/(?:admin|department)\/[^/]+\/dashboard\/?$/.test(location.pathname);
- const isSafeManagementAction=url=>url.origin===location.origin&&(
-  /^\/(?:un)?mark_order_served\/[^/]+\/?$/.test(url.pathname)||
-  /^\/admin\/[^/]+\/update_stock_buying_price\/\d+\/?$/.test(url.pathname)||
-  /^\/admin\/[^/]+\/add_menu_item\/?$/.test(url.pathname)
- );
+ const isSafeManagementAction=url=>url.origin===location.origin&&/^\/department\/[^/]+\/(?!login(?:\/|$)|logout(?:\/|$))[^?]*$/.test(url.pathname);
  async function queueManagementForm(form){
   const url=new URL(form.action||location.href,location.href);
-  // Queue only bounded, non-destructive management changes that are safe to replay.
-  // Deletions, payments, account credentials, backups and file uploads stay online-only.
-  if(!isSafeManagementAction(url))return false;
-  const body=new FormData(form);
-  const entries=Array.from(body.entries()).filter(x=>!(x[1] instanceof File&&!x[1].name));
-  if(entries.some(x=>typeof x[1]!=='string')){message('This change includes a file and must be submitted online.');return true;}
+  if(String(form.method||'post').toLowerCase()!=='post'||!isSafeManagementAction(url))return false;
+  const entries=Array.from(new FormData(form).entries());
   if(!scope())throw new Error('Business workspace is not identified.');
   const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
   entries.push(['_hs_offline_event_id',id]);
   await putManagement({id,scope:scope(),url:url.href,entries,createdAt:new Date().toISOString()});
-  message('Change saved on this device. It will sync when internet returns.');
   return true;
  }
  async function syncManagement(){
@@ -58,7 +49,7 @@
   for(const item of items.filter(x=>x.scope===scope()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt))){
    try{
     const body=new FormData();item.entries.forEach(([k,v])=>body.append(k,v));
-    const response=await fetch(item.url,{method:'POST',body,credentials:'same-origin',redirect:'follow',headers:{'Accept':'text/html,application/json','X-Requested-With':'XMLHttpRequest'}});
+    const response=await fetch(item.url,{method:'POST',body,credentials:'same-origin',redirect:'follow',headers:{'Accept':'text/html,application/json','X-Requested-With':'XMLHttpRequest','X-HS-Offline-Event-ID':item.id}});
     if(response.url.includes('/login')||response.url.includes('/gateway')){message('Sign in online to synchronize saved Management changes. They remain on this device.');return;}
     if(!response.ok){message('A saved Management change needs attention. It remains on this device.');return;}
     await delManagement(item.id);
@@ -132,10 +123,20 @@
  document.addEventListener('submit',async event=>{
   const form=event.target;if(!form||navigator.onLine)return;
   if(form.id!=='orderForm'){
-   // Management actions are deliberately online-only. Stop the browser navigation
-   // and explain the limitation in-app instead of showing a network error page.
-   if(/^\/(?:admin|department)\/[^/]+(?:\/|$)/.test(location.pathname)){
+   if(/^\/department\/[^/]+(?:\/|$)/.test(location.pathname)){
     event.preventDefault();event.stopImmediatePropagation();
+    try{
+     const queued=await queueManagementForm(form);
+     if(queued)message('Department action saved on this device. It will sync when internet returns.',9000);
+     else message('This department action could not be queued. Your entries are still on screen; reconnect and submit again.',10000);
+    }catch(error){message('Could not save this department action offline: '+(error.message||'storage error')+'. Your entries are still on screen.',10000)}
+   }else if(/^\/admin\/[^/]+(?:\/|$)/.test(location.pathname)){
+    event.preventDefault();event.stopImmediatePropagation();
+    message('Admin actions require an internet connection. Admin remains online-only.',10000);
+   }
+   return;
+  }
+  event.preventDefault();event.stopImmediatePropagation();
     message('Management actions require an internet connection. Your changes have not been submitted. Reconnect and submit again.',10000);
    }
    return;
