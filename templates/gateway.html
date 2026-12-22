@@ -264,5 +264,13 @@ body.management-login .customer-return-link:hover {
 })();
 </script>
 
+<script>
+(function(){
+ if(!('serviceWorker' in navigator))return;
+ navigator.serviceWorker.register('/sw.js?v=41',{updateViaCache:'none'}).then(function(){
+  return navigator.serviceWorker.ready;
+ }).catch(function(){});
+})();
+</script>
 </body>
 </html>
