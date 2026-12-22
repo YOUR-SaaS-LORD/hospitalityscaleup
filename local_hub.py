@@ -1,4 +1,4 @@
-"""HospitalityScaleUp Local Hub: tenant-isolated LAN order intake and cloud relay."""
+"""Sellence Local Hub: tenant-isolated LAN order intake and cloud relay."""
 from __future__ import annotations
 
 import hmac
@@ -148,7 +148,7 @@ def download_lan_root_certificate():
     """Serve the public local CA certificate so phones can trust the hub HTTPS endpoint."""
     if not ROOT_CERT_PATH.is_file():
         return jsonify(success=False, error="The Local Hub HTTPS certificate is not ready yet."), 503
-    response = send_file(ROOT_CERT_PATH, mimetype="application/x-x509-ca-cert", as_attachment=True, download_name="HospitalityScaleUp-Local-Hub-Root-CA.crt")
+    response = send_file(ROOT_CERT_PATH, mimetype="application/x-x509-ca-cert", as_attachment=True, download_name="Sellence-Local-Hub-Root-CA.crt")
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -167,7 +167,7 @@ def health():
             catalog_updated_at = row["updated_at"]
     return jsonify(
         success=configured,
-        service="HospitalityScaleUp Local Hub",
+        service="Sellence Local Hub",
         tenant_id=TENANT_ID,
         cloud_sync_configured=bool(CLOUD_SYNC_TOKEN),
         catalog_ready=catalog_ready,
@@ -402,7 +402,7 @@ def advertise_lan_service():
         zeroconf = Zeroconf(ip_version=IPVersion.V4Only)
         current_addresses = None
         server_name = LAN_HOSTNAME.rstrip(".") + "."
-        service_name = "HospitalityScaleUp Local Hub._https._tcp.local."
+        service_name = "Sellence Local Hub._https._tcp.local."
         while True:
             try:
                 candidates = set()
