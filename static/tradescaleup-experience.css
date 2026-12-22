@@ -1,4 +1,4 @@
-/* HospitalityScaleUp operations UI: shared spacing, type, surfaces, and responsive controls. */
+/* Sellence operations UI: shared spacing, type, surfaces, and responsive controls. */
 :root {
   --ts-bg: #dbeafe;
   --ts-surface: #fff;
@@ -49,7 +49,7 @@ body:has(.module-tabs) { padding: 0 !important; }
   border: 0 !important; border-right: 1px solid #263a4b !important; border-radius: 0 !important;
   background: #142636 !important; color: #e5edf2 !important; box-shadow: 8px 0 28px rgba(16,35,50,.08) !important;
 }
-.module-tabs::before { content: "HospitalityScaleUp"; display: block; margin: 1px 10px 26px; color: #fff; font-size: 19px; font-weight: 750; letter-spacing: -.035em; }
+.module-tabs::before { content: "Sellence"; display: block; margin: 1px 10px 26px; color: #fff; font-size: 19px; font-weight: 750; letter-spacing: -.035em; }
 .module-tabs .sidebar-divider { display: block !important; flex: 0 0 auto !important; width: auto !important; height: auto !important; margin: 7px 10px 3px !important; padding: 0 !important; background: none !important; }
 .module-tabs .sidebar-divider::after { display: block; color: #8da1b0; font-size: 10px; font-weight: 750; letter-spacing: .1em; }
 .module-tabs > .sidebar-divider:first-of-type::after { content: "WORKSPACE"; }
