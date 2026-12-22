@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v37';
+const CACHE='hospitality-shell-v38';
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v28';
@@ -137,9 +137,9 @@ self.addEventListener('fetch',event=>{
     const isManagementPath=/^\/(?:admin|department)\/[^/]+(?:\/.*)?$/.test(url.pathname);
     // Legacy gateway links may omit destination=management. If management
     // was enrolled on this device, an offline gateway visit must show verifier.
-    const isManagementEntry=url.pathname==='/gateway'&&(
-      url.searchParams.get('destination')==='management'||!!(management&&management.scope)
-    );
+    // Every offline visit to the management gateway must show the local
+    // verifier, never the online username/password login panel.
+    const isManagementEntry=url.pathname==='/gateway';
     const isManagement=isManagementPath||isManagementEntry;
     if(isManagement){
       // Admin is deliberately unavailable offline. Only department credentials
@@ -148,7 +148,7 @@ self.addEventListener('fetch',event=>{
       const permitParts=permit&&typeof permit.scope==='string'?permit.scope.split(':'):[];
       const requiredScope=permit&&permit.scope;
       const savedParts=management&&management.scope?management.scope.split(':'):[];
-      const managementRole=isManagementEntry?(savedParts[2]||permitParts[2]||'').toLowerCase():managementParts[1];
+      const managementRole=isManagementEntry?'department':managementParts[1];
       const managementTenant=isManagementEntry?(url.searchParams.get('tenant_id')||savedParts[0]||permitParts[0]||''):managementParts[2];
       if(managementRole==='admin'){
         await clearUnlockedManagement();
