@@ -24,7 +24,7 @@
   r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);
   tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)};
  }));
- const scope=()=>window.HS_OFFLINE_SCOPE||'';
+ const scope=()=>window.HS_OFFLINE_SCOPE||(function(){try{return sessionStorage.getItem('HS_OFFLINE_SCOPE')||''}catch(_){return ''}})();
  let messageTimer=null;
  const planFeatures=window.HS_PLAN_FEATURES||{};
  const offlineAllowed=planFeatures.offline_mode===true;
