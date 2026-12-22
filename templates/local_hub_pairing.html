@@ -15,7 +15,7 @@
 <p>This page prepares a private Local Hub installation for this business. The installer generates and stores the tenant-specific cloud and device credentials automatically. Keep the downloaded setup ZIP private; it contains access credentials.</p>
 <h2>1. Install the hub on the Windows computer</h2>
 <p>Download the business-specific setup bundle. On the always-on Windows computer, extract the ZIP, double-click <strong>Install-Local-Hub.bat</strong>. Approve the single Windows administrator prompt. The installer will install Python and Caddy automatically if needed. The installer configures the hub, HTTPS, LAN discovery and automatic startup.</p>
-<p><a href="{{ url_for('local_hub_installer_bundle', tenant_id=tenant_id) }}">Download Windows Local Hub installer</a></p>
+<p><a href="{{ url_for('local_hub_installer_bundle', tenant_id=tenant_id) }}">Download Windows Local Hub installer</a></p>\n<p id="hsLocalHubOfflineNotice" class="hint" role="status" aria-live="polite" hidden>Local Hub installation and QR setup require an internet connection. This page is available offline for reference only.</p>
 <h2>2. One-time device security setup</h2>
 <p>Each device must trust the business's private HTTPS certificate. While connected to the business Wi-Fi, open this address on the device:</p>
 <pre>http://hospitality-hub.local/setup/root.crt</pre>
@@ -40,6 +40,38 @@
 </div>
 <p class="hint"><strong>Normal setup per device:</strong> (1) install/trust the certificate once, (2) scan that device's customer or department QR once. Afterward, open HospitalityScaleUp normally; neither QR should be needed again unless browser data is cleared, the device is reset, or its pairing credentials are rotated. Keep the Windows computer and Wi-Fi router powered on. The hub is private to this business; never share a department QR with customers or another department.</p>
 <p><a href="{{ url_for('admin_dashboard', tenant_id=tenant_id) }}">Return to management</a></p>
+<script>
+(function () {
+  const installer = document.querySelector('a[href*="/local-hub/installer"]');
+  const notice = document.getElementById('hsLocalHubOfflineNotice');
+  function updateLocalHubOfflineState() {
+    const offline = !navigator.onLine;
+    if (installer) {
+      installer.setAttribute('aria-disabled', offline ? 'true' : 'false');
+      installer.style.opacity = offline ? '.45' : '1';
+      installer.style.cursor = offline ? 'not-allowed' : 'pointer';
+      installer.title = offline ? 'Installation is unavailable offline. Reconnect to download the installer.' : 'Download Windows Local Hub installer';
+    }
+    if (notice) notice.hidden = !offline;
+  }
+  document.addEventListener('click', function (event) {
+    if (!installer || !event.target.closest('a[href*="/local-hub/installer"]') || navigator.onLine) return;
+    event.preventDefault();
+    if (notice) { notice.hidden = false; notice.scrollIntoView({block:'nearest'}); }
+  }, true);
+  document.querySelectorAll('img[src*="/local-hub/qr/"]').forEach(function (img) {
+    img.addEventListener('error', function () {
+      const fallback = document.createElement('p');
+      fallback.className = 'hint';
+      fallback.textContent = 'QR image requires an internet connection. Reconnect to load the secure QR code.';
+      img.replaceWith(fallback);
+    }, {once:true});
+  });
+  window.addEventListener('online', updateLocalHubOfflineState);
+  window.addEventListener('offline', updateLocalHubOfflineState);
+  updateLocalHubOfflineState();
+})();
+</script>
 </main>
 </body>
 </html>
