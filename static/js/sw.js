@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v40';
+const CACHE='hospitality-shell-v41';
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v28';
