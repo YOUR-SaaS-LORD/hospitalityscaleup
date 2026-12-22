@@ -226,7 +226,14 @@ self.addEventListener('fetch',event=>{
  }
 
  if((req.headers.get('Accept')||'').includes('text/html')){
-  event.respondWith((async()=>{const res=await fetch(req);const scope=res.headers.get('X-HS-Offline-Scope')||'';const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){await setActiveScope(scope);const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone())}return res})());return;
+  event.respondWith((async()=>{const res=await fetch(req);const scope=res.headers.get('X-HS-Offline-Scope')||'';const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){
+   const role=(scope.split(':')[2]||'').toLowerCase();
+   if(role==='admin'||url.pathname.startsWith('/admin/')){
+    const c=await caches.open(scopeCacheName(scope));await c.delete(req);
+   }else{
+    await setActiveScope(scope);const c=await caches.open(scopeCacheName(scope));await c.put(req,res.clone());
+   }
+  }return res})());return;
  }
 
  if(url.pathname.startsWith('/static/')){
