@@ -32,7 +32,7 @@
  const publishOfflineEntitlement=registration=>{const worker=registration&&(registration.active||registration.waiting||registration.installing);if(worker){worker.postMessage({type:'HS_OFFLINE_ENTITLEMENT',enabled:offlineAllowed});worker.postMessage({type:'HS_OFFLINE_CONTEXT',scope:scope()});}};
  const message=(txt,timeout=6000)=>{let el=document.getElementById('hs-offline-status');if(!el){el=document.createElement('div');el.id='hs-offline-status';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#e8f8ef;color:#14532d;text-align:center;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.16)';document.body.append(el)}el.textContent=txt;el.hidden=false;if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>{el.hidden=true;},timeout)};
  const isManagementDashboard=()=>/^\/(?:admin|department)\/[^/]+\/dashboard\/?$/.test(location.pathname);
- const isSafeManagementAction=url=>url.origin===location.origin&&/^\/department\/[^/]+\/(?!login(?:\/|$)|logout(?:\/|$))[^?]*$/.test(url.pathname);
+ const isSafeManagementAction=url=>url.origin===location.origin&&!/\/(?:login|logout)(?:\/|$)/i.test(url.pathname);
  async function queueManagementForm(form){
   const url=new URL(form.action||location.href,location.href);
   if(String(form.method||'post').toLowerCase()!=='post'||!isSafeManagementAction(url))return false;
