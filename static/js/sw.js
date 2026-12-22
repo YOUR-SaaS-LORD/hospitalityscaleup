@@ -1,4 +1,4 @@
-const CACHE='hospitality-shell-v34';
+const CACHE='hospitality-shell-v35';
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v28';
@@ -91,10 +91,11 @@ self.addEventListener('fetch',event=>{
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
    try{
+    if(self.navigator&&self.navigator.onLine===false)throw new Error('Browser reports offline');
     const controller=new AbortController();
     const networkRequest=fetch(new Request(req,{signal:controller.signal}));
     let timeoutId;
-    const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('Navigation network timeout'))},700)});
+    const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('Navigation network timeout'))},300)});
     let res;
     try{res=await Promise.race([networkRequest,timeout])}finally{clearTimeout(timeoutId)}
     const type=(res.headers.get('content-type')||'').toLowerCase();
