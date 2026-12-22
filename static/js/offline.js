@@ -175,7 +175,7 @@
    return;
   }
   if(String(form.method||'get').toLowerCase()!=='post')return;
-  if(/^\\/department\\/[^/]+(?:\\/|$)/.test(location.pathname)){
+  if(/^\/department\\/[^/]+(?:\\/|$)/.test(location.pathname)){
    event.preventDefault();
    event.stopImmediatePropagation();
    try{
@@ -187,7 +187,7 @@
    }
    return;
   }
-  if(/^\\/admin\\/[^/]+(?:\\/|$)/.test(location.pathname)){
+  if(/^\/admin\\/[^/]+(?:\\/|$)/.test(location.pathname)){
    event.preventDefault();
    event.stopImmediatePropagation();
    message('Admin actions require an internet connection. Admin remains online-only.',10000);
