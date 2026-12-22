@@ -149,40 +149,49 @@
  }
  if(offlineAllowed){
  document.addEventListener('submit',async event=>{
-  const form=event.target;if(!form||navigator.onLine)return;
-  if(form.id!=='orderForm'){
-   if(String(form.method||'get').toLowerCase()!=='post')return;
-   if(/^\/department\/[^/]+(?:\/|$)/.test(location.pathname)){
-    event.preventDefault();event.stopImmediatePropagation();
-    try{
-     const queued=await queueManagementForm(form);
-     if(queued)message('Department action saved on this device. It will sync when internet returns.',9000);
-     else message('This department action could not be queued. Your entries are still on screen; reconnect and submit again.',10000);
-    }catch(error){message('Could not save this department action offline: '+(error.message||'storage error')+'. Your entries are still on screen.',10000)}
-   }else if(/^\/admin\/[^/]+(?:\/|$)/.test(location.pathname)){
-    event.preventDefault();event.stopImmediatePropagation();
-    message('Admin actions require an internet connection. Admin remains online-only.',10000);
-   }
-   return;
-  }
-  event.preventDefault();event.stopImmediatePropagation();
-    message('Management actions require an internet connection. Your changes have not been submitted. Reconnect and submit again.',10000);
-   }
-   return;
-  }
-  event.preventDefault();event.stopImmediatePropagation();
-  try{
-   if(window.HospitalityLocalHub && window.HospitalityLocalHub.isPaired()){
-    try{
-     const accepted=await window.HospitalityLocalHub.submitForm(form);
-     if(accepted){
-      message('Order received by the business Local Hub. Departments on the business network can see it now; cloud confirmation will follow when internet returns.');
-      form.reset();if(window.HS_CLEAR_CART)window.HS_CLEAR_CART();return;
+  const form=event.target;
+  if(!form||navigator.onLine)return;
+  if(form.id==='orderForm'){
+   event.preventDefault();
+   event.stopImmediatePropagation();
+   try{
+    if(window.HospitalityLocalHub&&window.HospitalityLocalHub.isPaired()){
+     try{
+      const accepted=await window.HospitalityLocalHub.submitForm(form);
+      if(accepted){
+       message('Order received by the business Local Hub. Departments on the business network can see it now; cloud confirmation will follow when internet returns.');
+       form.reset();
+       if(window.HS_CLEAR_CART)window.HS_CLEAR_CART();
+       return;
+      }
+     }catch(hubError){
+      message('Local Hub unavailable. Saving this order on this device until a connection is available.');
      }
-    }catch(hubError){message('Local Hub unavailable. Saving this order on this device until a connection is available.');}
+    }
+    await queueForm(form);
+   }catch(error){
+    message('Could not save order offline: '+(error.message||'storage error')+'. Your entries have been kept.',10000);
    }
-   await queueForm(form);
-  }catch(e){message('Could not save order offline: '+e.message+' Your entries have been kept.')}
+   return;
+  }
+  if(String(form.method||'get').toLowerCase()!=='post')return;
+  if(/^\\/department\\/[^/]+(?:\\/|$)/.test(location.pathname)){
+   event.preventDefault();
+   event.stopImmediatePropagation();
+   try{
+    const queued=await queueManagementForm(form);
+    if(queued)message('Department action saved on this device. It will sync when internet returns.',9000);
+    else message('This department action could not be queued. Your entries are still on screen; reconnect and submit again.',10000);
+   }catch(error){
+    message('Could not save this department action offline: '+(error.message||'storage error')+'. Your entries are still on screen.',10000);
+   }
+   return;
+  }
+  if(/^\\/admin\\/[^/]+(?:\\/|$)/.test(location.pathname)){
+   event.preventDefault();
+   event.stopImmediatePropagation();
+   message('Admin actions require an internet connection. Admin remains online-only.',10000);
+  }
  },true);
  window.addEventListener('online',()=>{sync();syncManagement();warmLinkedPages();warmPageImages()});
  document.addEventListener('DOMContentLoaded',()=>{
