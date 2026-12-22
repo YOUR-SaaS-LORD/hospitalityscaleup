@@ -156,14 +156,14 @@
  },true);
  window.addEventListener('online',()=>{sync();syncManagement();warmLinkedPages();warmPageImages()});
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=40',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=41',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();syncManagement();warmLinkedPages();warmPageImages();}
  });
  if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});navigator.serviceWorker.ready.then(publishOfflineEntitlement).catch(()=>{});}
  window.HospitalityOffline={sync,queueForm,syncManagement,queueManagementForm};
  }
- if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=40',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
+ if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=41',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
 
  window.addEventListener('offline',()=>{
   if(!offlineAllowed)message('Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000);
@@ -174,7 +174,8 @@
  // Prepare a device-local verifier after a normal online management sign-in.
  // The password is never written to storage; only a PBKDF2-derived verifier is retained.
  async function enrollManagementOfflineCredential(){
-  if(!offlineAllowed||!navigator.onLine||!/^\/(?:admin|department)\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
+  // Only department workspaces receive offline credentials. Admin is never enrolled.
+  if(!offlineAllowed||!navigator.onLine||!/^\/department\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
   const pending=sessionStorage.getItem('hs_offline_pending_credential');
   if(!pending)return;
   sessionStorage.removeItem('hs_offline_pending_credential');
