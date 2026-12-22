@@ -267,15 +267,22 @@ body.management-login .customer-return-link:hover {
 <script>
 (function(){
  if(!('serviceWorker' in navigator))return;
- var key='hs_gateway_sw_control_refresh_v42';
- navigator.serviceWorker.register('/sw.js?v=42',{updateViaCache:'none'}).then(function(reg){
-  return navigator.serviceWorker.ready.then(function(){
-   if(!navigator.serviceWorker.controller&&!sessionStorage.getItem(key)){
-    sessionStorage.setItem(key,'1');
-    location.reload();
-   }
-  });
- }).catch(function(){});
+ var key='hs_gateway_sw_control_refresh_v43';
+ function reloadOnceControlled(){
+  if(!navigator.serviceWorker.controller)return;
+  if(sessionStorage.getItem(key))return;
+  sessionStorage.setItem(key,'1');
+  location.reload();
+ }
+ // Register from the gateway itself so the worker controls this entry page.
+ navigator.serviceWorker.addEventListener('controllerchange',reloadOnceControlled);
+ navigator.serviceWorker.register('/sw.js?v=43',{scope:'/',updateViaCache:'none'}).then(function(reg){
+  return reg.update().catch(function(){});
+ }).catch(function(error){
+  // Keep the page usable online; the verifier is only available once the
+  // service worker has successfully installed and controls this page.
+  console.warn('HospitalityScaleUp offline verifier registration failed',error);
+ });
 })();
 </script>
 </body>
