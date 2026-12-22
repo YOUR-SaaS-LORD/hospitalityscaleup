@@ -7,6 +7,21 @@ const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';r
 const canonical=o=>JSON.stringify(Object.keys(o).sort().reduce((a,k)=>(a[k]=o[k],a),{}));
 const equal=(a,b)=>{if(a.length!==b.length)return false;let x=0;for(let i=0;i<a.length;i++)x|=a[i]^b[i];return x===0};
 const openDB=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('hospitalityscaleup-management-auth',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+const loadDepartmentChoices=async()=>{
+ const db=await openDB();
+ const records=await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readonly'),r=tx.objectStore('credentials').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
+ db.close();
+ const tenant=(document.body.dataset.tenant||'').trim();
+ const valid=records.filter(x=>x.lease&&x.lease.tenant_id===tenant&&x.lease.role==='department');
+ const select=document.createElement('select');select.id='hsOfflineDepartment';select.required=true;select.style.cssText='display:block;width:100%;min-height:50px;padding:11px 13px;border:1px solid #b9c4d2;border-radius:9px;background:#fff;color:#172033;font:inherit';
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose department';placeholder.disabled=true;placeholder.selected=true;select.appendChild(placeholder);
+ const seen=new Set();
+ valid.forEach(x=>{const d=String(x.lease.department||'general').trim().toLowerCase();const u=String(x.lease.username||'');const key=d+'|'+u;if(seen.has(key))return;seen.add(key);const option=document.createElement('option');option.value=key;option.textContent=d.replace(/(^|\\s)\\S/g,s=>s.toUpperCase())+' — '+u;select.appendChild(option)});
+ const hidden=document.getElementById('hsOfflineDestination');
+ if(hidden){const label=document.createElement('label');label.htmlFor=select.id;label.textContent='Department';label.style.cssText='display:block;font-weight:650;margin:14px 0 7px';hidden.replaceWith(label,select)}
+ return valid;
+};
+
 const ensureWorkerController=()=>new Promise(async(resolve,reject)=>{
  if(navigator.serviceWorker&&navigator.serviceWorker.controller)return resolve(navigator.serviceWorker.controller);
  if(!('serviceWorker'in navigator))return reject(new Error('This browser does not support offline verification.'));
@@ -17,18 +32,23 @@ const ensureWorkerController=()=>new Promise(async(resolve,reject)=>{
  navigator.serviceWorker.addEventListener('controllerchange',changed);
  try{await navigator.serviceWorker.register('/sw.js?v=45',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;changed()}catch(_){finish(null)}
 });
+let enrolledDepartments=[];
+loadDepartmentChoices().then(records=>{enrolledDepartments=records}).catch(()=>setStatus('Could not load saved departments on this device.'));
 form.addEventListener('submit',async e=>{
  e.preventDefault();const button=form.querySelector('button[type="submit"]');button.disabled=true;setStatus('Verifying saved credentials…');
  const username=document.getElementById('hsOfflineUsername').value.trim();
  const password=document.getElementById('hsOfflinePassword').value;
- const role=document.getElementById('hsOfflineDestination').value;
+ const choice=document.getElementById('hsOfflineDepartment');
+ const selected=(choice&&choice.value||'').split('|');
+ const selectedDepartment=selected[0]||'';
+ const selectedUsername=selected[1]||'';
+ const role='department';
  const tenant=(document.body.dataset.tenant||'').trim();
  try{
-  if(!tenant||role!=='department')throw new Error('Offline destination information is missing. Reconnect and prepare this destination first.');
-  const db=await openDB();
-  const records=await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readonly'),r=tx.objectStore('credentials').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
-  db.close();
-  const record=records.find(x=>x.lease&&x.lease.username===username&&x.lease.tenant_id===tenant&&x.lease.role===role);
+  if(!tenant||!selectedDepartment||!selectedUsername)throw new Error('Choose a department that has been prepared on this device.');
+  if(username!==selectedUsername)throw new Error('The selected department is enrolled for '+selectedUsername+'. Enter that username.');
+  const records=enrolledDepartments.length?enrolledDepartments:await loadDepartmentChoices();
+  const record=records.find(x=>x.lease&&String(x.lease.department||'general').trim().toLowerCase()===selectedDepartment&&x.lease.username===username&&x.lease.tenant_id===tenant&&x.lease.role===role);
   if(!record)throw new Error('This destination has not been prepared for that username on this device. Sign in to this destination online once.');
   const lease=record.lease;
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
