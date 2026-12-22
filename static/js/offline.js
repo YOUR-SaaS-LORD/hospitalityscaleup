@@ -204,9 +204,10 @@
     (document.body||document.documentElement).appendChild(updateGate);
    };
    const hideUpdateGate=()=>{if(updateGate){updateGate.remove();updateGate=null;}};
+   let reloadingForWorker=false;
    navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(!navigator.onLine)return;
-    try{if(sessionStorage.getItem('hs_sw_update_reloaded')==='1'){sessionStorage.removeItem('hs_sw_update_reloaded');return;}sessionStorage.setItem('hs_sw_update_reloaded','1');}catch(_){}
+    if(!navigator.onLine||reloadingForWorker)return;
+    reloadingForWorker=true;
     location.reload();
    });
    navigator.serviceWorker.register('/sw.js?v=50',{scope:'/',updateViaCache:'none'}).then(async reg=>{
