@@ -46,7 +46,7 @@
  async function queueDepartmentFetch(input,init){
   const url=new URL(typeof input==='string'?input:input.url,location.href);
   const method=String((init&&init.method)||(typeof input!=='string'&&input.method)||'GET').toUpperCase();
-  if(navigator.onLine||!/^\/department\/[^/]+(?:\/|$)/.test(location.pathname)||method!=='POST'||url.origin!==location.origin||/\/(?:login|logout)(?:\/|$)/i.test(url.pathname))return null;
+  if(navigator.onLine||!/^\/(?:department|admin)\/[^/]+(?:\/|$)/.test(location.pathname)||method!=='POST'||url.origin!==location.origin||/\/(?:login|logout)(?:\/|$)/i.test(url.pathname))return null;
   const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
   const headers=new Headers((init&&init.headers)||(typeof input!=='string'&&input.headers)||{});
   const body=init&&Object.prototype.hasOwnProperty.call(init,'body')?init.body:null;
@@ -175,7 +175,7 @@
    return;
   }
   if(String(form.method||'get').toLowerCase()!=='post')return;
-  if(location.pathname.indexOf('/department/')===0){
+  if(location.pathname.indexOf('/department/')===0||location.pathname.indexOf('/admin/')===0){
    event.preventDefault();
    event.stopImmediatePropagation();
    try{
@@ -187,15 +187,10 @@
    }
    return;
   }
-  if(location.pathname.indexOf('/admin/')===0){
-   event.preventDefault();
-   event.stopImmediatePropagation();
-   message('Admin actions require an internet connection. Admin remains online-only.',10000);
-  }
  },true);
  window.addEventListener('online',()=>{sync();syncManagement();warmLinkedPages();warmPageImages()});
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=46',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=47',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();syncManagement();warmLinkedPages();warmPageImages();}
  });
@@ -214,7 +209,7 @@
  // The password is never written to storage; only a PBKDF2-derived verifier is retained.
  async function enrollManagementOfflineCredential(){
   // Only department workspaces receive offline credentials. Admin is never enrolled.
-  if(!offlineAllowed||!navigator.onLine||!/^\/department\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
+  if(!offlineAllowed||!navigator.onLine||!/^\/(?:department|admin)\/[^/]+\/dashboard\/?$/.test(location.pathname))return;
   const pending=sessionStorage.getItem('hs_offline_pending_credential');
   if(!pending)return;
   sessionStorage.removeItem('hs_offline_pending_credential');
