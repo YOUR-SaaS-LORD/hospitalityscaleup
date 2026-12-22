@@ -50,7 +50,7 @@ form.addEventListener('submit',async e=>{
   if(!tenant||(role==='department'&&!selectedDepartment))throw new Error('Choose a saved destination on this device.');
   if(!username)throw new Error('Enter your department username.');
   const records=enrolledDepartments.length?enrolledDepartments:await loadDepartmentChoices();
-  const record=records.find(x=>x.lease&&String(x.lease.department||'general').trim().toLowerCase()===selectedDepartment&&String(x.lease.username||'').toLowerCase()===username.toLowerCase()&&x.lease.tenant_id===tenant&&x.lease.role===role);
+  const record=records.find(x=>x.lease&&(role==='admin'||String(x.lease.department||'general').trim().toLowerCase()===selectedDepartment)&&String(x.lease.username||'').toLowerCase()===username.toLowerCase()&&x.lease.tenant_id===tenant&&x.lease.role===role);
   if(!record)throw new Error('This destination has not been prepared for that username on this device. Sign in to this destination online once.');
   const lease=record.lease;
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
