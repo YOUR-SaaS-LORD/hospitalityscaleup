@@ -61,6 +61,13 @@ async function setManagementContext(scope,url){if(!scope||!url)return;const c=aw
 async function setManagementAuthContext(scope,url){if(!scope||!url)return;const c=await caches.open(META_CACHE);const role=(scope.split(':')[2]||'').toLowerCase();if(role==='admin'||role==='department')await c.put(managementAuthKey(role),new Response(scope));await c.put(MANAGEMENT_AUTH_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_SCOPE_KEY,new Response(scope));await c.put(MANAGEMENT_URL_KEY,new Response(url))}
 async function getManagementAuthScope(role){try{const c=await caches.open(META_CACHE),r=await c.match(managementAuthKey(role))||await c.match(MANAGEMENT_AUTH_SCOPE_KEY);return r?await r.text():''}catch(_){return ''}}
 async function getManagementContext(){try{const c=await caches.open(META_CACHE),s=await c.match(MANAGEMENT_SCOPE_KEY),u=await c.match(MANAGEMENT_URL_KEY);return s&&u?{scope:await s.text(),url:await u.text()}:null}catch(_){return null}}
+async function cacheAdminResponse(cache,request,response,scope){
+ const headers=new Headers(response.headers);
+ headers.set('X-HS-Offline-Cache','private');
+ headers.set('X-HS-Offline-Scope',scope);
+ const stored=new Response(response.clone().body,{status:response.status,statusText:response.statusText,headers});
+ await cache.put(request,stored);
+}
 async function setUnlockedManagement(scope,expires){const c=await caches.open(META_CACHE);await c.put(UNLOCK_SCOPE_KEY,new Response(scope));await c.put(UNLOCK_EXPIRY_KEY,new Response(String(expires)));unlockedManagementScope=scope;managementUnlockExpires=expires}
 async function getUnlockedManagement(){try{const c=await caches.open(META_CACHE),s=await c.match(UNLOCK_SCOPE_KEY),e=await c.match(UNLOCK_EXPIRY_KEY);if(!s||!e)return null;const scope=await s.text(),expires=Number(await e.text());if(!Number.isFinite(expires)||expires<=Date.now())return null;return {scope,expires}}catch(_){return null}}
 async function clearUnlockedManagement(){const c=await caches.open(META_CACHE);await c.delete(UNLOCK_SCOPE_KEY);await c.delete(UNLOCK_EXPIRY_KEY);unlockedManagementScope='';managementUnlockExpires=0}
@@ -144,6 +151,16 @@ self.addEventListener('fetch',event=>{
     try{res=await Promise.race([networkRequest,timeout])}finally{clearTimeout(timeoutId)}
     const type=(res.headers.get('content-type')||'').toLowerCase();
     const scope=res.headers.get('X-HS-Offline-Scope')||'';
+    const adminContext=await getManagementContext();
+    if(url.pathname.startsWith('/admin/')&&adminContext){
+     const contextParts=adminContext.scope.split(':');
+     const tenantPart=url.pathname.split('/')[2]||'';
+     if(contextParts[0]===tenantPart&&contextParts[2]==='admin'){
+      await setManagementContext(adminContext.scope,url.pathname+url.search);
+      const adminCache=await caches.open(scopeCacheName(adminContext.scope));
+      try{await cacheAdminResponse(adminCache,req,res,adminContext.scope)}catch(_){}
+     }
+    }
     if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){
      await setActiveScope(scope);
      const parts=scope.split(':');
@@ -236,6 +253,23 @@ self.addEventListener('fetch',event=>{
   })());return;
  }
 
+ if(url.pathname.startsWith('/admin/')){
+  event.respondWith((async()=>{
+   const context=await getManagementContext();
+   const parts=context&&context.scope?context.scope.split(':'):[];
+   const tenantPart=url.pathname.split('/')[2]||'';
+   const permitted=parts[0]===tenantPart&&parts[2]==='admin';
+   const cache=permitted?await caches.open(scopeCacheName(context.scope)):null;
+   try{
+    const response=await fetch(req);
+    if(permitted&&response.ok){try{await cacheAdminResponse(cache,req,response,context.scope)}catch(_){}}
+    return response;
+   }catch(error){
+    if(permitted){const saved=await cache.match(req,{ignoreSearch:false});if(saved)return saved;}
+    throw error;
+   }
+  })());return;
+ }
  if((req.headers.get('Accept')||'').includes('text/html')){
   event.respondWith((async()=>{const res=await fetch(req);const scope=res.headers.get('X-HS-Offline-Scope')||'';const type=(res.headers.get('content-type')||'').toLowerCase();if(res.ok&&type.includes('text/html')&&res.headers.get('X-HS-Offline-Cache')==='private'&&scope){
    const role=(scope.split(':')[2]||'').toLowerCase();
