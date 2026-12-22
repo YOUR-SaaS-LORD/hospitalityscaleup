@@ -1,4 +1,4 @@
-# HospitalityScaleUp Local Hub
+# Sellence Local Hub
 
 The Local Hub is a tenant-isolated LAN order relay for one business. The
 business uses one always-on Windows computer as the hub. Customer orders can
@@ -72,7 +72,7 @@ department or with customers.
 ## Important behavior
 
 - The hub does not replace electricity, the Wi-Fi router, or the LAN.
-- Each device must have loaded the HospitalityScaleUp app while online at
+- Each device must have loaded the Sellence app while online at
   least once so its service worker can cache the required app pages and assets.
 - An order accepted by the Local Hub is locally stored, not yet cloud-confirmed.
   Cloud synchronization revalidates current menu, price, quantity and stock.
@@ -89,5 +89,5 @@ department or with customers.
 - `POST /api/v1/orders` — customer-token order intake.
 - `GET /api/v1/orders?department=<name>` — department-token inbox.
 - `PATCH /api/v1/orders/<id>/status` — department-token status update.
-- Cloud relay — authenticated server-to-server call to the HospitalityScaleUp
+- Cloud relay — authenticated server-to-server call to the Sellence
   cloud workspace.
