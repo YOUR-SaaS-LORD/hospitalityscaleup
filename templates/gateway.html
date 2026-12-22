@@ -267,7 +267,7 @@ body.management-login .customer-return-link:hover {
 <script>
 (function(){
  if(!('serviceWorker' in navigator))return;
- var key='hs_gateway_sw_control_refresh_v44';
+ var key='hs_gateway_sw_control_refresh_v45';
  function reloadOnceControlled(){
   if(!navigator.serviceWorker.controller)return;
   if(sessionStorage.getItem(key))return;
@@ -276,7 +276,7 @@ body.management-login .customer-return-link:hover {
  }
  // Listen before registration, then explicitly wait for an active worker.
  navigator.serviceWorker.addEventListener('controllerchange',reloadOnceControlled);
- navigator.serviceWorker.register('/sw.js?v=44',{scope:'/',updateViaCache:'none'}).then(async function(reg){
+ navigator.serviceWorker.register('/sw.js?v=45',{scope:'/',updateViaCache:'none'}).then(async function(reg){
   try{await reg.update()}catch(_){}
   try{await navigator.serviceWorker.ready}catch(_){}
   // ready means an active registration exists; controllerchange can arrive
