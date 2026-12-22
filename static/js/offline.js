@@ -193,7 +193,29 @@
  },true);
  window.addEventListener('online',()=>{sync();syncManagement();warmLinkedPages();warmPageImages()});
  document.addEventListener('DOMContentLoaded',()=>{
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=49',{updateViaCache:'none'}).then(reg=>{publishOfflineEntitlement(reg);registerBackgroundSync();}).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  if('serviceWorker'in navigator){
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!navigator.onLine)return;
+    try{if(sessionStorage.getItem('hs_sw_update_reloaded')==='1'){sessionStorage.removeItem('hs_sw_update_reloaded');return;}sessionStorage.setItem('hs_sw_update_reloaded','1');}catch(_){}
+    location.reload();
+   });
+   navigator.serviceWorker.register('/sw.js?v=50',{scope:'/',updateViaCache:'none'}).then(async reg=>{
+    publishOfflineEntitlement(reg);registerBackgroundSync();
+    if(!navigator.onLine)return;
+    try{
+     await reg.update();
+     const worker=reg.installing;
+     if(worker){
+      await new Promise(resolve=>{
+       const finish=()=>{if(worker.state==='activated'||worker.state==='redundant')resolve();};
+       worker.addEventListener('statechange',finish);finish();
+       setTimeout(resolve,12000);
+      });
+     }
+     if(reg.waiting){try{reg.waiting.postMessage({type:'HS_SKIP_WAITING'})}catch(_){}}
+    }catch(_){}
+   }).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+  }
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();syncManagement();warmLinkedPages();warmPageImages();}
  });
