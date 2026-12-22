@@ -22,7 +22,6 @@ const loadDepartmentChoices=async()=>{
  const update=()=>{const show=roleSelect&&roleSelect.value==='department';select.hidden=!show;select.required=show;if(label)label.hidden=!show;};
  if(roleSelect){roleSelect.onchange=update;update();}
  return valid;
-}; return valid;
 };
 
 const ensureWorkerController=()=>new Promise(async(resolve,reject)=>{
