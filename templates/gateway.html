@@ -267,8 +267,14 @@ body.management-login .customer-return-link:hover {
 <script>
 (function(){
  if(!('serviceWorker' in navigator))return;
- navigator.serviceWorker.register('/sw.js?v=41',{updateViaCache:'none'}).then(function(){
-  return navigator.serviceWorker.ready;
+ var key='hs_gateway_sw_control_refresh_v42';
+ navigator.serviceWorker.register('/sw.js?v=42',{updateViaCache:'none'}).then(function(reg){
+  return navigator.serviceWorker.ready.then(function(){
+   if(!navigator.serviceWorker.controller&&!sessionStorage.getItem(key)){
+    sessionStorage.setItem(key,'1');
+    location.reload();
+   }
+  });
  }).catch(function(){});
 })();
 </script>
