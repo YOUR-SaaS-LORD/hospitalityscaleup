@@ -4132,7 +4132,6 @@ function updateAdminOfflineFeatureAvailability() {
     ].forEach(([id, label]) => {
         const control = document.getElementById(id);
         if (!control) return;
-        control.disabled = offline;
         control.setAttribute("aria-disabled", offline ? "true" : "false");
         control.classList.toggle("hs-offline-inactive", offline);
         control.title = offline ? label + " is unavailable offline. Reconnect to use it." : label;
@@ -4143,12 +4142,10 @@ function updateAdminOfflineFeatureAvailability() {
     ].forEach(([id, label]) => {
         const section = document.getElementById(id);
         if (!section) return;
-        section.toggleAttribute("inert", offline);
         section.setAttribute("aria-disabled", offline ? "true" : "false");
         section.classList.toggle("hs-offline-inactive-section", offline);
     });
     document.querySelectorAll('.sidebar-btn[data-section="ai"], .sidebar-btn[data-section="backup-and-restore"]').forEach(control => {
-        control.disabled = offline;
         control.setAttribute("aria-disabled", offline ? "true" : "false");
         control.classList.toggle("hs-offline-inactive", offline);
         const label = control.dataset.section === "ai" ? "POS" : "Backup and Restore";
@@ -4157,7 +4154,7 @@ function updateAdminOfflineFeatureAvailability() {
 }
 document.addEventListener("click", function(event) {
     if (navigator.onLine) return;
-    const restricted = event.target.closest("#hs-pwa-action, #hs-menu-qr-action, [data-section='ai'], [data-section='backup-and-restore'], #backup-and-restore a, #backup-and-restore button, #backup-and-restore input");
+    const restricted = event.target.closest("#hs-pwa-action, #hs-menu-qr-action, [data-section='ai'], [data-section='backup-and-restore'], #ai a, #ai button, #ai input, #ai select, #backup-and-restore a, #backup-and-restore button, #backup-and-restore input, #backup-and-restore select");
     if (!restricted) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -4165,6 +4162,14 @@ document.addEventListener("click", function(event) {
         : restricted.id === "hs-menu-qr-action" ? "Menu QR Code"
         : (restricted.closest("#backup-and-restore") || restricted.dataset.section === "backup-and-restore") ? "Backup and Restore" : "POS";
     showAdminOfflineRestriction(feature);
+}, true);
+document.addEventListener("submit", function(event) {
+    if (navigator.onLine) return;
+    if (event.target.closest("#ai, #backup-and-restore")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showAdminOfflineRestriction(event.target.closest("#ai") ? "POS" : "Backup and Restore");
+    }
 }, true);
 window.addEventListener("offline", updateAdminOfflineFeatureAvailability);
 window.addEventListener("online", updateAdminOfflineFeatureAvailability);
