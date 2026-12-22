@@ -5,9 +5,9 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#25345b",
-  "description": "Digital menus, orders and hospitality operations.",
+  "background_color": "#071947",
+  "theme_color": "#071947",
+  "description": "A unified platform for managing customer-facing businesses, clients, teams and daily operations.",
   "icons": [
     {
       "src": "/static/icons/hospitalityscaleup-icon.svg",
