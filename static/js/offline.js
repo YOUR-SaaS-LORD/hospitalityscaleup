@@ -43,13 +43,41 @@
   await putManagement({id,scope:scope(),url:url.href,entries,createdAt:new Date().toISOString()});
   return true;
  }
+ async function queueDepartmentFetch(input,init){
+  const url=new URL(typeof input==='string'?input:input.url,location.href);
+  const method=String((init&&init.method)||(typeof input!=='string'&&input.method)||'GET').toUpperCase();
+  if(navigator.onLine||!/^\/department\/[^/]+(?:\/|$)/.test(location.pathname)||method!=='POST'||url.origin!==location.origin||/\/(?:login|logout)(?:\/|$)/i.test(url.pathname))return null;
+  const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
+  const headers=new Headers((init&&init.headers)||(typeof input!=='string'&&input.headers)||{});
+  const body=init&&Object.prototype.hasOwnProperty.call(init,'body')?init.body:null;
+  let bodyType='empty',payload=null,entries=null;
+  if(body instanceof FormData||body instanceof URLSearchParams){bodyType='form';entries=Array.from(body.entries());entries.push(['_hs_offline_event_id',id]);}
+  else if(typeof body==='string'){
+   if((headers.get('content-type')||'').toLowerCase().includes('application/json')){bodyType='json';try{payload=JSON.parse(body)}catch(_){payload={raw_body:body}};if(payload&&typeof payload==='object'&&!Array.isArray(payload))payload._hs_offline_event_id=id;}
+   else{bodyType='text';payload=body;}
+  }else if(body instanceof Blob){bodyType='blob';payload=body;}
+  else if(body!==null&&body!==undefined){bodyType='text';payload=String(body);}
+  if(!scope())throw new Error('Business workspace is not identified.');
+  await putManagement({id,scope:scope(),url:url.href,fetchRequest:true,method,bodyType,payload,entries,headers:Array.from(headers.entries()).filter(([k])=>!['cookie','authorization','content-length'].includes(k.toLowerCase())),createdAt:new Date().toISOString()});
+  return new Response(JSON.stringify({success:true,offline_queued:true,message:'Saved on this device; pending synchronization.'}),{status:202,headers:{'Content-Type':'application/json'}});
+ }
+ const nativeFetch=window.fetch.bind(window);
+ window.fetch=async function(input,init){
+  try{const queued=await queueDepartmentFetch(input,init);if(queued)return queued}catch(error){message('Could not save this department action offline: '+(error.message||'storage error'));throw error}
+  return nativeFetch(input,init);
+ };
  async function syncManagement(){
   if(!navigator.onLine||!scope())return;
   const items=await getManagement().catch(()=>[]);
   for(const item of items.filter(x=>x.scope===scope()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt))){
    try{
-    const body=new FormData();item.entries.forEach(([k,v])=>body.append(k,v));
-    const response=await fetch(item.url,{method:'POST',body,credentials:'same-origin',redirect:'follow',headers:{'Accept':'text/html,application/json','X-Requested-With':'XMLHttpRequest','X-HS-Offline-Event-ID':item.id}});
+    let body,method=item.method||'POST',headers=new Headers(item.headers||[]);
+    if(item.fetchRequest&&item.bodyType==='json'){body=JSON.stringify(item.payload);if(!headers.has('content-type'))headers.set('Content-Type','application/json');}
+    else if(item.fetchRequest&&item.bodyType==='text'){body=item.payload;}
+    else if(item.fetchRequest&&item.bodyType==='blob'){body=item.payload;}
+    else{body=new FormData();(item.entries||[]).forEach(([k,v])=>body.append(k,v));}
+    headers.set('X-HS-Offline-Event-ID',item.id);headers.set('X-Requested-With','XMLHttpRequest');
+    const response=await fetch(item.url,{method,body,credentials:'same-origin',redirect:'follow',headers});
     if(response.url.includes('/login')||response.url.includes('/gateway')){message('Sign in online to synchronize saved Management changes. They remain on this device.');return;}
     if(!response.ok){message('A saved Management change needs attention. It remains on this device.');return;}
     await delManagement(item.id);
