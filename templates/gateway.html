@@ -276,7 +276,7 @@ body.management-login .customer-return-link:hover {
  }
  // Listen before registration, then explicitly wait for an active worker.
  navigator.serviceWorker.addEventListener('controllerchange',reloadOnceControlled);
- navigator.serviceWorker.register('/sw.js?v=51',{scope:'/',updateViaCache:'none'}).then(async function(reg){
+ navigator.serviceWorker.register('/sw.js?v=52',{scope:'/',updateViaCache:'none'}).then(async function(reg){
   try{await reg.update()}catch(_){}
   try{await navigator.serviceWorker.ready}catch(_){}
   // ready means an active registration exists; controllerchange can arrive
@@ -306,7 +306,7 @@ body.management-login .customer-return-link:hover {
   document.body.innerHTML='<main style="font:16px/1.5 system-ui;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f3f6fb;color:#172033;box-sizing:border-box"><section style="box-sizing:border-box;width:min(100%,500px);background:#fff;border:1px solid #e1e7f0;border-radius:18px;padding:28px;box-shadow:0 10px 30px rgba(16,32,51,.09)"><h2 style="font-size:28px;margin:0 0 10px">Offline access verifier</h2><p style="color:#475569;margin:0 0 18px">Choose Admin or a department, then verify your saved credentials.</p><form id="hsOfflineUnlock"><label for="hsOfflineRole" style="display:block;font-weight:650;margin:14px 0 7px">Destination</label><select id="hsOfflineRole" required style="box-sizing:border-box;width:100%;min-height:50px;padding:11px;border:1px solid #b9c4d2;border-radius:9px;font:inherit"><option value="admin">Admin</option><option value="department" selected>Department</option></select><label id="hsOfflineDepartmentLabel" for="hsOfflineDepartment" style="display:block;font-weight:650;margin:14px 0 7px">Department</label><select id="hsOfflineDepartment" required style="box-sizing:border-box;width:100%;min-height:50px;padding:11px;border:1px solid #b9c4d2;border-radius:9px;font:inherit"><option value="">Choose department</option></select><label for="hsOfflineUsername" style="display:block;font-weight:650;margin:14px 0 7px">Username</label><input id="hsOfflineUsername" autocomplete="username" autocapitalize="none" required style="box-sizing:border-box;width:100%;min-height:50px;padding:11px;border:1px solid #b9c4d2;border-radius:9px;font:inherit"><label for="hsOfflinePassword" style="display:block;font-weight:650;margin:14px 0 7px">Password</label><input id="hsOfflinePassword" type="password" autocomplete="current-password" required style="box-sizing:border-box;width:100%;min-height:50px;padding:11px;border:1px solid #b9c4d2;border-radius:9px;font:inherit"><button type="submit" style="width:100%;min-height:50px;margin-top:20px;border:0;border-radius:9px;background:#1d4ed8;color:#fff;font:700 16px system-ui">Verify access</button></form><p id="hsOfflineMessage" role="status" aria-live="polite"></p></section></main>';
   var s=document.createElement('script');s.src='/static/js/offline-unlock.js?v=5';s.onerror=function(){var m=document.getElementById('hsOfflineMessage');if(m)m.textContent='Offline verification script is unavailable on this device. Reconnect and open Management once.'};document.body.appendChild(s);
   if(navigator.serviceWorker&&!navigator.serviceWorker.controller){
-   navigator.serviceWorker.register('/sw.js?v=51',{scope:'/',updateViaCache:'none'}).then(function(){});
+   navigator.serviceWorker.register('/sw.js?v=52',{scope:'/',updateViaCache:'none'}).then(function(){});
   }
  }
  if(!('fetch'in window)){if(navigator.onLine===false)showVerifier();return}
