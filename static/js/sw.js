@@ -1,4 +1,5 @@
-const CACHE='hospitality-shell-v50';\n// v50 refreshes the new universal client-management app icon.
+const CACHE='hospitality-shell-v50';
+// v50 refreshes the new universal client-management app icon.
 const PAGE_CACHE_PREFIX='hospitality-pages-';
 const IMAGE_CACHE='hospitality-customer-images-v1';
 const META_CACHE='hospitality-offline-meta-v33';
