@@ -210,7 +210,7 @@
     reloadingForWorker=true;
     location.reload();
    });
-   navigator.serviceWorker.register('/sw.js?v=51',{scope:'/',updateViaCache:'none'}).then(async reg=>{
+   navigator.serviceWorker.register('/sw.js?v=52',{scope:'/',updateViaCache:'none'}).then(async reg=>{
     publishOfflineEntitlement(reg);registerBackgroundSync();
     if(!navigator.onLine)return;
     showUpdateGate();
@@ -234,7 +234,7 @@
  if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='HS_OFFLINE_SYNC')sync()});navigator.serviceWorker.ready.then(publishOfflineEntitlement).catch(()=>{});}
  window.HospitalityOffline={sync,queueForm,syncManagement,queueManagementForm};
  }
- if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=51',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
+ if(desktopAllowed&&!offlineAllowed){document.addEventListener('DOMContentLoaded',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js?v=52',{updateViaCache:'none'}).then(publishOfflineEntitlement).catch(()=>{});});}
 
  window.addEventListener('offline',()=>{
   if(!offlineAllowed)message('Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000);
