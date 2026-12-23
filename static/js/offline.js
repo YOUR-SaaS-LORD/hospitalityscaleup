@@ -226,7 +226,7 @@
      }
      if(reg.waiting){try{reg.waiting.postMessage({type:'HS_SKIP_WAITING'})}catch(_){}}
     }catch(_){}finally{hideUpdateGate();}
-   }).catch(()=>message(offlineAllowed?'Offline Mode is included, but its offline service could not start. Reconnect and try again.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',12000));
+   }).catch(error=>message(offlineAllowed?'Offline Mode could not start: '+(error&&error.message?error.message:'unknown service-worker registration error')+'. Reconnect and share this message.':'Offline Mode is not included in this workspace plan. Reconnect to continue; app installation is still available.',30000));
   }
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(navigator.onLine){sync();syncManagement();warmLinkedPages();warmPageImages();}
