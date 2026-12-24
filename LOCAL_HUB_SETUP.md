@@ -17,7 +17,7 @@ department devices receive only the orders assigned to their department.
    root store, opens only the required private-network ports, and creates
    automatic-start tasks for the hub and HTTPS proxy.
 5. Keep the Windows computer connected to the business Wi-Fi/LAN and powered
-   on. The hub is advertised on the LAN as `hospitality-hub.local`.
+   on. The hub is advertised on the LAN as `sellence-hub.local`.
 
 The ZIP contains business-specific credentials. Only the business
 administrator should download and handle it. Do not email it to staff or
@@ -65,7 +65,7 @@ department or with customers.
 - The local certificate must be installed once on every client device. This
   manual trust approval is imposed by the operating system/browser and cannot
   safely be automated by the website.
-- The mDNS name `hospitality-hub.local` is used for local discovery. Some
+- The mDNS name `sellence-hub.local` is used for local discovery. Some
   managed networks disable multicast/mDNS; those networks need mDNS enabled
   on the router/access point.
 
