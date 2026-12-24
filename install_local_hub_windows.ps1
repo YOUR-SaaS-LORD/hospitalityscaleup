@@ -15,7 +15,7 @@ $EnvFile = Join-Path $Root "local_hub.env"
 $envLines = Get-Content $EnvFile
 $envLines = $envLines | Where-Object { $_ -notmatch "^SELLENCE_HUB_(HOST|ROOT_CERT|LAN_HOSTNAME)=" }
 $envLines += "SELLENCE_HUB_HOST=127.0.0.1"
-$envLines += "SELLENCE_HUB_LAN_HOSTNAME=hospitality-hub.local"
+$envLines += "SELLENCE_HUB_LAN_HOSTNAME=sellence-hub.local"
 $envLines += "SELLENCE_HUB_ROOT_CERT=$CaddyRoot"
 $envLines | Set-Content -Encoding ASCII $EnvFile
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
@@ -50,12 +50,12 @@ try {
     "{",
     "    admin off",
     "}",
-    "http://hospitality-hub.local {",
+    "http://sellence-hub.local {",
     "    @root path /setup/root.crt",
     "    reverse_proxy @root 127.0.0.1:8765",
     "    respond `"Install the Local Hub root certificate from /setup/root.crt.`" 404",
     "}",
-    "https://hospitality-hub.local {",
+    "https://sellence-hub.local {",
     "    tls internal",
     "    reverse_proxy 127.0.0.1:8765",
     "}"
@@ -75,16 +75,16 @@ try {
   Start-ScheduledTask -TaskName "Sellence Local Hub"
   Start-ScheduledTask -TaskName "Sellence Local Hub HTTPS"
   Start-Sleep -Seconds 8
-  & curl.exe -k --resolve "hospitality-hub.local:443:127.0.0.1" "https://hospitality-hub.local/health" | Out-Null
+  & curl.exe -k --resolve "sellence-hub.local:443:127.0.0.1" "https://sellence-hub.local/health" | Out-Null
   for ($i=0; $i -lt 30 -and -not (Test-Path $CaddyRoot); $i++) { Start-Sleep -Seconds 2 }
   if (-not (Test-Path $CaddyRoot)) { throw "Caddy HTTPS started, but its local root certificate was not created. Check the HTTPS scheduled task." }
   certutil.exe -addstore -f Root $CaddyRoot | Out-Null
 } finally { Pop-Location }
 Write-Host ""
 Write-Host "Sellence Local Hub and HTTPS are installed." -ForegroundColor Green
-Write-Host "Hub address: https://hospitality-hub.local"
+Write-Host "Hub address: https://sellence-hub.local"
 Write-Host "Automatic startup is configured for both hub and HTTPS."
-Write-Host "On each phone or other computer, join the same Wi-Fi and open http://hospitality-hub.local/setup/root.crt to install the CA certificate once."
+Write-Host "On each phone or other computer, join the same Wi-Fi and open http://sellence-hub.local/setup/root.crt to install the CA certificate once."
 Write-Host "Then scan the customer or department QR code on the admin Local Hub page."
 Write-Host "The certificate installation on phones requires the device owner to approve the OS security prompt."
 Write-Host "Keep the setup ZIP private because it contains business credentials."
