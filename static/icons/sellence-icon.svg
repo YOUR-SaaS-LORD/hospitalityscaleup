@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0759d8"/>
+      <stop offset=".52" stop-color="#071d58"/>
+      <stop offset="1" stop-color="#020d35"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff16b"/>
+      <stop offset=".48" stop-color="#ffc928"/>
+      <stop offset="1" stop-color="#f28b00"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbe7ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M220 52h72l13 35 34 14 34-16 51 51-16 34 14 34 35 13v72l-35 13-14 34 16 34-51 51-34-16-34 14-13 35h-72l-13-35-34-14-34 16-51-51 16-34-14-34-35-13v-72l35-13 14-34-16-34 51-51 34 16 34-14z" fill="url(#gold)" opacity=".98" transform="translate(0 -4) scale(1 .94)" />
+  <circle cx="256" cy="256" r="151" fill="#071947"/>
+  <g fill="url(#white)">
+    <circle cx="256" cy="174" r="43"/>
+    <circle cx="151" cy="211" r="34"/>
+    <circle cx="361" cy="211" r="34"/>
+    <path d="M176 322c0-48 35-83 80-83s80 35 80 83v35H176z"/>
+    <path d="M91 331c0-38 25-66 60-66 19 0 35 8 47 23-19 19-29 43-31 69H91z"/>
+    <path d="M354 288c12-15 28-23 47-23 35 0 60 28 60 66v26h-76c-2-26-12-50-31-69z"/>
+  </g>
+  <g fill="#071947">
+    <path d="M244 257h24l-5 19 15 49-22 20-22-20 15-49z"/>
+  </g>
+  <g fill="url(#white)">
+    <path d="M350 390h34v-63h-34zM399 390h34v-91h-34zM448 390h34v-126h-34z" opacity=".95"/>
+  </g>
+  <path d="M53 354c66 69 167 76 275 31 58-24 103-60 139-105" fill="none" stroke="url(#gold)" stroke-width="30" stroke-linecap="round"/>
+  <path d="M432 247l67 22-18 68-16-34-34 11 1-67z" fill="url(#gold)"/>
+  <path d="M62 360c79 52 177 51 276 8" fill="none" stroke="#fff2a2" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+</svg>
