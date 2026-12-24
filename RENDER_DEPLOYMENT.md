@@ -6,7 +6,7 @@ Import this repository as a Render Blueprint and set `DATABASE_URL` to the conne
 
 ## YOUR SaaS LORD connection
 
-The Render service uses `HOSPITALITYSCALEUP_WEBSITE_API_URL` for the YOUR SaaS LORD website base URL, `HOSPITALITYSCALEUP_PRODUCT_SLUG=hospitalityscaleup`, and `HOSPITALITYSCALEUP_WORKSPACE_API_KEY` for server-to-server authentication. The API key value must exactly match `HOSPITALITYSCALEUP_WORKSPACE_API_KEY` on the website service. The website uses `HOSPITALITYSCALEUP_APP_URL` as the app launch URL. Keep these values server-side; never expose the API key to browser code. The old `TRADESCALEUP_*` variable names are supported only as transition fallbacks.
+The Render service uses `SELLENCE_WEBSITE_API_URL` for the YOUR SaaS LORD website base URL, `SELLENCE_PRODUCT_SLUG=sellence`, and `SELLENCE_WORKSPACE_API_KEY` for server-to-server authentication. The API key value must exactly match `SELLENCE_WORKSPACE_API_KEY` on the website service. The website uses `SELLENCE_APP_URL` as the app launch URL. Keep these values server-side; never expose the API key to browser code. The old `TRADESCALEUP_*` variable names are supported only as transition fallbacks.
 
 This single deployment supports multiple businesses. Open a storefront at `/<BUSINESS_ID>` (for example, `/ACME`). Customers can browse without signing in; the **Management** button carries that Business ID into the sign-in form and accepts administrator credentials only. The root URL (`/`) remains the general sign-in page.
 
