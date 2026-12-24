@@ -254,7 +254,7 @@ def website_workspace_config(tenant_id):
     cache = getattr(g, "sellence_workspace_configs", {}) if has_request_context() else {}
     if tenant in cache:
         return cache[tenant]
-    api_base = (os.environ.get("SELLENCE_WEBSITE_API_URL") or os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "")).strip().rstrip("/")
+    api_base = (os.environ.get("SELLENCE_WEBSITE_API_URL") or os.environ.get("TRADESCALEUP_WEBSITE_API_URL") or "https://yoursaaslord.onrender.com").strip().rstrip("/")
     api_key = (os.environ.get("SELLENCE_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
     if not api_base or not api_key:
         raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the Sellence service settings.")
