@@ -20,28 +20,28 @@ from waitress import serve
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
-TENANT_ID = os.environ.get("HS_HUB_TENANT_ID", "").strip().upper()
-CUSTOMER_TOKEN = os.environ.get("HS_HUB_CUSTOMER_TOKEN", "").strip()
+TENANT_ID = os.environ.get("SELLENCE_HUB_TENANT_ID", "").strip().upper()
+CUSTOMER_TOKEN = os.environ.get("SELLENCE_HUB_CUSTOMER_TOKEN", "").strip()
 try:
     DEPARTMENT_TOKENS = {
         str(name).strip().lower(): str(token).strip()
-        for name, token in json.loads(os.environ.get("HS_HUB_DEPARTMENT_TOKENS", "{}")).items()
+        for name, token in json.loads(os.environ.get("SELLENCE_HUB_DEPARTMENT_TOKENS", "{}")).items()
         if str(name).strip() and str(token).strip()
     }
 except (TypeError, ValueError, json.JSONDecodeError):
     DEPARTMENT_TOKENS = {}
-CLOUD_SYNC_TOKEN = os.environ.get("HS_HUB_CLOUD_SYNC_TOKEN", "").strip()
-CLOUD_URL = os.environ.get("HS_HUB_CLOUD_URL", "https://hospitalityscaleup.onrender.com").strip().rstrip("/")
-DB_PATH = Path(os.environ.get("HS_HUB_DB", "data/hospitalityscaleup-hub.sqlite3"))
-HOST = os.environ.get("HS_HUB_HOST", "127.0.0.1")
-PORT = int(os.environ.get("HS_HUB_PORT", "8765"))
-LAN_HOSTNAME = os.environ.get("HS_HUB_LAN_HOSTNAME", "hospitality-hub.local").strip().lower()
-ROOT_CERT_PATH = Path(os.environ.get("HS_HUB_ROOT_CERT", r"C:\\ProgramData\\Caddy\\pki\\authorities\\local\\root.crt"))
+CLOUD_SYNC_TOKEN = os.environ.get("SELLENCE_HUB_CLOUD_SYNC_TOKEN", "").strip()
+CLOUD_URL = os.environ.get("SELLENCE_HUB_CLOUD_URL", "https://sellence.onrender.com").strip().rstrip("/")
+DB_PATH = Path(os.environ.get("SELLENCE_HUB_DB", "data/sellence-hub.sqlite3"))
+HOST = os.environ.get("SELLENCE_HUB_HOST", "127.0.0.1")
+PORT = int(os.environ.get("SELLENCE_HUB_PORT", "8765"))
+LAN_HOSTNAME = os.environ.get("SELLENCE_HUB_LAN_HOSTNAME", "hospitality-hub.local").strip().lower()
+ROOT_CERT_PATH = Path(os.environ.get("SELLENCE_HUB_ROOT_CERT", r"C:\\ProgramData\\Caddy\\pki\\authorities\\local\\root.crt"))
 ALLOWED_ORIGINS = {
     x.strip().rstrip("/")
     for x in os.environ.get(
-        "HS_HUB_ALLOWED_ORIGINS",
-        "https://hospitalityscaleup.onrender.com"
+        "SELLENCE_HUB_ALLOWED_ORIGINS",
+        "https://sellence.onrender.com"
     ).split(",") if x.strip()
 }
 ALLOWED_STATUSES = {"Pending", "Preparing", "Ready", "Served", "Cancelled"}
@@ -499,7 +499,7 @@ def sync_pending_orders():
 
 if __name__ == "__main__":
     if not TENANT_ID or not CUSTOMER_TOKEN or not DEPARTMENT_TOKENS or not CLOUD_SYNC_TOKEN:
-        raise SystemExit("Set HS_HUB_TENANT_ID, HS_HUB_CUSTOMER_TOKEN, HS_HUB_DEPARTMENT_TOKENS and HS_HUB_CLOUD_SYNC_TOKEN.")
+        raise SystemExit("Set SELLENCE_HUB_TENANT_ID, SELLENCE_HUB_CUSTOMER_TOKEN, SELLENCE_HUB_DEPARTMENT_TOKENS and SELLENCE_HUB_CLOUD_SYNC_TOKEN.")
     threading.Thread(target=sync_pending_orders, daemon=True, name="hs-cloud-sync").start()
     threading.Thread(target=advertise_lan_service, daemon=True, name="hs-lan-discovery").start()
     serve(app, host=HOST, port=PORT, threads=16)
