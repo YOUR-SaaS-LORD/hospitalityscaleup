@@ -183,6 +183,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     </div>
                     <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to Sellence' }}</button>
                 </form>
+
+                {% if not destination %}
+                <div class="customer-account-links" style="display:grid;gap:10px;margin-top:20px;text-align:center">
+                    <a href="https://yoursaaslord-website.onrender.com/configure-my-database?product_slug=hospitalityscaleup" style="color:#087f70;font-weight:750;text-decoration:none">Configure My Database</a>
+                    <a href="https://yoursaaslord-website.onrender.com/login" style="color:#526579;font-weight:650;text-decoration:none">Renew Subscription</a>
+                </div>
+                {% endif %}
                 {% if destination == 'management' and tenant_id %}
                 <a class="customer-return-link" href="{{ url_for('home', tenant_id=tenant_id) }}">Back to customer page</a>
                 {% endif %}
