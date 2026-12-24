@@ -10,7 +10,7 @@
   "description": "Smart sales and complete business management for hospitality and service businesses.",
   "icons": [
     {
-      "src": "/static/icons/hospitalityscaleup-icon.svg",
+      "src": "/static/icons/sellence-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
