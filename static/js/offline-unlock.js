@@ -6,7 +6,7 @@ const setStatus=text=>{if(statusEl)statusEl.textContent=text};
 const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 const canonical=o=>JSON.stringify(Object.keys(o).sort().reduce((a,k)=>(a[k]=o[k],a),{}));
 const equal=(a,b)=>{if(a.length!==b.length)return false;let x=0;for(let i=0;i<a.length;i++)x|=a[i]^b[i];return x===0};
-const openDB=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('hospitalityscaleup-management-auth',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+const openDB=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('sellence-management-auth',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 const loadDepartmentChoices=async()=>{
  const db=await openDB();
  const records=await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readonly'),r=tx.objectStore('credentials').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
