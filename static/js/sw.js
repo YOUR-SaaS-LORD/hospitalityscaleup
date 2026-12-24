@@ -10,8 +10,8 @@ const managementAuthKey=role=>MANAGEMENT_AUTH_SCOPE_KEY+'/'+role;
 const MANAGEMENT_URL_KEY='/__hs_management_url__';
 const UNLOCK_SCOPE_KEY='/__hs_unlock_scope__';
 const UNLOCK_EXPIRY_KEY='/__hs_unlock_expiry__';
-const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/js/offline-unlock.js','/static/manifest.json','/static/icons/hospitalityscaleup-icon.svg'];
-const DB='hospitalityscaleup-offline',STORE='orders',VERSION=2;
+const STATIC=['/static/style.css','/static/tradescaleup-experience.css','/static/tradescaleup-theme.css','/static/js/main.js','/static/js/offline.js','/static/js/local-hub-client.js','/static/js/offline-unlock.js','/static/manifest.json','/static/icons/sellence-icon.svg'];
+const DB='sellence-offline',STORE='orders',VERSION=2;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(STATIC.map(async u=>{try{await c.add(u)}catch(_){}}));await self.skipWaiting()})()));
 async function purgeAdminOfflineData(){
  for(const name of await caches.keys()){
@@ -26,7 +26,7 @@ async function purgeAdminOfflineData(){
   }
  }
  try{await new Promise((resolve,reject)=>{
-  const request=indexedDB.open('hospitalityscaleup-management-auth',1);
+  const request=indexedDB.open('sellence-management-auth',1);
   request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('credentials'))request.result.createObjectStore('credentials',{keyPath:'id'})};
   request.onerror=()=>reject(request.error);
   request.onsuccess=()=>{
