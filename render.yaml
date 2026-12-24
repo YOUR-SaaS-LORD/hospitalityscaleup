@@ -10,7 +10,7 @@ services:
     autoDeploy: true
     envVars:
       - key: SELLENCE_WEBSITE_API_URL
-        value: https://yoursaaslord-website.onrender.com
+        value: https://yoursaaslord.onrender.com
       - key: SELLENCE_PRODUCT_SLUG
         value: sellence
       - key: SELLENCE_WORKSPACE_API_KEY
