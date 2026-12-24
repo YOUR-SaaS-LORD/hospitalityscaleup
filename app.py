@@ -783,7 +783,7 @@ def local_hub_pairing_qr(tenant_id, department=None):
         if dept not in known: return "Unknown department", 404
         token = tokens[dept]
     params = urllib.parse.urlencode({"hs_hub_tenant": tenant_id, "hs_hub_role": role, "hs_hub_department": dept})
-    secret_fragment = urllib.parse.urlencode({"hs_hub_url": "https://hospitality-hub.local", "hs_hub_token": token})
+    secret_fragment = urllib.parse.urlencode({"hs_hub_url": "https://sellence-hub.local", "hs_hub_token": token})
     pairing_url = request.url_root.rstrip("/") + "/" + urllib.parse.quote(tenant_id, safe="") + "?" + params + "#" + secret_fragment
     try:
         import qrcode
@@ -810,7 +810,7 @@ def local_hub_certificate_qr(tenant_id):
     try:
         import qrcode
         output = io.BytesIO()
-        qrcode.make("http://hospitality-hub.local/setup/root.crt").save(output, format="PNG")
+        qrcode.make("http://sellence-hub.local/setup/root.crt").save(output, format="PNG")
         output.seek(0)
         response = send_file(output, mimetype="image/png", max_age=0)
         response.headers["Cache-Control"] = "no-store, private"
