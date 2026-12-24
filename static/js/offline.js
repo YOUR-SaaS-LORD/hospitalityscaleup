@@ -1,7 +1,7 @@
 /* Sellence offline order outbox (IndexedDB). */
 (()=>{
  'use strict';
- const DB='hospitalityscaleup-offline',STORE='orders',MGMT_STORE='management_actions',VERSION=2;
+ const DB='sellence-offline',STORE='orders',MGMT_STORE='management_actions',VERSION=2;
  const openDB=()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB,VERSION);
   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});if(!req.result.objectStoreNames.contains(MGMT_STORE))req.result.createObjectStore(MGMT_STORE,{keyPath:'id'})};
@@ -255,7 +255,7 @@
    const response=await fetch('/offline/management/lease',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(credential)});
    const result=await response.json();
    if(!response.ok||!result.success)throw new Error(result.error||'Offline access could not be prepared.');
-   const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('hospitalityscaleup-management-auth',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('credentials'))req.result.createObjectStore('credentials',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+   const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('sellence-management-auth',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('credentials'))req.result.createObjectStore('credentials',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
    await new Promise((resolve,reject)=>{const tx=db.transaction('credentials','readwrite');tx.objectStore('credentials').put({id:result.lease.tenant_id+':'+result.lease.username+':'+result.lease.role+':'+result.lease.department,lease:result.lease,signature:result.signature,public_key:result.public_key,created_at:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
    db.close();
    // Persist the management workspace destination independently of the last customer page.
