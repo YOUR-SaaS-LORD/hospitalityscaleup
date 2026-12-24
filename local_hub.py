@@ -35,7 +35,7 @@ CLOUD_URL = os.environ.get("SELLENCE_HUB_CLOUD_URL", "https://sellence.onrender.
 DB_PATH = Path(os.environ.get("SELLENCE_HUB_DB", "data/sellence-hub.sqlite3"))
 HOST = os.environ.get("SELLENCE_HUB_HOST", "127.0.0.1")
 PORT = int(os.environ.get("SELLENCE_HUB_PORT", "8765"))
-LAN_HOSTNAME = os.environ.get("SELLENCE_HUB_LAN_HOSTNAME", "hospitality-hub.local").strip().lower()
+LAN_HOSTNAME = os.environ.get("SELLENCE_HUB_LAN_HOSTNAME", "sellence-hub.local").strip().lower()
 ROOT_CERT_PATH = Path(os.environ.get("SELLENCE_HUB_ROOT_CERT", r"C:\\ProgramData\\Caddy\\pki\\authorities\\local\\root.crt"))
 ALLOWED_ORIGINS = {
     x.strip().rstrip("/")
