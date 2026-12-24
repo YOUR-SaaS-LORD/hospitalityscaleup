@@ -234,7 +234,7 @@ class WebsiteWorkspaceError(RuntimeError):
 
 
 def valid_workspace_setup_claim(tenant_id, expires, signature):
-    api_key = (os.environ.get("HOSPITALITYSCALEUP_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
+    api_key = (os.environ.get("SELLENCE_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
     if not api_key or not tenant_id or not expires or not signature:
         return False
     try:
@@ -251,17 +251,17 @@ def valid_workspace_setup_claim(tenant_id, expires, signature):
 
 def website_workspace_config(tenant_id):
     tenant = _validate_tenant_id(tenant_id)
-    cache = getattr(g, "hospitalityscaleup_workspace_configs", {}) if has_request_context() else {}
+    cache = getattr(g, "sellence_workspace_configs", {}) if has_request_context() else {}
     if tenant in cache:
         return cache[tenant]
-    api_base = (os.environ.get("HOSPITALITYSCALEUP_WEBSITE_API_URL") or os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "")).strip().rstrip("/")
-    api_key = (os.environ.get("HOSPITALITYSCALEUP_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
+    api_base = (os.environ.get("SELLENCE_WEBSITE_API_URL") or os.environ.get("TRADESCALEUP_WEBSITE_API_URL", "")).strip().rstrip("/")
+    api_key = (os.environ.get("SELLENCE_WORKSPACE_API_KEY") or os.environ.get("TRADESCALEUP_WORKSPACE_API_KEY", "")).strip()
     if not api_base or not api_key:
         raise WebsiteWorkspaceError("This app is not connected to YourSaaSLord Website. Configure the Website API URL and workspace API key in the Sellence service settings.")
     parsed = urllib.parse.urlsplit(api_base)
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "website", "host.docker.internal"}):
         raise WebsiteWorkspaceError("The Website API must use HTTPS outside local development.")
-    product_slug = (os.environ.get("HOSPITALITYSCALEUP_PRODUCT_SLUG") or os.environ.get("TRADESCALEUP_PRODUCT_SLUG") or "hospitalityscaleup").strip().lower()
+    product_slug = (os.environ.get("SELLENCE_PRODUCT_SLUG") or os.environ.get("TRADESCALEUP_PRODUCT_SLUG") or "sellence").strip().lower()
     endpoint = (api_base + "/api/platform/products/" + urllib.parse.quote(product_slug, safe="")
                 + "/workspaces/" + urllib.parse.quote(tenant, safe="") + "/connection")
     req = urllib.request.Request(endpoint, headers={"Authorization": "Bearer " + api_key, "Accept": "application/json"})
@@ -282,7 +282,7 @@ def website_workspace_config(tenant_id):
         raise WebsiteWorkspaceError("YourSaaSLord returned an incomplete database connection for this workspace.")
     if has_request_context():
         cache[tenant] = config
-        g.hospitalityscaleup_workspace_configs = cache
+        g.sellence_workspace_configs = cache
     return config
 
 
@@ -657,7 +657,7 @@ def tenant_pwa_manifest(tenant_id):
         "background_color": "#071947",
         "theme_color": "#071947",
         "icons": [{
-            "src": "/static/icons/hospitalityscaleup-icon.svg",
+            "src": "/static/icons/sellence-icon.svg",
             "sizes": "any",
             "type": "image/svg+xml",
             "purpose": "any"
@@ -727,15 +727,15 @@ def local_hub_installer_bundle(tenant_id):
     config["updated_at"] = datetime.utcnow().isoformat() + "Z"
     save_json(config, "local_hub_config.json", tenant_id)
     env_lines = [
-        "HS_HUB_TENANT_ID=" + tenant_id,
-        "HS_HUB_CUSTOMER_TOKEN=" + config["customer_token"],
-        "HS_HUB_DEPARTMENT_TOKENS=" + json.dumps(department_tokens, separators=(",", ":")),
-        "HS_HUB_CLOUD_SYNC_TOKEN=" + config["sync_token"],
-        "HS_HUB_CLOUD_URL=https://hospitalityscaleup.onrender.com",
-        "HS_HUB_HOST=0.0.0.0",
-        "HS_HUB_PORT=8765",
-        "HS_HUB_ALLOWED_ORIGINS=https://hospitalityscaleup.onrender.com",
-        "HS_HUB_DB=data/hospitalityscaleup-hub.sqlite3",
+        "SELLENCE_HUB_TENANT_ID=" + tenant_id,
+        "SELLENCE_HUB_CUSTOMER_TOKEN=" + config["customer_token"],
+        "SELLENCE_HUB_DEPARTMENT_TOKENS=" + json.dumps(department_tokens, separators=(",", ":")),
+        "SELLENCE_HUB_CLOUD_SYNC_TOKEN=" + config["sync_token"],
+        "SELLENCE_HUB_CLOUD_URL=https://sellence.onrender.com",
+        "SELLENCE_HUB_HOST=0.0.0.0",
+        "SELLENCE_HUB_PORT=8765",
+        "SELLENCE_HUB_ALLOWED_ORIGINS=https://sellence.onrender.com",
+        "SELLENCE_HUB_DB=data/sellence-hub.sqlite3",
         "",
     ]
     bundle = io.BytesIO()
@@ -9244,7 +9244,7 @@ def backup_download(tenant_id):
                 (tenant,),
             ).fetchall()
         payload = {
-            "format": "hospitalityscaleup-backup",
+            "format": "sellence-backup",
             "version": 1,
             "tenant_id": tenant,
             "created_at": datetime.utcnow().isoformat() + "Z",
@@ -9263,7 +9263,7 @@ def backup_download(tenant_id):
             io.BytesIO(raw),
             mimetype="application/json",
             as_attachment=True,
-            download_name=f"hospitalityscaleup-{tenant.lower()}-backup-{date.today().isoformat()}.json",
+            download_name=f"sellence-{tenant.lower()}-backup-{date.today().isoformat()}.json",
         )
         response.headers["Cache-Control"] = "private, no-store"
         return response
@@ -9292,7 +9292,7 @@ def backup_restore(tenant_id):
         return redirect(url_for("admin_dashboard", tenant_id=tenant_id) + "#backup-and-restore")
     try:
         payload = json.loads(raw.decode("utf-8"))
-        if not isinstance(payload, dict) or payload.get("format") != "hospitalityscaleup-backup" or payload.get("version") != 1:
+        if not isinstance(payload, dict) or payload.get("format") != "sellence-backup" or payload.get("version") != 1:
             raise ValueError("Unsupported backup format.")
         if str(payload.get("tenant_id") or "").strip().upper() != tenant:
             raise ValueError("This backup belongs to a different Business ID.")
