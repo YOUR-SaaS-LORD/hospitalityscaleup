@@ -184,16 +184,18 @@ document.addEventListener("DOMContentLoaded", function () {
                     <button class="submit-button" type="submit">{{ 'Create administrator' if setup_mode else 'Sign in to Sellence' }}</button>
                 </form>
 
-                {% if not destination %}
+
+                {% if destination == 'management' and tenant_id %}
+                <a class="customer-return-link" href="{{ url_for('home', tenant_id=tenant_id) }}">Back to customer page</a>
+                {% endif %}
+                {% if destination == 'management' %}
                 <div class="customer-account-links" style="display:grid;gap:10px;margin-top:20px;text-align:center">
                     <a href="https://yoursaaslord.onrender.com/configure-my-database?product_slug=sellence" style="color:#087f70;font-weight:750;text-decoration:none">Configure My Database</a>
                     <a href="https://yoursaaslord.onrender.com/configure-my-database?product_slug=sellence" style="color:#526579;font-weight:650;text-decoration:none">Renew Subscription</a>
                 </div>
                 {% endif %}
-                {% if destination == 'management' and tenant_id %}
-                <a class="customer-return-link" href="{{ url_for('home', tenant_id=tenant_id) }}">Back to customer page</a>
-                {% endif %}
                 <p class="secure-note">Your business workspace is protected by your account credentials.</p>
+                <p style="margin:12px 0 0;text-align:center;color:#718096;font-size:12px;font-weight:650">Powered by YOURSaaSLORD</p>
             </div>
         </section>
     </main>
