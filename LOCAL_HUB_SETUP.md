@@ -104,9 +104,9 @@ Each staff device must trust the Local Hub's HTTPS certificate once. All devices
 
 The latest Local Hub package also includes a first-visit customer menu served directly over the business LAN:
 
-- Customer menu address: `https://sellence-hub.local/menu`
+- Customer menu address: `http://sellence-hub.local/menu`
 - Customers connect to the business Wi-Fi and open that address, or scan a QR code containing it.
-- Customers do not need to visit the cloud website first, install an app, or sign in.
+- Customers do not need to visit the cloud website first, install an app, trust the staff HTTPS certificate, or sign in. The customer menu is served over the business LAN HTTP listener; staff APIs continue to use HTTPS.
 - The hub must have synchronized the business menu while internet access was available. The hub refreshes its menu snapshot periodically while online.
 - Customer orders are validated against the hub's cached menu and stored on the hub. They are relayed to the cloud when connectivity returns.
 - If the hub has never downloaded the menu, the customer page displays that the menu is not ready; it does not invent or accept unverified menu items.
