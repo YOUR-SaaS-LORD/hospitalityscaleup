@@ -9,6 +9,7 @@ $Source = Split-Path -Parent $MyInvocation.MyCommand.Path
 $CaddyRoot = Join-Path $env:windir "System32\config\systemprofile\AppData\Roaming\Caddy\pki\authorities\local\root.crt"
 New-Item -ItemType Directory -Force -Path $Root | Out-Null
 Copy-Item (Join-Path $Source "local_hub.py") $Root -Force
+Copy-Item (Join-Path $Source "customer_menu.html") $Root -Force
 Copy-Item (Join-Path $Source "local_hub_requirements.txt") $Root -Force
 Copy-Item (Join-Path $Source "local_hub.env") $Root -Force
 $EnvFile = Join-Path $Root "local_hub.env"
@@ -51,9 +52,11 @@ try {
     "    admin off",
     "}",
     "http://sellence-hub.local {",
+    "    @customer path / /menu /api/public/menu /api/v1/orders",
+    "    reverse_proxy @customer 127.0.0.1:8765",
     "    @root path /setup/root.crt",
     "    reverse_proxy @root 127.0.0.1:8765",
-    "    respond `"Install the Local Hub root certificate from /setup/root.crt.`" 404",
+    "    respond `"Not found.`" 404",
     "}",
     "https://sellence-hub.local {",
     "    tls internal",
@@ -82,7 +85,8 @@ try {
 } finally { Pop-Location }
 Write-Host ""
 Write-Host "Sellence Local Hub and HTTPS are installed." -ForegroundColor Green
-Write-Host "Hub address: https://sellence-hub.local"
+Write-Host "Staff hub address: https://sellence-hub.local"
+Write-Host "Customer menu (no certificate installation needed): http://sellence-hub.local/menu"
 Write-Host "Automatic startup is configured for both hub and HTTPS."
 Write-Host "On each phone or other computer, join the same Wi-Fi and open http://sellence-hub.local/setup/root.crt to install the CA certificate once."
 Write-Host "Then scan the customer or department QR code on the admin Local Hub page."
