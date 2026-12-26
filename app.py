@@ -752,6 +752,45 @@ def local_hub_installer_bundle(tenant_id):
     response.headers["Pragma"] = "no-cache"
     return response
 
+@app.route("/api/<tenant_id>/local-hub/device-config", methods=["GET"])
+def local_hub_device_config(tenant_id):
+    """Return a tenant-scoped Local Hub credential for this browser session."""
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return jsonify(success=False, error="Invalid Business ID"), 400
+    try:
+        flags = workspace_feature_flags(tenant_id)
+        if not flags.get("offline_mode"):
+            return jsonify(success=False, error="Offline Mode is not enabled for this business."), 403
+    except (WebsiteWorkspaceError, ValueError, TypeError):
+        return jsonify(success=False, error="Could not verify Offline Mode entitlement."), 403
+    session_tenant = str(session.get("tenant_id") or "")
+    is_admin = bool(session.get("admin_" + tenant_id))
+    is_department = bool(session.get("department_logged_in_" + tenant_id))
+    if session_tenant and session_tenant != tenant_id and not (is_admin or is_department):
+        return jsonify(success=False, error="This session belongs to another business."), 403
+    role = "department" if is_department else "customer"
+    department = str(session.get("department_name_" + tenant_id, "")).strip().lower() if is_department else ""
+    if role == "department" and not department:
+        return jsonify(success=False, error="The signed-in department could not be identified."), 403
+    config = load_json("local_hub_config.json", tenant_id, {})
+    if not isinstance(config, dict): config = {}
+    if not config.get("customer_token"): config["customer_token"] = secrets.token_urlsafe(40)
+    if not config.get("sync_token"): config["sync_token"] = secrets.token_urlsafe(48)
+    tokens = config.get("department_tokens", {})
+    if not isinstance(tokens, dict): tokens = {}
+    if role == "department":
+        if department not in tokens: tokens[department] = secrets.token_urlsafe(40)
+        config["department_tokens"] = tokens
+        token = tokens[department]
+    else:
+        token = config["customer_token"]
+    config["updated_at"] = datetime.utcnow().isoformat() + "Z"
+    save_json(config, "local_hub_config.json", tenant_id)
+    return jsonify(success=True, tenant_id=tenant_id, role=role, department=department,
+                   hub_url="https://sellence-hub.local", token=token)
+
 @app.route("/admin/<tenant_id>/local-hub/pair/customer", methods=["GET"])
 @app.route("/admin/<tenant_id>/local-hub/pair/department/<path:department>", methods=["GET"])
 def local_hub_pairing_link(tenant_id, department=None):
