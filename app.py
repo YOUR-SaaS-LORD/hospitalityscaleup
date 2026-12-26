@@ -740,7 +740,7 @@ def local_hub_installer_bundle(tenant_id):
     ]
     bundle = io.BytesIO()
     with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
-        for filename in ("local_hub.py", "local_hub_requirements.txt", "install_local_hub_windows.ps1", "Install-Local-Hub.bat"):
+        for filename in ("local_hub.py", "customer_menu.html", "local_hub_requirements.txt", "install_local_hub_windows.ps1", "Install-Local-Hub.bat"):
             file_path = os.path.join(app.root_path, filename)
             if not os.path.isfile(file_path): return "The Local Hub installer package is not available yet.", 503
             archive.write(file_path, filename)
