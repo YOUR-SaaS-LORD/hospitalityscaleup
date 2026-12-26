@@ -202,7 +202,37 @@
     } finally { pollBusy = false; }
   }
 
+  async function autoConnectLocalHub() {
+    try {
+      const response = await fetch("/api/" + encodeURIComponent(tenant) + "/local-hub/device-config", {
+        credentials: "same-origin", cache: "no-store", headers: {"Accept": "application/json"}
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.success !== true) {
+        if (response.status === 403 && data && /not enabled/i.test(data.error || "")) return;
+        throw new Error((data && data.error) || "Could not obtain this business Local Hub connection.");
+      }
+      if (String(data.tenant_id || "").toUpperCase() !== tenant ||
+          !/^https:\/\/sellence-hub\.local$/i.test(normalizedBase(data.hub_url)) ||
+          !data.token || data.role !== role ||
+          (role === "department" && String(data.department || "").trim().toLowerCase() !== department)) {
+        throw new Error("The Local Hub returned a mismatched business or department identity.");
+      }
+      saveConfig({url: normalizedBase(data.hub_url), token: String(data.token)});
+      const healthResponse = await fetch(normalizedBase(data.hub_url) + "/health", {cache:"no-store"});
+      const health = await healthResponse.json();
+      if (!health.success || String(health.tenant_id || "").toUpperCase() !== tenant) {
+        throw new Error("The business Local Hub is not reachable on this network.");
+      }
+      await authFetch("/api/v1/pairing/test");
+      showNotice("Connected to this business Local Hub automatically.");
+    } catch (error) {
+      if (navigator.onLine && readConfig().url) showNotice(error.message || "Local Hub connection is temporarily unavailable.", true);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    autoConnectLocalHub();
     consumePairingLink();
     applyPendingPairing();
     if (role === 'department') {
