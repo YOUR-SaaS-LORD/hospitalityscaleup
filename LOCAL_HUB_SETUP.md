@@ -99,3 +99,17 @@ Staff computers and phones do not install the hub. After the dedicated hub compu
 The hub refreshes its mDNS address advertisement as LAN addresses change (for example after a DHCP renewal or Wi-Fi reconnect). Staff browsers retry with increasing delays when the hub, Wi-Fi or network is temporarily unavailable, and retry sooner when the device comes back online or the tab becomes visible. A failed hub connection does not mark an order as delivered; queued records remain pending for a later retry.
 
 Each staff device must trust the Local Hub's HTTPS certificate once. All devices must be on the same non-isolated Wi-Fi/Ethernet LAN, and the network must permit mDNS multicast (UDP 5353) and Local Hub HTTPS traffic (TCP 443). Some managed networks and browsers restrict `.local` names or private-network access; if so, allow the local-network permission and check the router's client-isolation settings. Automatic retries cannot overcome a network that blocks mDNS or HTTPS.
+
+## Customer menu when the internet is unavailable
+
+The latest Local Hub package also includes a first-visit customer menu served directly over the business LAN:
+
+- Customer menu address: `https://sellence-hub.local/menu`
+- Customers connect to the business Wi-Fi and open that address, or scan a QR code containing it.
+- Customers do not need to visit the cloud website first, install an app, or sign in.
+- The hub must have synchronized the business menu while internet access was available. The hub refreshes its menu snapshot periodically while online.
+- Customer orders are validated against the hub's cached menu and stored on the hub. They are relayed to the cloud when connectivity returns.
+- If the hub has never downloaded the menu, the customer page displays that the menu is not ready; it does not invent or accept unverified menu items.
+
+The customer-facing menu is separate from staff pairing. Staff continue to sign in to Sellence normally and connect to the hub through the app's automatic staff connection flow.
+
