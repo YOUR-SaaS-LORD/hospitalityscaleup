@@ -32,12 +32,10 @@ certificate or bypass the device's security controls.
 1. Connect the device to the same Wi-Fi/LAN as the Windows hub.
 2. Install the certificate once. On a desktop/laptop, click the certificate
    download link on the admin Local Hub page; on a phone/tablet, scan the
-   certificate QR. Install it as a CA certificate and approve the operating
    system security prompt.
 3. Open Sellence and sign in normally. Sellence obtains the correct
    tenant-scoped device credential from the authenticated app session,
    discovers `sellence-hub.local` on the LAN, checks the hub tenant identity,
-   and connects automatically. No pairing link or pairing QR is required.
 
 The browser receives only the credential for its current business and role.
 Customer and department credentials are different, and each department has
@@ -92,3 +90,12 @@ session.
 - `PATCH /api/v1/orders/<id>/status` — department-token status update.
 - Cloud relay — authenticated server-to-server call to the Sellence
   cloud workspace.
+
+
+## Automatic staff-device connection and recovery
+
+Staff computers and phones do not install the hub. After the dedicated hub computer is installed and connected to the business LAN, staff open Sellence and sign in normally. The browser requests a short-lived, tenant- and department-scoped credential, resolves `sellence-hub.local` through the hub's mDNS advertisement, validates the hub health response and then performs an authenticated pairing check. No QR scan or manual pairing step is part of normal sign-in.
+
+The hub refreshes its mDNS address advertisement as LAN addresses change (for example after a DHCP renewal or Wi-Fi reconnect). Staff browsers retry with increasing delays when the hub, Wi-Fi or network is temporarily unavailable, and retry sooner when the device comes back online or the tab becomes visible. A failed hub connection does not mark an order as delivered; queued records remain pending for a later retry.
+
+Each staff device must trust the Local Hub's HTTPS certificate once. All devices must be on the same non-isolated Wi-Fi/Ethernet LAN, and the network must permit mDNS multicast (UDP 5353) and Local Hub HTTPS traffic (TCP 443). Some managed networks and browsers restrict `.local` names or private-network access; if so, allow the local-network permission and check the router's client-isolation settings. Automatic retries cannot overcome a network that blocks mDNS or HTTPS.
