@@ -202,7 +202,10 @@
     } finally { pollBusy = false; }
   }
 
+  let autoConnectBusy = false;
   async function autoConnectLocalHub() {
+    if (autoConnectBusy || !navigator.onLine) return;
+    autoConnectBusy = true;
     try {
       const response = await fetch("/api/" + encodeURIComponent(tenant) + "/local-hub/device-config", {
         credentials: "same-origin", cache: "no-store", headers: {"Accept": "application/json"}
@@ -228,13 +231,15 @@
       showNotice("Connected to this business Local Hub automatically.");
     } catch (error) {
       if (navigator.onLine && readConfig().url) showNotice(error.message || "Local Hub connection is temporarily unavailable.", true);
+    } finally {
+      autoConnectBusy = false;
     }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     autoConnectLocalHub();
-    consumePairingLink();
-    applyPendingPairing();
+    window.addEventListener('online', autoConnectLocalHub);
+    window.setInterval(autoConnectLocalHub, 30000);
     if (role === 'department') {
       buildDepartmentPanel();
       loadDepartmentOrders();
