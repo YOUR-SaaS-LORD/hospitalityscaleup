@@ -396,16 +396,19 @@ def refresh_catalog():
 
 
 def advertise_lan_service():
-    """Advertise the hub over mDNS and retry when Windows networking becomes ready."""
+    """Publish a stable LAN HTTPS name and recover from interface/network changes."""
+    zeroconf = None
+    registered = None
     try:
         from zeroconf import IPVersion, ServiceInfo, Zeroconf
         zeroconf = Zeroconf(ip_version=IPVersion.V4Only)
-        current_addresses = None
-        server_name = LAN_HOSTNAME.rstrip(".") + "."
         service_name = "Sellence Local Hub._https._tcp.local."
+        server_name = LAN_HOSTNAME.rstrip(".") + "."
         while True:
             try:
                 candidates = set()
+                # Resolve the machine name repeatedly: DHCP renewals and Wi-Fi
+                # changes can alter the active LAN address while the hub runs.
                 for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM):
                     address = item[4][0]
                     try:
@@ -415,22 +418,42 @@ def advertise_lan_service():
                     except ValueError:
                         continue
                 addresses = sorted(candidates)
-                if addresses and addresses != current_addresses:
-                    info = ServiceInfo("_https._tcp.local.", service_name, addresses=addresses, port=443,
-                                       properties={b"path": b"/", b"tenant": TENANT_ID.encode("utf-8")},
-                                       server=server_name)
-                    if current_addresses is None:
+                if not addresses:
+                    if registered is not None:
+                        try:
+                            zeroconf.unregister_service(registered)
+                        except Exception:
+                            pass
+                        registered = None
+                    app.logger.warning("No active LAN IPv4 address for Local Hub mDNS; retrying.")
+                else:
+                    info = ServiceInfo(
+                        "_https._tcp.local.", service_name, addresses=addresses,
+                        port=443,
+                        properties={b"path": b"/", b"tenant": TENANT_ID.encode("utf-8")},
+                        server=server_name,
+                    )
+                    if registered is None:
                         zeroconf.register_service(info)
-                        app.logger.info("Advertising Local Hub as %s on the business LAN.", LAN_HOSTNAME)
-                    else:
+                        registered = info
+                        app.logger.info("Advertising Local Hub at https://%s", LAN_HOSTNAME)
+                    elif registered.addresses != info.addresses:
                         zeroconf.update_service(info)
-                        app.logger.info("Updated Local Hub LAN advertisement for %s.", LAN_HOSTNAME)
-                    current_addresses = addresses
+                        registered = info
+                        app.logger.info("Updated Local Hub LAN addresses: %s", [ipaddress.ip_address(x).compressed for x in addresses])
             except Exception:
-                app.logger.exception("Local Hub mDNS discovery update failed; it will retry.")
-            time.sleep(30)
+                app.logger.exception("Local Hub mDNS update failed; retrying.")
+            time.sleep(15)
     except Exception:
         app.logger.exception("Could not initialize Local Hub mDNS discovery.")
+    finally:
+        if zeroconf is not None:
+            try:
+                if registered is not None:
+                    zeroconf.unregister_service(registered)
+                zeroconf.close()
+            except Exception:
+                pass
 
 
 def sync_pending_orders():
