@@ -105,7 +105,7 @@ def guard():
         return jsonify(success=False, error="Local Hub is not fully configured or cloud-paired."), 503
     if request.method == "OPTIONS":
         return ("", 204)
-    if request.path in {"/health", "/setup/root.crt"}:
+    if request.path in {"/health", "/setup/root.crt", "/", "/menu", "/api/public/menu"}:
         return None
     if request.path == "/api/v1/pairing/test":
         role = request.headers.get("X-HS-Client-Role", "")
@@ -114,12 +114,12 @@ def guard():
         if role == "department" and not request.headers.get("X-HS-Department", "").strip():
             return jsonify(success=False, error="Department identity is required."), 400
     elif request.path == "/api/v1/orders":
-        role = "customer" if request.method == "POST" else "department"
+        role = "public" if request.method == "POST" else "department"
     elif request.path.startswith("/api/v1/orders/") and request.method == "PATCH":
         role = "department"
     else:
         return jsonify(success=False, error="Unknown Local Hub endpoint."), 404
-    if not authorized(role):
+    if role != "public" and not authorized(role):
         return jsonify(success=False, error="Unauthorized Local Hub client."), 401
     return None
 
@@ -136,6 +136,32 @@ def cors(response):
         response.headers["Access-Control-Allow-Private-Network"] = "true"
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+
+@app.get("/")
+@app.get("/menu")
+def customer_menu():
+    """Serve the first-visit menu directly from the business LAN hub."""
+    page = Path(__file__).with_name("customer_menu.html")
+    if not page.is_file():
+        return "The Local Hub customer menu page is missing. Reinstall the latest hub package.", 503
+    return send_file(page, mimetype="text/html", max_age=0)
+
+
+@app.get("/api/public/menu")
+def public_menu():
+    conn = db()
+    try:
+        row = conn.execute("SELECT payload,updated_at FROM local_catalog WHERE tenant_id=?", (TENANT_ID,)).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return jsonify(success=False, error="The business menu has not synchronized to this Local Hub yet."), 503
+    catalog = json.loads(row["payload"])
+    if catalog.get("tenant_id") != TENANT_ID:
+        return jsonify(success=False, error="The stored menu belongs to another business."), 403
+    return jsonify(success=True, tenant_id=TENANT_ID, business_name=catalog.get("business_name") or "Business Menu", menu=catalog.get("menu", []), updated_at=row["updated_at"]), 200
 
 
 @app.get("/api/v1/pairing/test")
@@ -180,7 +206,7 @@ def health():
 @app.post("/api/v1/orders")
 def receive_order():
     data = request.get_json(silent=True) or {}
-    tenant = str(data.get("tenant_id") or "").strip().upper()
+    tenant = str(data.get("tenant_id") or TENANT_ID).strip().upper()
     order_id = str(data.get("order_id") or "").strip()
     entries = data.get("entries")
     if tenant != TENANT_ID:
