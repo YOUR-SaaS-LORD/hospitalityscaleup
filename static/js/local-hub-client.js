@@ -203,46 +203,84 @@
   }
 
   let autoConnectBusy = false;
+  let autoConnectTimer = null;
+  let autoConnectFailures = 0;
+  let hubWasConnected = false;
+  let lastConnectionNotice = "";
+  function scheduleHubRetry(delay) {
+    window.clearTimeout(autoConnectTimer);
+    autoConnectTimer = window.setTimeout(autoConnectLocalHub, delay);
+  }
+  async function timedFetch(url, options = {}, timeoutMs = 7000) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try { return await fetch(url, {...options, signal:controller.signal}); }
+    finally { window.clearTimeout(timer); }
+  }
   async function autoConnectLocalHub() {
-    if (autoConnectBusy || !navigator.onLine) return;
+    if (autoConnectBusy || !navigator.onLine || document.hidden) return;
     autoConnectBusy = true;
+    let connected = false;
     try {
-      const response = await fetch("/api/" + encodeURIComponent(tenant) + "/local-hub/device-config", {
+      const response = await timedFetch("/api/" + encodeURIComponent(tenant) + "/local-hub/device-config", {
         credentials: "same-origin", cache: "no-store", headers: {"Accept": "application/json"}
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data || data.success !== true) {
-        if (response.status === 403 && data && /not enabled/i.test(data.error || "")) return;
+        if (response.status === 403 && data && /not enabled/i.test(data.error || "")) {
+          autoConnectFailures = 0;
+          hubWasConnected = false;
+          return;
+        }
         throw new Error((data && data.error) || "Could not obtain this business Local Hub connection.");
       }
+      const hubUrl = normalizedBase(data.hub_url);
       if (String(data.tenant_id || "").toUpperCase() !== tenant ||
-          !/^https:\/\/sellence-hub\.local$/i.test(normalizedBase(data.hub_url)) ||
+          !/^https:\/\/sellence-hub\.local$/i.test(hubUrl) ||
           !data.token || data.role !== role ||
           (role === "department" && String(data.department || "").trim().toLowerCase() !== department)) {
         throw new Error("The Local Hub returned a mismatched business or department identity.");
       }
-      const nextConfig = {url: normalizedBase(data.hub_url), token: String(data.token)};
-      const previousConfig = readConfig();
-      const newlyConnected = previousConfig.url !== nextConfig.url || previousConfig.token !== nextConfig.token;
-      saveConfig(nextConfig);
-      const healthResponse = await fetch(normalizedBase(data.hub_url) + "/health", {cache:"no-store"});
+      saveConfig({url:hubUrl, token:String(data.token)});
+      const healthResponse = await timedFetch(hubUrl + "/health", {cache:"no-store", mode:"cors"});
+      if (!healthResponse.ok) throw new Error("The Local Hub health check returned HTTP " + healthResponse.status + ".");
       const health = await healthResponse.json();
       if (!health.success || String(health.tenant_id || "").toUpperCase() !== tenant) {
-        throw new Error("The business Local Hub is not reachable on this network.");
+        throw new Error("The discovered Local Hub does not match this business.");
       }
       await authFetch("/api/v1/pairing/test");
-      if (newlyConnected) showNotice("Connected to this business Local Hub automatically.");
+      connected = true;
+      autoConnectFailures = 0;
+      if (!hubWasConnected) showNotice("Connected to this business Local Hub automatically.");
+      hubWasConnected = true;
+      if (role === "department") loadDepartmentOrders();
     } catch (error) {
-      if (navigator.onLine && readConfig().url) showNotice(error.message || "Local Hub connection is temporarily unavailable.", true);
+      autoConnectFailures = Math.min(autoConnectFailures + 1, 8);
+      const message = error && error.name === "AbortError" ? "Local Hub discovery timed out." :
+        (error.message || "Local Hub connection is temporarily unavailable.");
+      if (hubWasConnected || (lastConnectionNotice !== message && autoConnectFailures === 1)) {
+        showNotice(message + " The app will retry automatically.", true);
+        lastConnectionNotice = message;
+      }
+      hubWasConnected = false;
     } finally {
       autoConnectBusy = false;
+      if (!connected && navigator.onLine) {
+        const delay = Math.min(5000 * Math.pow(2, Math.max(0, autoConnectFailures - 1)), 120000);
+        scheduleHubRetry(delay);
+      } else if (connected) {
+        scheduleHubRetry(60000);
+      }
     }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     autoConnectLocalHub();
-    window.addEventListener('online', autoConnectLocalHub);
-    window.setInterval(autoConnectLocalHub, 30000);
+    window.addEventListener('online', () => { autoConnectFailures = 0; scheduleHubRetry(500); });
+    window.addEventListener('offline', () => window.clearTimeout(autoConnectTimer));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { autoConnectFailures = 0; scheduleHubRetry(500); }
+    });
     if (role === 'department') {
       buildDepartmentPanel();
       loadDepartmentOrders();
