@@ -15,7 +15,8 @@
 <p>This page prepares a private Local Hub installation for this business. The installer generates and stores the tenant-specific cloud and device credentials automatically. Keep the downloaded setup ZIP private; it contains access credentials.</p>
 <h2>1. Install the hub on the Windows computer</h2>
 <p>Download the business-specific setup bundle. On the always-on Windows computer, extract the ZIP, double-click <strong>Install-Local-Hub.bat</strong>. Approve the single Windows administrator prompt. The installer will install Python and Caddy automatically if needed. The installer configures the hub, HTTPS, LAN discovery and automatic startup.</p>
-<p><a href="{{ url_for('local_hub_installer_bundle', tenant_id=tenant_id) }}">Download Windows Local Hub installer</a></p>\n<p id="hsLocalHubOfflineNotice" class="hint" role="status" aria-live="polite" hidden>Local Hub installation and QR setup require an internet connection. This page is available offline for reference only.</p>
+<p><a href="{{ url_for('local_hub_installer_bundle', tenant_id=tenant_id) }}">Download Windows Local Hub installer</a></p>
+<p id="hsLocalHubOfflineNotice" class="hint" role="status" aria-live="polite" hidden>Local Hub installation and QR setup require an internet connection. This page is available offline for reference only.</p>
 <h2>2. One-time device security setup</h2>
 <p>Each device must trust the business's private HTTPS certificate. While connected to the business Wi-Fi, open this address on the device:</p>
 <pre>http://sellence-hub.local/setup/root.crt</pre>
