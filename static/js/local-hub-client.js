@@ -221,14 +221,17 @@
           (role === "department" && String(data.department || "").trim().toLowerCase() !== department)) {
         throw new Error("The Local Hub returned a mismatched business or department identity.");
       }
-      saveConfig({url: normalizedBase(data.hub_url), token: String(data.token)});
+      const nextConfig = {url: normalizedBase(data.hub_url), token: String(data.token)};
+      const previousConfig = readConfig();
+      const newlyConnected = previousConfig.url !== nextConfig.url || previousConfig.token !== nextConfig.token;
+      saveConfig(nextConfig);
       const healthResponse = await fetch(normalizedBase(data.hub_url) + "/health", {cache:"no-store"});
       const health = await healthResponse.json();
       if (!health.success || String(health.tenant_id || "").toUpperCase() !== tenant) {
         throw new Error("The business Local Hub is not reachable on this network.");
       }
       await authFetch("/api/v1/pairing/test");
-      showNotice("Connected to this business Local Hub automatically.");
+      if (newlyConnected) showNotice("Connected to this business Local Hub automatically.");
     } catch (error) {
       if (navigator.onLine && readConfig().url) showNotice(error.message || "Local Hub connection is temporarily unavailable.", true);
     } finally {
