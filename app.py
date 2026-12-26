@@ -874,6 +874,28 @@ def local_hub_pairing_qr(tenant_id, department=None):
         app.logger.exception("Could not generate Local Hub pairing QR for %s", tenant_id)
         return "QR generation is temporarily unavailable.", 503
 
+@app.route("/admin/<tenant_id>/local-hub/qr/menu", methods=["GET"])
+def local_hub_customer_menu_qr(tenant_id):
+    """Generate a public QR for first-visit customer ordering on the business LAN."""
+    try:
+        tenant_id = _validate_tenant_id(tenant_id)
+    except (ValueError, TypeError):
+        return "Invalid Business ID", 400
+    if not session.get(f"admin_{tenant_id}"):
+        return redirect(url_for("admin_login", tenant_id=tenant_id))
+    try:
+        import qrcode
+        output = io.BytesIO()
+        qrcode.make("http://sellence-hub.local/menu").save(output, format="PNG")
+        output.seek(0)
+        response = send_file(output, mimetype="image/png", max_age=0)
+        response.headers["Cache-Control"] = "no-store, private"
+        return response
+    except Exception:
+        app.logger.exception("Could not generate customer menu QR for %s", tenant_id)
+        return "Customer menu QR generation is temporarily unavailable.", 503
+
+
 @app.route("/admin/<tenant_id>/local-hub/qr/certificate", methods=["GET"])
 def local_hub_certificate_qr(tenant_id):
     try:
