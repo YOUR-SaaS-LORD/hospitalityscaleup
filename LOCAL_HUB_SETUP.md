@@ -30,13 +30,17 @@ connect to a private LAN service. A website cannot silently install a
 certificate or bypass the device's security controls.
 
 1. Connect the device to the same Wi-Fi/LAN as the Windows hub.
-2. From the admin Local Hub page, scan the **certificate QR code**. Download
-   the certificate and install it as a CA certificate in the device's
-   security settings. The device owner must approve this OS prompt.
-3. Scan the **Customer** QR code on customer ordering devices.
-4. Scan the QR code for the matching department on each staff device. If the
-   staff member is not signed in yet, sign in to that department after scanning;
-   the pairing is held until the matching department session is active.
+2. Install the certificate once. On a desktop/laptop, click the certificate
+   download link on the admin Local Hub page; on a phone/tablet, scan the
+   certificate QR. Install it as a CA certificate and approve the operating
+   system security prompt.
+3. On desktops/laptops, click **Pair this computer** for the customer or
+   matching department on the admin Local Hub page in the browser used for
+   Sellence. No camera or QR scan is required.
+4. On phones/tablets, scan the **Customer** QR for customer ordering or the
+   QR for the matching department. If the staff member is not signed in yet,
+   sign in to that department after scanning; pairing is held until the
+   matching department session is active.
 
 Pairing credentials are carried in the QR link fragment, not sent to the cloud
 server as URL query parameters. Customer and department credentials are
