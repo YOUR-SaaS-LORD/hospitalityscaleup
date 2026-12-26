@@ -23,7 +23,7 @@ The ZIP contains business-specific credentials. Only the business
 administrator should download and handle it. Do not email it to staff or
 customers, upload it to a public location, or commit it to source control.
 
-## One-time setup on each phone or other device
+## One-time setup on each phone, tablet or desktop
 
 Browsers require a trusted HTTPS certificate before a website can safely
 connect to a private LAN service. A website cannot silently install a
@@ -34,18 +34,15 @@ certificate or bypass the device's security controls.
    download link on the admin Local Hub page; on a phone/tablet, scan the
    certificate QR. Install it as a CA certificate and approve the operating
    system security prompt.
-3. On desktops/laptops, click **Pair this computer** for the customer or
-   matching department on the admin Local Hub page in the browser used for
-   Sellence. No camera or QR scan is required.
-4. On phones/tablets, scan the **Customer** QR for customer ordering or the
-   QR for the matching department. If the staff member is not signed in yet,
-   sign in to that department after scanning; pairing is held until the
-   matching department session is active.
+3. Open Sellence and sign in normally. Sellence obtains the correct
+   tenant-scoped device credential from the authenticated app session,
+   discovers `sellence-hub.local` on the LAN, checks the hub tenant identity,
+   and connects automatically. No pairing link or pairing QR is required.
 
-Pairing credentials are carried in the QR link fragment, not sent to the cloud
-server as URL query parameters. Customer and department credentials are
-different. Each department has its own token; never share it with another
-department or with customers.
+The browser receives only the credential for its current business and role.
+Customer and department credentials are different, and each department has
+its own token. The app does not expose another department's token to a staff
+session.
 
 ## What the hub does
 
